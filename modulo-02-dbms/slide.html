@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 2 · Il DBMS · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<style>
+  /* Schema a livelli dell'architettura (solo token di style.css) */
+  .livello { border: 1px solid var(--border); border-left-width: 6px; border-radius: 10px; background: var(--bg-card); padding: .55rem .9rem; }
+  .livello h3 { margin-bottom: .15rem; }
+  .livello.ext { border-left-color: var(--info); }
+  .livello.log { border-left-color: var(--accent); }
+  .livello.int { border-left-color: var(--success); }
+  .freccia { text-align: center; color: var(--text-dim); font-size: var(--fs-sm); line-height: 1.2; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+const { Box, Glow, Chip, Grid, Card, Table, CompareTwo, ActivityBadge, Steps, Code, Quiz, DataTable } = UI;
+
+const S = {
+  testo: { fill: 'var(--text)', fontFamily: 'var(--f-text)', fontSize: 15, fontWeight: 600 },
+  dim: { fill: 'var(--text-dim)', fontFamily: 'var(--f-text)', fontSize: 13 },
+};
+
+/* Architettura ANSI/SPARC: tre livelli e due corrispondenze */
+const Livelli = () => {
+  const T = { ...S.testo, fontSize: 18 }, D = { ...S.dim, fontSize: 15 };
+  const vista = (x, t) => (
+    <g key={t}>
+      <rect x={x} y="12" width="130" height="44" rx="8" style={{ fill: 'var(--bg-light)', stroke: 'var(--info-t)', strokeWidth: 2 }} />
+      <text x={x + 65} y="41" textAnchor="middle" style={T}>{t}</text>
+    </g>
+  );
+  const frecce = [80, 235, 390].map(x => (
+    <g key={x}>
+      <line x1={x} y1="56" x2={x} y2="112" style={{ stroke: 'var(--text-dim)', strokeWidth: 2 }} />
+      <polygon points={`${x - 6},106 ${x + 6},106 ${x},116`} style={{ fill: 'var(--text-dim)' }} />
+    </g>));
+  const liv = (y, col, t, d) => (
+    <g key={t}>
+      <rect x="10" y={y} width="450" height="62" rx="8" style={{ fill: 'var(--bg-light)', stroke: col, strokeWidth: 2.5 }} />
+      <text x="235" y={y + 26} textAnchor="middle" style={T}>{t}</text>
+      <text x="235" y={y + 48} textAnchor="middle" style={D}>{d}</text>
+    </g>);
+  const et = (y, col, a, b) => (
+    <g key={a + b}>
+      <text x="550" y={y} textAnchor="middle" style={{ ...T, fontSize: 17, fill: col }}>{a}</text>
+      <text x="550" y={y + 20} textAnchor="middle" style={{ ...T, fontSize: 17, fill: col }}>{b}</text>
+    </g>);
+  return (
+    <svg viewBox="0 0 640 350" role="img" aria-label="Architettura a tre livelli: esterno, logico, interno, con le corrispondenze tra i livelli" style={{ width: '100%', maxHeight: '22rem' }}>
+      {vista(15, 'Vista 1')}{vista(170, 'Vista 2')}{vista(325, 'Vista 3')}
+      {et(30, 'var(--info-t)', 'Livello', 'esterno')}
+      {frecce}
+      <text x="410" y="80" style={D}>corrispondenza</text>
+      <text x="410" y="98" style={D}>esterno/logico</text>
+      {liv(120, 'var(--accent)', 'Schema logico (concettuale)', 'tabelle, chiavi, vincoli')}
+      {et(148, 'var(--accent)', 'Livello', 'logico')}
+      <line x1="235" y1="182" x2="235" y2="236" style={{ stroke: 'var(--text-dim)', strokeWidth: 2 }} />
+      <polygon points="229,230 241,230 235,240" style={{ fill: 'var(--text-dim)' }} />
+      <text x="252" y="216" style={D}>corrispondenza logico/interno</text>
+      {liv(244, 'var(--success-t)', 'Schema interno (fisico)', 'file, pagine, indici sul disco')}
+      {et(272, 'var(--success-t)', 'Livello', 'interno')}
+    </svg>
+  );
+};
+
+const albumTutti = [
+  [1, 'Venti contrari', 2022, 'album', 1],
+  [2, 'Sabbie mobili', 2019, 'album', 2],
+  [3, 'Nove vite', 2024, 'album', 3],
+  [4, 'Fiumi in piena', 2021, 'EP', 4],
+  [5, 'Delta', 2017, 'album', 5],
+  [6, 'Brina', 2025, 'singolo', 6],
+];
+
+/* Schema (fisso) e istanza (che cambia) */
+const SchemaIstanza = () => {
+  const [n, setN] = useState(3);
+  return (
+    <div className="stack-lg">
+      <Grid cols={2} stretch>
+        <Card tone="info">
+          <h3>Schema (intensione)</h3>
+          <p className="mono small hl">ALBUM(id_album, titolo, anno, tipo, id_artista)</p>
+          <p className="small">Dice quali colonne esistono, di che tipo e con quali vincoli. Si decide in fase di progetto e cambia di rado.</p>
+        </Card>
+        <Card tone="accent">
+          <h3>Istanza (estensione)</h3>
+          <p className="small">Le righe presenti in un certo momento. Cambia a ogni inserimento, modifica o cancellazione.</p>
+          <div className="row">
+            <UI.Btn small variant="primary" disabled={n >= albumTutti.length} onClick={() => setN(n + 1)}>Pubblica un album</UI.Btn>
+            <UI.Btn small variant="ghost" disabled={n === 3} onClick={() => setN(3)}>Ricomincia</UI.Btn>
+          </div>
+        </Card>
+      </Grid>
+      <DataTable caption={'ALBUM: ' + n + ' righe'} columns={['id_album', 'titolo', 'anno', 'tipo', 'id_artista']}
+        pk={['id_album']} fk={['id_artista']} rows={albumTutti.slice(0, n)} highlightRows={n > 3 ? [n - 1] : []} legend={false} />
+    </div>
+  );
+};
+
+const slides = [
+  /* 1 */
+  { copertina: true, sezione: 'Apertura', titolo: 'Il DBMS',
+    sottotitolo: 'Il software che gestisce le basi di dati: funzioni, architettura e linguaggi.',
+    note: ['Il modulo precedente ha mostrato i problemi degli archivi separati. Qui si vede il software che li risolve.',
+           'Argomenti: che cosa fa un DBMS, come è organizzato in livelli, perché i programmi non si rompono quando la base di dati cambia, quali linguaggi usa e chi lo usa.',
+           'Si resta sul concetto: l\'SQL vero si scrive nella dispensa SQL.'] },
+
+  /* 2 */
+  { sezione: 'Definizione', titolo: 'Che cos\'è un DBMS',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Glow><p>Un <span className="hl">DBMS</span> (Database Management System) è un software in grado di gestire basi di dati <b>grandi</b>, <b>condivise</b> e <b>persistenti</b>, garantendone <b>affidabilità</b> e <b>privatezza</b>.</p></Glow>
+        <Grid cols={3} stretch>
+          <Card tone="info"><h3>Grandi</h3><p className="small">Più dati della memoria centrale: si lavora sul disco, a pezzi.</p></Card>
+          <Card tone="info"><h3>Condivise</h3><p className="small">Molti utenti e programmi insieme, senza pestarsi i piedi.</p></Card>
+          <Card tone="info"><h3>Persistenti</h3><p className="small">I dati sopravvivono ai programmi che li hanno creati.</p></Card>
+          <Card tone="success"><h3>Affidabili</h3><p className="small">Un guasto non deve lasciare i dati in uno stato incoerente.</p></Card>
+          <Card tone="success"><h3>Private</h3><p className="small">Ognuno vede e modifica solo ciò che gli è consentito.</p></Card>
+          <Card tone="accent"><h3>Efficienti ed efficaci</h3><p className="small">Risposte veloci, e strumenti adatti a chi lavora sui dati.</p></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['La definizione è quella dei manuali (Atzeni e altri). Le tre prime parole sono caratteristiche dei dati, le altre due sono garanzie del sistema.',
+           'Collegare ogni parola a Suonami: milioni di ascolti non stanno in memoria (grandi), l\'app e il sito li usano insieme (condivise), restano dopo il riavvio del server (persistenti).',
+           'Efficienza ed efficacia si aggiungono come requisiti di qualità: non fanno parte della definizione minima.'] },
+
+  /* 3 */
+  { sezione: 'Funzioni', titolo: 'Che cosa sa fare un DBMS',
+    contenuto: () => (
+      <Grid cols={4} stretch>
+        <Card tone="info"><h3>Definizione</h3><p className="small">Creare e modificare la struttura: tabelle, colonne, vincoli.</p></Card>
+        <Card tone="info"><h3>Manipolazione</h3><p className="small">Inserire, modificare e cancellare i dati.</p></Card>
+        <Card tone="info"><h3>Interrogazione</h3><p className="small">Cercare i dati che servono, senza leggere tutto.</p></Card>
+        <Card tone="success"><h3>Integrità</h3><p className="small">Rifiutare dati che violano le regole: un'età negativa, una FK senza padre.</p></Card>
+        <Card tone="danger"><h3>Sicurezza</h3><p className="small">Autenticare gli utenti e concedere solo i permessi necessari.</p></Card>
+        <Card tone="warn"><h3>Concorrenza</h3><p className="small">Far lavorare più utenti insieme con risultati corretti.</p></Card>
+        <Card tone="purple"><h3>Ripristino</h3><p className="small">Tornare a uno stato corretto dopo un guasto o un errore.</p></Card>
+        <Card tone="accent"><h3>Catalogo</h3><p className="small">Tenere i metadati: l'elenco di tabelle, colonne e utenti.</p></Card>
+      </Grid>
+    ),
+    note: ['Otto funzioni. Le prime tre sono quelle che si vedono; le altre cinque sono il motivo per cui si usa un DBMS invece di un file.',
+           'Integrità, concorrenza e ripristino hanno moduli propri: l\'integrità nel modello relazionale, concorrenza e ripristino nel modulo successivo (transazioni).',
+           'Il catalogo si vede più avanti in questo modulo.'] },
+
+  /* 4 */
+  { sezione: 'Architettura', titolo: 'L\'architettura ANSI/SPARC',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Livelli />
+        <div className="stack">
+          <div className="livello ext"><h3>Esterno</h3><p className="small">Le viste: ogni utente o programma vede la parte dei dati che gli serve.</p></div>
+          <div className="livello log"><h3>Logico</h3><p className="small">La descrizione dell'intera base di dati, indipendente da come è memorizzata.</p></div>
+          <div className="livello int"><h3>Interno</h3><p className="small">Come i dati stanno sul disco: file, organizzazione, indici.</p></div>
+        </div>
+      </Grid>
+    ),
+    note: ['Tre livelli di descrizione dei dati, proposti dal comitato ANSI/SPARC. Ogni livello nasconde i dettagli di quello sotto.',
+           'Le corrispondenze (mapping) sono la parte che il DBMS mantiene: traducono una richiesta sulla vista in una richiesta sulle tabelle, e questa in letture di pagine sul disco.',
+           'Il vantaggio è l\'indipendenza dei dati, nelle due slide che seguono.'] },
+
+  /* 5 */
+  { sezione: 'Architettura', titolo: 'ANSI/SPARC su Suonami',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <div className="livello ext"><h3>Vista «artista»</h3><p className="small">nome d'arte, titolo dell'album, ascolti totali. Un artista guarda la sua musica e non vede gli utenti.</p></div>
+          <div className="livello ext"><h3>Vista «utente»</h3><p className="small">le mie playlist: nome, titoli dei brani, posizione. Nessun dato degli altri utenti.</p></div>
+        </Grid>
+        <div className="freccia">▼ corrispondenza esterno/logico ▼</div>
+        <div className="livello log"><h3>Schema logico</h3><p className="small mono">ARTISTA · SOLISTA · GRUPPO · MEMBRO · ALBUM · BRANO · GENERE · UTENTE · SEGUE · PLAYLIST · CONTIENE · ASCOLTA</p></div>
+        <div className="freccia">▼ corrispondenza logico/interno ▼</div>
+        <div className="livello int"><h3>Schema interno</h3><p className="small">Un file per il database (<span className="mono">suonami.db</span> in SQLite) diviso in pagine, più gli indici: <span className="mono">idx_album_artista</span>, <span className="mono">idx_brano_genere</span>, <span className="mono">idx_ascolta_brano</span>.</p></div>
+      </div>
+    ),
+    note: ['Lo stesso schema logico di Suonami (le 12 tabelle del caso di studio) serve utenti diversi. Le viste sono finestre diverse sugli stessi dati.',
+           'Gli indici elencati esistono davvero nel DDL di Suonami. Sono scelte del livello interno: cambiarle non tocca né le tabelle né le viste.',
+           'Domanda per la classe: perché l\'utente non dovrebbe vedere i dati degli altri utenti?'] },
+
+  /* 6 */
+  { sezione: 'Indipendenza', titolo: 'Indipendenza fisica: un indice e le query non cambiano',
+    contenuto: () => (
+      <Steps mode="cumulative" steps={[
+        { title: 'La query', content: (
+          <Grid cols={2}>
+            <Code lang="sql" code={"SELECT titolo\nFROM brano\nWHERE genere = 'Techno';"} />
+            <DataTable columns={['titolo']} rows={[['Delta'], ['Corto circuito']]} legend={false} />
+          </Grid>) },
+        { title: 'Cambia il livello fisico', content: (
+          <Grid cols={2}>
+            <Code lang="sql" code={"CREATE INDEX idx_brano_genere\nON brano(genere);"} />
+            <p className="small">L'amministratore aggiunge un indice sulla colonna <span className="mono">genere</span>. Il DBMS lo usa da solo.</p>
+          </Grid>) },
+        { title: 'Stessa query, stesso risultato', content: (
+          <p>Non si riscrive nulla: né la query, né il programma che la lancia. Cambia solo il modo in cui il DBMS trova le righe, quindi il <span className="hl">tempo</span>, non il risultato.</p>) },
+      ]} />
+    ),
+    note: ['Indipendenza fisica: si può cambiare l\'organizzazione fisica dei dati (indici, file, posizione sul disco) senza modificare lo schema logico né i programmi.',
+           'Attività: far prevedere alla classe che cosa cambia dopo il CREATE INDEX. Risposta: il risultato no, i tempi sì.',
+           'Nel caso di Suonami l\'indice su genere esiste già nel DDL; qui lo si presenta come aggiunta per vederne l\'effetto.'] },
+
+  /* 7 */
+  { sezione: 'Indipendenza', titolo: 'Indipendenza logica: una colonna in più, la vista resta uguale',
+    contenuto: () => (
+      <Steps mode="cumulative" steps={[
+        { title: 'Una vista esterna', content: (
+          <Grid cols={2}>
+            <Code lang="sql" code={"CREATE VIEW profilo AS\nSELECT username, piano\nFROM utente;"} />
+            <DataTable columns={['username', 'piano']} rows={[['giulia_b', 'premium'], ['marco.r', 'studenti'], ['sofia04', 'free']]} legend={false} />
+          </Grid>) },
+        { title: 'Cambia lo schema logico', content: (
+          <Grid cols={2}>
+            <Code lang="sql" code={"ALTER TABLE utente\nADD COLUMN telefono TEXT;"} />
+            <p className="small">La tabella <span className="mono">utente</span> ha una colonna in più.</p>
+          </Grid>) },
+        { title: 'La vista non se ne accorge', content: (
+          <p>La vista <span className="mono">profilo</span> elenca ancora <span className="mono">username</span> e <span className="mono">piano</span>: i programmi che la usano continuano a funzionare. È <span className="hl">indipendenza logica</span>.</p>) },
+      ]} />
+    ),
+    note: ['Indipendenza logica: si può cambiare lo schema logico (aggiungere colonne o tabelle) senza modificare i programmi che usano le viste esterne.',
+           'È meno completa di quella fisica: se si toglie una colonna usata dalla vista, la vista si rompe. Funziona per le modifiche che non toccano ciò che la vista legge.',
+           'I tre utenti mostrati sono i primi di Suonami, con i loro piani reali.'] },
+
+  /* 8 */
+  { sezione: 'Schema e istanza', titolo: 'Schema e istanza',
+    contenuto: () => <SchemaIstanza />,
+    note: ['Lo schema è la struttura, l\'istanza è il contenuto in un dato momento. Sinonimi: intensione ed estensione.',
+           'Attività: premere «Pubblica un album» e osservare che lo schema non cambia mentre l\'istanza cresce. Gli album sono i primi sei di Suonami.',
+           'Cambiare lo schema è un\'operazione rara e pesante (ALTER TABLE), cambiare l\'istanza è la vita quotidiana del database.'] },
+
+  /* 9 */
+  { sezione: 'Linguaggi', titolo: 'I linguaggi di un DBMS',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Famiglia', 'Che cosa fa', 'Esempio']} rows={[
+          [<b>DDL</b>, 'definisce lo schema', <span className="mono small">CREATE TABLE genere (…)</span>],
+          [<b>DML</b>, 'modifica i dati', <span className="mono small">INSERT INTO utente …</span>],
+          [<b>QL</b>, 'interroga i dati', <span className="mono small">SELECT username FROM utente WHERE piano = 'premium'</span>],
+          [<b>DCL</b>, 'gestisce i permessi', <span className="mono small">GRANT SELECT ON suonami.* TO 'app'@'localhost'</span>],
+        ]} />
+        <Grid cols={2}>
+          <Box type="info" title="Un solo linguaggio">SQL contiene tutte e quattro le famiglie. Alcuni manuali includono le interrogazioni nel DML.</Box>
+          <Box type="tip" title="Interattivo o ospite">Da una console si scrive SQL direttamente. Un programma PHP o Python incorpora SQL come stringhe (linguaggio ospite).</Box>
+        </Grid>
+      </div>
+    ),
+    note: ['Le sigle: Data Definition, Data Manipulation, Query, Data Control Language. In SQL sono tutte frasi dello stesso linguaggio.',
+           'Linguaggio interattivo: l\'utente digita comandi (console sqlite3, phpMyAdmin). Linguaggio ospite: SQL dentro un programma scritto in un altro linguaggio, come accade nel modulo su web e sicurezza.',
+           'GRANT esiste in MySQL; SQLite non ha utenti né permessi perché è un file.'] },
+
+  /* 10 */
+  { sezione: 'Persone', titolo: 'Chi usa e chi gestisce un DBMS',
+    contenuto: () => (
+      <Table head={['Ruolo', 'Che cosa fa', 'Su Suonami']} rows={[
+        [<b>Amministratore (DBA)</b>, 'installa il DBMS, gestisce utenti, permessi, copie di sicurezza e prestazioni', 'Imposta i backup notturni e controlla le query lente'],
+        [<b>Progettista</b>, 'decide la struttura della base di dati: schema E/R e logico', 'Disegna ARTISTA, ALBUM, BRANO, PLAYLIST e le loro relazioni'],
+        [<b>Programmatore</b>, 'scrive le applicazioni che usano il database', 'Realizza l\'app che mostra le playlist'],
+        [<b>Utente finale parametrico</b>, 'usa operazioni predefinite dall\'applicazione', 'L\'ascoltatore che crea una playlist con un pulsante'],
+        [<b>Utente finale casuale</b>, 'scrive interrogazioni nuove, a bisogno', 'L\'analista che chiede quanti utenti premium ci sono'],
+      ]} />
+    ),
+    note: ['Cinque figure. Non sono persone diverse per forza: in una piccola azienda, o a scuola, progettista, DBA e programmatore possono coincidere.',
+           'L\'utente finale casuale conosce SQL o uno strumento di interrogazione. Quello parametrico non sa neppure che esiste un database.',
+           'Per la seconda prova si recita il ruolo del progettista: le tracce chiedono schema, DDL e query.'] },
+
+  /* 11 */
+  { sezione: 'Catalogo', titolo: 'Il dizionario dei dati (catalogo)',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2}>
+          <Code title="SQLite" lang="sql" code={"SELECT name\nFROM sqlite_master\nWHERE type = 'table';"} />
+          <Code title="MySQL" lang="sql" code={"SELECT table_name\nFROM information_schema.tables\nWHERE table_schema = 'suonami';"} />
+        </Grid>
+        <Code title="SQLite: colonne di una tabella" lang="sql" code="PRAGMA table_info(brano);" />
+        <Box type="info" title="Metadati">Il catalogo contiene dati sui dati: nomi di tabelle, colonne, tipi, vincoli, indici, utenti. Si interroga con le stesse istruzioni delle altre tabelle.</Box>
+      </div>
+    ),
+    note: ['Il catalogo è un\'altra base di dati, gestita dal DBMS stesso. In SQLite è la tabella sqlite_master, in MySQL lo schema information_schema.',
+           'Sul database di Suonami la prima query restituisce le dodici tabelle del caso di studio.',
+           'PRAGMA table_info(brano) restituisce una riga per colonna: nome, tipo, se è NOT NULL, valore predefinito, se fa parte della chiave.'] },
+
+  /* 12 */
+  { sezione: 'DBMS reali', titolo: 'DBMS reali: dove li incontri',
+    contenuto: () => (
+      <div className="stack-lg">
+        <CompareTwo
+          left={{ icon: '📦', title: 'Embedded: SQLite', color: 'var(--success)', points: [
+            'Il database è un file; non c\'è un server',
+            'Dentro app Android e iOS, browser, programmi desktop',
+            'Un solo scrittore alla volta, nessun utente o permesso',
+            'È quello con cui si parte nella dispensa SQL',
+          ] }}
+          right={{ icon: '🖥️', title: 'Client-server: MySQL, PostgreSQL', color: 'var(--info)', points: [
+            'Un processo server riceve le richieste dalla rete',
+            'Siti web e servizi con molti utenti insieme',
+            'Utenti, permessi, connessioni simultanee',
+            'MySQL è la scelta tipica per PHP (XAMPP, hosting)',
+          ] }} />
+        <div className="row"><Chip>SQLite</Chip><Chip color="info">MySQL / MariaDB</Chip><Chip color="info">PostgreSQL</Chip><Chip color="purple">Oracle</Chip><Chip color="purple">SQL Server</Chip></div>
+      </div>
+    ),
+    note: ['Embedded significa che il motore è una libreria dentro il programma. Client-server significa che il motore è un servizio separato a cui ci si collega.',
+           'Per la seconda prova bastano i concetti comuni: SQL standard, con piccole differenze di dialetto che la dispensa SQL segnala con i riquadri «Differenze MySQL».',
+           'Domanda: dove sta il database di una app che funziona senza connessione? Quasi sempre in SQLite.'] },
+
+  /* 13 */
+  { sezione: 'Verifica rapida', titolo: 'Verifica rapida',
+    contenuto: () => (
+      <Steps steps={[
+        { title: 'Domanda 1 di 3', content: <Quiz question="Quale livello ANSI/SPARC descrive file e indici?"
+            options={['Esterno', 'Logico', 'Interno', 'Concettuale']} correct={2}
+            explanation="Il livello interno (fisico) descrive come i dati sono memorizzati sul disco." /> },
+        { title: 'Domanda 2 di 3', content: <Quiz question="Si aggiunge un indice e nessuna query va riscritta. Di che indipendenza si tratta?"
+            options={['Fisica', 'Logica', 'Concorrente', 'Esterna']} correct={0}
+            explanation="Il livello fisico cambia, lo schema logico e i programmi no: è indipendenza fisica." /> },
+        { title: 'Domanda 3 di 3', content: <Quiz question="Quale istruzione appartiene al DCL?"
+            options={['CREATE TABLE', 'INSERT', 'SELECT', 'GRANT']} correct={3}
+            explanation="GRANT concede permessi: è un'istruzione del Data Control Language." /> },
+      ]} />
+    ),
+    note: ['Tre domande sui livelli, l\'indipendenza e i linguaggi. Altre domande nel quiz del modulo.'] },
+
+  /* 14 */
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Un DBMS gestisce basi di dati grandi, condivise, persistenti, affidabili e private.</li>
+          <li>L'architettura ANSI/SPARC ha tre livelli: esterno, logico, interno.</li>
+          <li>L'indipendenza fisica e quella logica proteggono i programmi dai cambiamenti.</li>
+          <li>SQL è un unico linguaggio con le funzioni di DDL, DML, QL e DCL.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Verifica il modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=2" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Le quattro famiglie di SQL.</p><ActivityBadge href={LINK.sql.modulo('S01')} label="Lezione S01" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Modelli dei dati e transazioni.</p><ActivityBadge href="../modulo-03-modelli-transazioni/slide.html" stesso label="Modulo 3" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Quattro punti da ricordare. Nel modulo seguente si vedono i modelli con cui i DBMS organizzano i dati e due funzioni centrali: transazioni e concorrenza.'] },
+];
+
+Deck.mount(slides, { modulo: 2, nome: 'Il DBMS', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

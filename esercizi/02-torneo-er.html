@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esercizio 2 · Torneo: schema E/R · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .griglia-es { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  a.scheda-es { display: flex; flex-direction: column; gap: 4px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-height: 44px; color: var(--text); }
+  a.scheda-es:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
+  a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script src="esercizio.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, ActivityBadge, Code, Esercizio, DataTable, FD, Algebra, Steps, Rel } = UI;
+const { Meta, Req, Sfida, Naviga } = Es;
+const modello = Es.modello, tab = Es.tab;
+const MODELLI = {"palestra":{"entita":[["istruttore","ISTRUTTORE",120,150,["*id_istruttore","nome","cognome","telefono"]],["corso","CORSO",520,150,["*nome","livello","durata_min"]],["iscritto","ISCRITTO",520,440,["*codice_fiscale","nome","cognome","data_nascita","email?"]]],"relazioni":[["tiene","TIENE",320,150,[],["istruttore:0,N","corso:1,1"]],["iscrizione","ISCRIZIONE",520,300,["data_iscrizione","abbonamento"],["iscritto:0,N","corso:0,N"]]],"vincoli":["RV1 Un iscritto non si iscrive due volte allo stesso corso"]},"negozio":{"entita":[["categoria","CATEGORIA",440,440,["*nome"]],["prodotto","PRODOTTO",520,140,["*codice","nome","prezzo_listino","quantita_magazzino"]],["ordine","ORDINE",920,160,["*id_ordine","data","stato"]],["cliente","CLIENTE",920,500,["*id_cliente","email","nome","cognome","indirizzo{via,civico,cap,citta}","telefono+"]]],"relazioni":[["sottocategoria_di","SOTTOCATEGORIA_DI",150,440,[],["categoria:0,1/figlia","categoria:0,N/padre"]],["appartiene","APPARTIENE",480,300,[],["prodotto:1,1","categoria:0,N"]],["contiene","CONTIENE",720,160,["quantita","prezzo_applicato"],["ordine:1,N","prodotto:0,N"]],["effettua","EFFETTUA",920,330,[],["cliente:0,N","ordine:1,1"]]],"vincoli":["RV1 La quantità ordinata di un prodotto non supera la giacenza al momento dell'ordine"]}};
+const RIS = {"a":{"expr":"π titolo (σ esplicito = 1 ∧ durata_sec > 200 (BRANO))","sql":"SELECT DISTINCT titolo\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;","result":{"columns":["titolo"],"rows":[["Settima vita"],["Gatto nero"],["Faro spento"]],"caption":"Risultato"}},"b":{"expr":"π nome_arte (σ tipo = 'EP' (ALBUM) ⋈ ARTISTA)","sql":"SELECT DISTINCT ar.nome_arte\nFROM album al\nJOIN artista ar ON ar.id_artista = al.id_artista\nWHERE al.tipo = 'EP';","result":{"columns":["nome_arte"],"rows":[["Aurora Fiumi"],["Sara Onda"],["Polvere di Gesso"],["Yuki Moro"],["Giada Luce"]],"caption":"Risultato"}},"c":{"expr":"π username (UTENTE ⋈ (π id_utente (UTENTE) − π id_utente (ASCOLTA)))","sql":"SELECT username\nFROM utente\nWHERE id_utente NOT IN (SELECT id_utente FROM ascolta);","result":{"columns":["username"],"rows":[["alice.m"],["beatrice_z"],["emma_k"],["ginevra.s"],["marco.r"],["pietro.v"]],"caption":"Risultato"}},"d":{"expr":"π b.id_seguito (σ a.id_seguace = 3 (ρ a (SEGUE) ⋈ a.id_seguito = b.id_seguace ρ b (SEGUE)))","sql":"SELECT DISTINCT b.id_seguito\nFROM segue a\nJOIN segue b ON a.id_seguito = b.id_seguace\nWHERE a.id_seguace = 3;","result":{"columns":["id_seguito"],"rows":[[6],[15],[23],[2],[13]],"caption":"Risultato"}}};
+const M = CASO.torneo.concettuale;
+
+function App() {
+  return (
+    <UI.Pagina titolo="Esercizio 2 · Torneo: schema E/R" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
+      <div className="stack-lg">
+        <Meta livello={3} tipo="Svolto" tempo="45 minuti" temi={['due relazioni tra le stesse entità', 'generalizzazione (p,s)', 'identificatore esterno', 'N:N con attributi']} />
+        <Req>
+          <p>L'istituto organizza edizioni di un torneo di e-sport. Ogni edizione è numerata e ha un gioco e una data di inizio. Le squadre hanno un nome (unico) e una classe di appartenenza, sono composte da 3 a 6 giocatori e hanno un capitano scelto tra i propri giocatori.</p>
+          <p>Le squadre si iscrivono alle edizioni (almeno due per edizione), con data di iscrizione e quota pagata.</p>
+          <p>Una partita appartiene a un'edizione, è numerata all'interno dell'edizione e ha data e ora, la squadra di casa, la squadra ospite, i punti delle due squadre (noti solo a partita finita) e un arbitro.</p>
+          <p>Giocatori e arbitri sono persone, di cui si conoscono nome, cognome e data di nascita. Il giocatore ha un nickname unico, l'arbitro un livello da 1 a 3. Nel sistema esistono persone che non sono né giocatori né arbitri, e un giocatore può anche arbitrare partite di altre squadre.</p>
+        </Req>
+        <Steps mode="single" steps={[
+          { title: '1. Leggere il testo', content: (
+            <Table head={['Nel testo', 'Candidato', 'Nota']} rows={[
+              ['squadra, torneo, partita, persona', 'entità', 'GIOCATORE e ARBITRO sono figlie di PERSONA'],
+              ['«la squadra di casa, la squadra ospite»', 'due relazioni', 'stesse entità (PARTITA e SQUADRA), ruoli diversi: IN_CASA e IN_TRASFERTA'],
+              ['«numerata all\'interno dell\'edizione»', 'identificatore esterno', 'PARTITA = numero + TORNEO'],
+              ['«capitano scelto tra i giocatori»', 'relazione CAPITANO', 'in più rispetto a FA_PARTE'],
+              ['«iscrizione con data e quota»', 'N:N con attributi', 'ISCRIZIONE tra SQUADRA e TORNEO'],
+              ['«persone che non sono né l\'uno né l\'altro», «un giocatore può arbitrare»', 'generalizzazione parziale e sovrapposta (p,s)', 'nessuna delle due figlie è obbligatoria, e possono coesistere'],
+            ]} />) },
+          { title: '2. Entità e relazioni', content: <ER model={M} showAttributes={false} showCardinality={false} caption="Lo scheletro" /> },
+          { title: '3. Cardinalità', content: (
+            <div className="stack">
+              <ER model={M} showAttributes={false} caption="Cardinalità" />
+              <ul>
+                <li>FA_PARTE: GIOCATORE (0,1) con SQUADRA (3,6). «Da 3 a 6 giocatori» è la cardinalità sul lato squadra.</li>
+                <li>IN_CASA e IN_TRASFERTA: PARTITA (1,1) con SQUADRA (0,N), con la stessa forma ma due relazioni distinte.</li>
+                <li>ISCRIZIONE: SQUADRA (0,N) con TORNEO (2,N): almeno due squadre per edizione.</li>
+              </ul>
+            </div>) },
+          { title: '4. Due costrutti da riconoscere', content: (
+            <div className="stack">
+              <ER model={M} highlight={['in_casa', 'in_trasferta', 'partita', 'squadra']} caption="Due relazioni tra PARTITA e SQUADRA" />
+              <ER model={M} highlight={['g_persona', 'persona', 'giocatore', 'arbitro']} caption="Generalizzazione parziale e sovrapposta: (p,s)" />
+            </div>) },
+          { title: '5. Schema completo e vincoli esterni', content: (
+            <div className="stack">
+              <ER model={M} caption="Torneo di e-sport" />
+              <Table head={['Codice', 'Regola che il diagramma non esprime']} rows={M.vincoli.map(v => [v.slice(0, 3), v.slice(4)])} />
+              <Box type="warn" title="Attenzione al ciclo">
+                SQUADRA ha un capitano che è un GIOCATORE, e il GIOCATORE sta in una SQUADRA: i due riferimenti si richiamano a vicenda. Lo si risolve nello schema logico rendendo uno dei due facoltativo.
+              </Box>
+            </div>) },
+          { title: '6. Controllo', content: (
+            <Box type="success" title="Lista di controllo">
+              Le due relazioni casa e trasferta hanno nomi diversi · PARTITA ha l'identificatore esterno · i punti possono mancare finché la partita non è giocata · la generalizzazione ha l'etichetta (p,s) · «arbitro diverso dai giocatori della partita» è dichiarato come regola a parte.
+            </Box>) },
+        ]} />
+        <Naviga prec={['08-negozio.html', 'Negozio online']} succ={['03-ristrutturazione.html', 'Ristrutturazione']} />
+      </div>
+    </UI.Pagina>
+  );
+}
+
+Deck.imposta({ corso: 'dbms' });
+UI.render(<App />);
+</script>
+</body>
+</html>

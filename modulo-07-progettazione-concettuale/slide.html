@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 7 · Progettazione concettuale guidata · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<style>
+  .passi-testo { min-height: 4.6em; }
+  .passi-lato { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; }
+  .passi-fig { flex: 3 1 520px; min-width: 0; }
+  .traccia { background: var(--bg-card); border: 1px solid var(--border); border-left: 4px solid var(--info-t); border-radius: 8px; padding: .6rem .8rem; }
+  .traccia p { font-size: var(--fs-sm); line-height: 1.45; color: var(--text-dim); }
+  .traccia b { color: var(--info-t); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; }
+  .passi-col { flex: 1 1 260px; min-width: 0; }
+  .passi-lato .passi-testo p { font-size: var(--fs-body); }
+  .passi-testo p { font-size: var(--fs-body); }
+  .req { line-height: 1.6; }
+  .req .e { color: var(--info-t); font-weight: 700; }
+  .req .r { color: var(--accent-alt); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .req .a { color: var(--success-t); }
+  .leg { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: var(--fs-sm); color: var(--text-dim); }
+  .leg .e { color: var(--info-t); font-weight: 700; }
+  .leg .r { color: var(--accent-alt); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .leg .a { color: var(--success-t); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef } = React;
+const { Box, Glow, Chip, Grid, Card, Btn, Table, Flow, CompareTwo, ActivityBadge, Steps, Quiz, Esercizio, Dict, ER } = UI;
+const M = CASO.suonami.concettuale;
+
+/* Diagramma E/R a passi: l'avanzamento è mio (frecce e spazio passano da Deck.usaPassi),
+   ogni passo può avere la sua inquadratura (views) e la sua evidenziazione (evid). */
+const PassiER = ({ model, steps, views, evid, titoli, testi, height = '44vh', lato = 'sotto', extra = null, showAttributes = true, showCardinality = true, caption }) => {
+  const [k, setK] = useState(0);
+  const ref = useRef({});
+  ref.current.avanti = () => { if (k >= steps.length - 1) return false; setK(k + 1); return true; };
+  ref.current.indietro = () => { if (k <= 0) return false; setK(k - 1); return true; };
+  Deck.usaPassi(ref.current);
+  const diagramma = (
+    <ER model={model} steps={steps} step={k} view={views[Math.min(k, views.length - 1)]} dim={false}
+        highlight={evid ? evid[k] : undefined} showAttributes={showAttributes} showCardinality={showCardinality}
+        height={height} caption={caption} />
+  );
+  const comandi = (
+    <div className="row">
+      <span className="mono small muted">Passo {k + 1} di {steps.length}</span>
+      <Btn small onClick={() => setK(Math.max(0, k - 1))} disabled={k === 0}>←</Btn>
+      <Btn small variant="primary" onClick={() => setK(Math.min(steps.length - 1, k + 1))} disabled={k === steps.length - 1}>→</Btn>
+    </div>
+  );
+  const testo = <p><b className="t-warn">{titoli[k]}.</b> {testi[k]}</p>;
+  if (lato === 'destra') {
+    return (
+      <div className="passi-lato">
+        <div className="passi-fig">{diagramma}</div>
+        <div className="passi-col stack">{extra}<div className="passi-testo">{testo}</div>{comandi}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="stack">
+      {diagramma}
+      <div className="row-between"><div className="passi-testo grow">{testo}</div>{comandi}</div>
+    </div>
+  );
+};
+
+/* ---- gruppi di id per i passi su Suonami ---- */
+const CAT = ['artista', 'album', 'pubblica', 'pubblica:artista', 'pubblica:album', 'brano', 'comprende', 'comprende:album', 'comprende:brano',
+             'artista.*', 'album.*', 'brano.*'];
+const GEN = [...CAT, 'genere', 'genere.*', 'appartiene', 'appartiene:brano', 'appartiene:genere', 'sottogenere_di', 'sottogenere_di:padre', 'sottogenere_di:figlio'];
+const ART = [...GEN, 'solista', 'gruppo', 'g_artista', 'solista.*', 'gruppo.*', 'membro_di', 'membro_di:solista', 'membro_di:gruppo', 'membro_di.*'];
+
+const REQ_1 = [
+  ['Gli ', ['e', 'artisti'], ' hanno un nome d\'arte univoco e un paese; ogni artista è un ', ['e', 'solista'], ' (nome, cognome, data di nascita) oppure un ', ['e', 'gruppo'], ' (anno di formazione), mai entrambi.'],
+  ['Un solista ', ['r', 'può essere membro'], ' di più gruppi nel tempo: per ogni partecipazione si registrano anno di ingresso, eventuale anno di uscita e ruolo.'],
+  ['Ogni ', ['e', 'album'], ' (titolo, anno, tipo) è ', ['r', 'pubblicato'], ' da un solo artista.'],
+  ['Un album ', ['r', 'contiene'], ' uno o più ', ['e', 'brani'], '; un brano è identificato dal numero di traccia all\'interno del suo album e ha titolo, durata, indicazione di contenuto esplicito e un solo ', ['e', 'genere'], '.'],
+  ['I generi sono organizzati ad albero: un genere ', ['r', 'può essere sottogenere'], ' di un altro.'],
+];
+const REQ_2 = [
+  ['Gli ', ['e', 'utenti'], ' si registrano con username ed email univoci, data di nascita, data di iscrizione e piano (free, premium, studenti).'],
+  ['Un utente può ', ['r', 'seguire'], ' altri utenti (si registra da quando).'],
+  ['Un utente ', ['r', 'crea'], ' ', ['e', 'playlist'], ' (nome univoco per utente, pubblica o privata, data di creazione); una playlist ', ['r', 'contiene'], ' brani in una posizione precisa, con la data di aggiunta.'],
+  ['Per ogni utente e brano ', ['r', 'ascoltato'], ' si registrano il numero di ascolti, la data e ora dell\'ultimo ascolto e se l\'utente ha messo «mi piace».'],
+];
+const Req = ({ frasi }) => (
+  <div className="req">
+    {frasi.map((f, i) => <p key={i}>{f.map((p, j) => typeof p === 'string' ? p : <span key={j} className={p[0]}>{p[1]}</span>)}</p>)}
+  </div>
+);
+const Legenda = () => (
+  <div className="leg"><span><span className="e">Blu</span>: candidata entità</span><span><span className="r">Ambra sottolineato</span>: candidata relazione</span><span><span className="a">Verde</span>: candidato attributo</span></div>
+);
+
+const ZONA_CAT = ['genere', 'genere.*', 'sottogenere_di', 'sottogenere_di:padre', 'sottogenere_di:figlio', 'appartiene', 'appartiene:brano', 'appartiene:genere', 'brano', 'brano.*', 'comprende', 'comprende:album', 'comprende:brano', 'album', 'album.*'];
+const ZONA_ART = ['pubblica', 'pubblica:artista', 'pubblica:album', 'artista', 'artista.*', 'g_artista', 'solista', 'gruppo', 'solista.*', 'gruppo.*', 'membro_di', 'membro_di:solista', 'membro_di:gruppo', 'membro_di.*'];
+const ZONA_UT = ['utente', 'utente.*', 'crea', 'crea:utente', 'crea:playlist', 'playlist', 'playlist.*', 'contiene', 'contiene:playlist', 'contiene:brano', 'contiene.*', 'ascolta', 'ascolta:utente', 'ascolta:brano', 'ascolta.*', 'segue', 'segue:seguace', 'segue:seguito', 'segue.*'];
+
+const BIB_PASSI = [
+  ['libro', 'libro.*', 'autore', 'autore.*', 'scritto_da', 'scritto_da:libro', 'scritto_da:autore', 'scritto_da.*'],
+  ['copia', 'copia.*', 'di', 'di:copia', 'di:libro'],
+  ['persona', 'persona.*', 'g_persona', 'studente', 'docente', 'studente.*', 'docente.*'],
+  ['prestito', 'prestito.*', 'riguarda', 'riguarda:copia', 'riguarda:prestito', 'riceve', 'riceve:persona', 'riceve:prestito'],
+  ['seguito_di', 'seguito_di:seguito', 'seguito_di:precedente']];
+const TOR_PASSI = [
+  ['squadra', 'squadra.*', 'torneo', 'torneo.*', 'iscrizione', 'iscrizione:squadra', 'iscrizione:torneo', 'iscrizione.*'],
+  ['persona', 'persona.*', 'g_persona', 'giocatore', 'arbitro', 'giocatore.*', 'arbitro.*'],
+  ['fa_parte', 'fa_parte:giocatore', 'fa_parte:squadra', 'fa_parte.*', 'capitano', 'capitano:squadra', 'capitano:giocatore'],
+  ['partita', 'partita.*', 'giocata_in', 'giocata_in:partita', 'giocata_in:torneo'],
+  ['in_casa', 'in_casa:partita', 'in_casa:squadra', 'in_trasferta', 'in_trasferta:partita', 'in_trasferta:squadra', 'dirige', 'dirige:partita', 'dirige:arbitro']];
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'Progettazione concettuale guidata',
+    sottotitolo: 'Dal testo dei requisiti allo schema E/R di Suonami, un passo alla volta.',
+    note: ['Il modulo applica tutto ciò che è stato visto sulla notazione E/R (moduli 5 e 6) a un caso completo: il testo dei requisiti di Suonami.',
+           'Obiettivo: imparare un metodo che si ripete uguale su qualsiasi traccia d\'esame. Prima si legge e si ordina il testo, poi si disegna a strati.'] },
+
+  { sezione: 'Metodo', titolo: 'Quattro strategie per costruire lo schema',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <Card tone="info"><h3>Top-down</h3><p className="small">Si parte da uno schema molto astratto, con poche entità, e lo si raffina in più dettagli. Serve conoscere bene il dominio fin dall'inizio.</p><p className="small muted">Esempio: prima «catalogo» e «utenti», poi il dettaglio di ognuno.</p></Card>
+          <Card tone="accent"><h3>Bottom-up</h3><p className="small">Si parte dai singoli concetti, ognuno con i suoi attributi, e li si collega. Facile da iniziare; il rischio è perdere la visione d'insieme.</p><p className="small muted">Esempio: si scrive ALBUM, poi BRANO, poi li si unisce.</p></Card>
+          <Card tone="success"><h3>Inside-out</h3><p className="small">Si parte da un concetto centrale e si cresce a macchia d'olio verso i vicini, uno per volta.</p><p className="small muted">Esempio: da BRANO verso album, genere, playlist, ascolti.</p></Card>
+          <Card tone="warn"><h3>Mista</h3><p className="small">Si fissa uno scheletro con i concetti principali (top-down), poi si arricchisce a strati (inside-out). È la strategia dell'esame e quella di Suonami.</p></Card>
+        </Grid>
+        <Box type="tip" title="Per Suonami">Scheletro con artisti, album e brani. Poi generi, la generalizzazione, e infine utenti, playlist e ascolti.</Box>
+      </div>
+    ),
+    note: ['Nessuna strategia è «giusta» in assoluto: dipende da quanto è chiara la traccia. Con un testo lungo e ordinato, come quello di Suonami, la mista funziona bene.',
+           'Chiedere agli studenti con quale strategia hanno fatto l\'ultimo schema: quasi sempre è bottom-up senza accorgersene.'] },
+
+  { sezione: 'Requisiti', titolo: 'Il testo di Suonami: parte catalogo',
+    contenuto: () => (
+      <div className="stack">
+        <Legenda />
+        <Card><Req frasi={REQ_1} /></Card>
+        <p className="small muted">Sostantivi ricorrenti diventano entità; i verbi che li collegano diventano relazioni; ciò che descrive un sostantivo è un suo attributo.</p>
+      </div>
+    ),
+    note: ['Prima lettura: si sottolineano i sostantivi (blu) e i verbi che li legano (ambra). Gli attributi sono tutto ciò che «descrive» un sostantivo: nome, anno, durata.',
+           'Notare le frasi che nascondono vincoli: «mai entrambi» (esclusività), «un solo» (cardinalità massima 1), «uno o più» (minima 1), «eventuale» (attributo opzionale).'] },
+
+  { sezione: 'Requisiti', titolo: 'Il testo di Suonami: parte utenti',
+    contenuto: () => (
+      <div className="stack">
+        <Legenda />
+        <Card><Req frasi={REQ_2} /></Card>
+        <Box type="info" title="Occhio ai verbi">«Seguire» lega due utenti tra loro: è una relazione ricorsiva. «Ascoltare» e «contenere» portano dati propri (numero di ascolti, posizione): sono relazioni con attributi.</Box>
+      </div>
+    ),
+    note: ['Seconda metà del testo. Qui compaiono le relazioni che portano informazioni proprie: non appartengono né all\'utente né al brano, ma alla coppia.',
+           '«Un utente può seguire altri utenti»: stessa entità su entrambi i lati, serviranno i ruoli seguace e seguito.'] },
+
+  { sezione: 'Requisiti', titolo: 'Il glossario dei termini',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Termine', 'Descrizione', 'Sinonimi scartati', 'Collegato a']} rows={[
+          ['ARTISTA', 'Chi pubblica musica: solista o gruppo', 'cantante, band', 'SOLISTA, GRUPPO, ALBUM'],
+          ['SOLISTA', 'Artista singolo, con nome e cognome', 'cantante solista', 'ARTISTA, GRUPPO'],
+          ['GRUPPO', 'Artista formato da più solisti', 'band, complesso', 'ARTISTA, SOLISTA'],
+          ['ALBUM', 'Pubblicazione di un artista: album, EP o singolo', 'disco, uscita', 'ARTISTA, BRANO'],
+          ['BRANO', 'Una traccia di un album, con un solo genere', 'canzone, traccia, pezzo', 'ALBUM, GENERE, PLAYLIST'],
+          ['GENERE', 'Categoria musicale, può avere un genere padre', 'stile', 'BRANO, GENERE'],
+          ['UTENTE', 'Persona iscritta alla piattaforma', 'iscritto, ascoltatore', 'PLAYLIST, BRANO, UTENTE'],
+          ['PLAYLIST', 'Elenco ordinato di brani creato da un utente', 'raccolta, lista', 'UTENTE, BRANO'],
+        ]} />
+        <p className="small muted">Un termine per concetto: da qui in poi «brano» si scrive sempre «brano», anche nelle note e nelle query.</p>
+      </div>
+    ),
+    note: ['Il glossario fissa un nome unico per ogni concetto ed elenca i sinonimi che il testo usa o potrebbe usare. In esame equivale a dichiarare le scelte di terminologia.',
+           'Sinonimo = stesso concetto con parole diverse; omonimo = stessa parola per concetti diversi. Qui «traccia» è sinonimo di brano, ma «numero di traccia» è un attributo.'] },
+
+  { sezione: 'Suonami passo 1', titolo: 'Passo 1: lo scheletro del catalogo',
+    contenuto: () => (
+      <PassiER model={M} height="64vh" lato="destra"
+        steps={[['artista'], ['album', 'pubblica', 'pubblica:artista', 'pubblica:album'], ['brano', 'comprende', 'comprende:album', 'comprende:brano']]}
+        evid={[['artista'], ['album', 'pubblica', 'pubblica:artista', 'pubblica:album'], ['brano', 'comprende', 'comprende:album', 'comprende:brano']]}
+        showAttributes={false}
+        views={[{ x: 780, y: 110, w: 520, h: 410 }]}
+        titoli={['ARTISTA', 'ALBUM e PUBBLICA', 'BRANO e COMPRENDE']}
+        testi={['Si parte dal soggetto principale: chi fa musica. Per ora senza attributi.',
+                'Un album è pubblicato da un solo artista: (1,1) dal lato dell\'album. Un artista può non avere ancora album: (0,N).',
+                'Un album contiene almeno un brano: (1,N). Un brano sta in un solo album: (1,1).']} />
+    ),
+    note: ['Si disegnano prima solo entità e relazioni, con le cardinalità. Gli attributi vengono dopo: sono più numerosi e distraggono dalla struttura.',
+           'Con le frecce si avanza un elemento alla volta; quello nuovo è evidenziato. Far leggere a voce ogni cardinalità: «ogni album è pubblicato da un artista, da un minimo di 1 a un massimo di 1».',
+           'UTENTE entra al passo 4: il suo gruppo di relazioni (playlist, ascolti, follower) si disegna tutto insieme.'] },
+
+  { sezione: 'Suonami passo 1', titolo: 'Passo 1: attributi e identificatori',
+    contenuto: () => (
+      <PassiER model={M} height="64vh" lato="destra"
+        steps={[CAT.filter(x => !x.endsWith('.*')), ['artista.*'], ['album.*'], ['brano.*']]}
+        evid={[[], ['artista.*'], ['album.*'], ['brano.*', 'comprende']]}
+        views={[{ x: 780, y: 40, w: 640, h: 500 }]}
+        titoli={['Lo scheletro', 'ARTISTA', 'ALBUM', 'BRANO']}
+        testi={['Le tre entità e le due relazioni del passo precedente.',
+                'L\'identificatore è un codice tecnico (pallino pieno), che non cambia mai. Il nome d\'arte è univoco, ma un artista potrebbe cambiarlo.',
+                'Anche ALBUM ha un codice proprio. Il tipo (album, EP, singolo) è un attributo, non un\'entità.',
+                'Il numero di traccia vale solo dentro l\'album: l\'identificatore di BRANO è esterno, numero più ALBUM tramite COMPRENDE. Il genere non è un attributo: è un\'entità, arriva al passo 2.']} />
+    ),
+    note: ['Per ogni entità: quali attributi, quale identificatore. Il pallino pieno marca l\'identificatore interno; il segmento che esce da BRANO e attraversa COMPRENDE verso ALBUM è l\'identificatore esterno.',
+           'Domanda per la classe: perché non usare il titolo come identificatore di ALBUM? Perché due artisti possono pubblicare album con lo stesso titolo.'] },
+
+  { sezione: 'Suonami passo 2', titolo: 'Passo 2: i generi e la ricorsiva',
+    contenuto: () => (
+      <PassiER model={M} height="40vh"
+        steps={[['brano', 'brano.*'], ['genere', 'genere.*'], ['appartiene', 'appartiene:brano', 'appartiene:genere'], ['sottogenere_di', 'sottogenere_di:padre', 'sottogenere_di:figlio']]}
+        evid={[[], ['genere', 'genere.*'], ['appartiene', 'appartiene:brano', 'appartiene:genere'], ['sottogenere_di', 'sottogenere_di:padre', 'sottogenere_di:figlio']]}
+        views={[{ x: 0, y: 20, w: 1040, h: 230 }]}
+        titoli={['BRANO', 'GENERE', 'APPARTIENE', 'SOTTOGENERE_DI']}
+        testi={['Si riparte da BRANO, già disegnato.',
+                'Il nome del genere lo identifica; la descrizione può mancare: (0,1).',
+                'Un brano ha un solo genere: (1,1). Un genere può non avere ancora brani: (0,N).',
+                'I generi formano un albero: la relazione collega GENERE con sé stessa. I ruoli padre e figlio dicono da che parte si legge.']} />
+    ),
+    note: ['Il genere è un concetto autonomo: ha attributi propri e più brani lo condividono. Per questo è un\'entità e non un attributo testuale di BRANO.',
+           'Relazione ricorsiva: lo stesso GENERE compare due volte, con ruoli diversi. Ogni genere ha al più un padre (0,1) e può avere molti figli (0,N): i generi radice, come Rock, non hanno padre.'] },
+
+  { sezione: 'Suonami passo 3', titolo: 'Passo 3: solisti e gruppi',
+    contenuto: () => (
+      <PassiER model={M} height="64vh" lato="destra"
+        steps={[['artista', 'artista.*'], ['solista', 'gruppo', 'g_artista'], ['solista.*', 'gruppo.*'], ['membro_di', 'membro_di:solista', 'membro_di:gruppo', 'membro_di.*']]}
+        evid={[[], ['solista', 'gruppo', 'g_artista'], ['solista.*', 'gruppo.*'], ['membro_di', 'membro_di:solista', 'membro_di:gruppo', 'membro_di.*']]}
+        views={[{ x: 1038, y: 437, w: 638, h: 492 }]}
+        titoli={['ARTISTA', 'Generalizzazione', 'Attributi delle figlie', 'MEMBRO_DI']}
+        testi={['ARTISTA ha già nome d\'arte e paese: sono comuni a solisti e gruppi.',
+                'Ogni artista è solista oppure gruppo, mai entrambi: generalizzazione totale ed esclusiva, (t,e). La punta della freccia è piena.',
+                'Ogni figlia aggiunge i suoi attributi e eredita quelli del padre, identificatore compreso. La data di nascita può mancare.',
+                'Un solista può stare in più gruppi nel tempo: relazione N:N tra le figlie, con gli attributi dal, al (facoltativo) e ruolo.']} />
+    ),
+    note: ['Il testo dice «solista oppure gruppo, mai entrambi»: «oppure» più «mai entrambi» danno esclusiva; «ogni artista è» dà totale.',
+           'MEMBRO_DI collega le figlie, non ARTISTA: un gruppo non è membro di un gruppo. Questo è il motivo per cui la generalizzazione conviene tenerla nello schema concettuale.',
+           'Gli attributi dal, al, ruolo appartengono alla coppia solista-gruppo: sono attributi della relazione.'] },
+
+  { sezione: 'Suonami passo 4', titolo: 'Passo 4: utenti, playlist, ascolti, follower',
+    contenuto: () => (
+      <PassiER model={M} height="42vh"
+        steps={[['brano'], ['utente', 'utente.*', 'crea', 'crea:utente', 'crea:playlist', 'playlist', 'playlist.*'], ['contiene', 'contiene:playlist', 'contiene:brano', 'contiene.*'], ['ascolta', 'ascolta:utente', 'ascolta:brano', 'ascolta.*'], ['segue', 'segue:seguace', 'segue:seguito', 'segue.*']]}
+        evid={[[], ['utente', 'utente.*', 'crea', 'crea:utente', 'crea:playlist', 'playlist', 'playlist.*'], ['contiene', 'contiene:playlist', 'contiene:brano', 'contiene.*'], ['ascolta', 'ascolta:utente', 'ascolta:brano', 'ascolta.*'], ['segue', 'segue:seguace', 'segue:seguito', 'segue.*']]}
+        views={[{ x: 340, y: 100, w: 880, h: 560 }, { x: 340, y: 100, w: 880, h: 560 }, { x: 340, y: 100, w: 880, h: 560 }, { x: 340, y: 100, w: 880, h: 560 }, { x: 40, y: 100, w: 1180, h: 560 }]}
+        titoli={['BRANO', 'UTENTE, CREA, PLAYLIST', 'CONTIENE', 'ASCOLTA', 'SEGUE']}
+        testi={['Da qui in poi il centro è il brano, che gli utenti ascoltano e raccolgono.',
+                'Ogni playlist ha un solo creatore: (1,1). Un utente può non averne: (0,N).',
+                'N:N tra playlist e brano con due attributi propri: posizione e data di aggiunta.',
+                'N:N tra utente e brano: numero di ascolti, ultimo ascolto, mi piace. Sono dati della coppia, non dell\'utente.',
+                'Ricorsiva N:N: un utente segue altri utenti. Ruoli seguace e seguito, attributo dal.']} />
+    ),
+    note: ['Quarto strato. Mostrare per ultima SEGUE: la vista si allarga a sinistra per farla entrare.',
+           'ASCOLTA registra solo l\'ultimo ascolto e il totale. Se servisse la storia di ogni ascolto, servirebbe un\'entità ASCOLTO: è il tema della reificazione del modulo 6.'] },
+
+  { sezione: 'Schema completo', titolo: 'Lo schema completo, per zone',
+    contenuto: () => (
+      <PassiER model={M} height="58vh"
+        steps={[ZONA_CAT, ZONA_UT, ZONA_ART, []]}
+        evid={[ZONA_CAT, ZONA_UT, ZONA_ART, []]}
+        views={[{ x: 0, y: 20, w: 1140, h: 300 }, { x: 20, y: 20, w: 1400, h: 640 }, { x: 1000, y: 280, w: 680, h: 660 }, { x: 0, y: 20, w: 1700, h: 930 }]}
+        titoli={['Catalogo musicale', 'Utenti', 'Artisti', 'Lo schema intero']}
+        testi={['Generi, brani e album: il cuore del catalogo.',
+                'Utenti, playlist, ascolti e follower, intorno ai brani.',
+                'Gli artisti, con la generalizzazione e la partecipazione ai gruppi.',
+                '8 entità, 9 relazioni e una generalizzazione. In proiezione si legge la struttura; i dettagli si guardano zona per zona.']} />
+    ),
+    note: ['Lo schema è composto da tre zone che si leggono separatamente; l\'ultima inquadratura mostra l\'insieme. Il disegno intero in proiezione è piccolo: per questo nelle slide si lavora per zone.',
+           'Nella dispensa SQL questo stesso schema diventa il database su cui si fanno tutte le interrogazioni. Alla fine del modulo 10 lo ritroveremo tradotto in dodici tabelle.'] },
+
+  { sezione: 'Qualità', titolo: 'Come si controlla la qualità dello schema',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <Card tone="success"><h3>Correttezza</h3><p className="small">I costrutti sono usati nel modo giusto: una relazione dove serve una relazione, un'entità dove serve un'entità.</p><p className="small muted">Prova: l'identificatore di ogni entità c'è ed è giusto?</p></Card>
+          <Card tone="info"><h3>Completezza</h3><p className="small">Ogni dato citato nei requisiti compare nello schema, e ogni operazione richiesta si può svolgere.</p><p className="small muted">Prova: sottolinea il testo, spunta ogni sostantivo.</p></Card>
+          <Card tone="accent"><h3>Leggibilità</h3><p className="small">Pochi incroci di linee, nomi chiari al singolare per le entità, verbi per le relazioni.</p><p className="small muted">Prova: uno studente che non ha letto il testo capisce lo schema?</p></Card>
+          <Card tone="warn"><h3>Minimalità</h3><p className="small">Niente può essere tolto senza perdere informazione: nessun dato derivato, nessuna relazione che ripete un percorso.</p><p className="small muted">Prova: se tolgo questo, perdo qualcosa?</p></Card>
+        </Grid>
+        <Box type="tip" title="Controllo finale">Rileggi ogni cardinalità a voce. Quasi tutti gli errori da esame si sentono.</Box>
+      </div>
+    ),
+    note: ['I quattro criteri sono quelli classici dei testi italiani. In esame il commissario guarda soprattutto la correttezza e la completezza.',
+           'La minimalità richiama il modulo 9: i dati derivati si accettano solo dopo un\'analisi dei costi, e non nello schema concettuale.'] },
+
+  { sezione: 'Esercizio', titolo: 'Esercizio guidato: la biblioteca della scuola',
+    contenuto: () => (
+      <PassiER model={CASO.biblioteca.concettuale} height="62vh" lato="destra" steps={BIB_PASSI} evid={BIB_PASSI}
+        extra={<div className="traccia"><p><b>Traccia</b></p><p>Libri (ISBN, titolo, anno, editore) scritti da uno o più autori, con l'ordine di comparizione. Di ogni libro esistono copie numerate dentro il libro (collocazione, stato). Le persone registrate (nome, cognome, email) sono studenti (classe), docenti (materia) o personale ATA. Una persona può prendere in prestito più volte la stessa copia; si registrano inizio, restituzione prevista ed effettiva. Alcuni libri hanno un seguito.</p></div>}
+        views={[{ x: -120, y: 40, w: 706, h: 200 }, { x: 263, y: 60, w: 323, h: 470 }, { x: 1000, y: 390, w: 600, h: 380 }, { x: 300, y: 380, w: 1320, h: 280 }, { x: 320, y: 60, w: 570, h: 170 }]}
+        titoli={['1. Libri e autori', '2. Le copie', '3. Le persone', '4. I prestiti', '5. I seguiti']}
+        testi={['Un libro ha uno o più autori e un autore più libri: N:N. L\'ordine appartiene alla coppia.',
+                'Il numero di copia vale dentro il libro: identificatore esterno, DI è (1,1) dal lato copia.',
+                'Il personale ATA non è né studente né docente: generalizzazione parziale ed esclusiva, (p,e).',
+                'La stessa persona può riprendere la stessa copia: il prestito è un\'entità, non una N:N. Così ogni prestito ha le sue date.',
+                'Un libro ha al più un seguito e un precedente: ricorsiva 1:1, tutte (0,1).']} />
+    ),
+    note: ['Esercizio svolto in cinque passi: prima il testo, poi lo schema che cresce. Chiedere agli studenti di provare a disegnare ogni passo su carta prima di premere la freccia.',
+           'Punto didattico: PRESTITO come entità. Se fosse una N:N PERSONA-COPIA con date, la stessa coppia non potrebbe comparire due volte: servirebbe la reificazione.'] },
+
+  { sezione: 'Esercizio', titolo: 'Esercizio guidato: il torneo di e-sport',
+    contenuto: () => (
+      <PassiER model={CASO.torneo.concettuale} height="62vh" lato="destra" steps={TOR_PASSI} evid={TOR_PASSI}
+        extra={<div className="traccia"><p><b>Traccia</b></p><p>Più edizioni di torneo (gioco, data di inizio); le squadre (nome, classe) si iscrivono pagando una quota. Giocatori (nickname) e arbitri (livello) sono persone; un giocatore può anche arbitrare. Un giocatore sta in una sola squadra, con un ruolo; le squadre hanno da 3 a 6 giocatori e un capitano. Una partita ha numero dentro il torneo, data, punti, due squadre (casa e ospite) e un arbitro.</p></div>}
+        views={[{ x: -60, y: 510, w: 300, h: 480 }, { x: 360, y: -20, w: 750, h: 360 }, { x: -10, y: 240, w: 680, h: 370 }, { x: -30, y: 750, w: 1100, h: 250 }, { x: 70, y: 250, w: 1010, h: 660 }]}
+        titoli={['1. Iscrizioni', '2. Persone', '3. Squadre e capitano', '4. La partita', '5. Casa, trasferta, arbitro']}
+        testi={['Una squadra si iscrive a più edizioni e ogni edizione ha almeno due squadre: N:N con data e quota.',
+                'Esistono persone che non sono né giocatori né arbitri, e chi gioca può anche arbitrare: (p,s), freccia vuota.',
+                'FA_PARTE ha (3,6) lato squadra. CAPITANO è una seconda relazione tra le stesse entità: ruolo e significato diversi.',
+                'Il numero di partita ricomincia in ogni edizione: identificatore esterno, numero più TORNEO.',
+                'Due relazioni tra PARTITA e SQUADRA, una per ruolo. «Le due squadre sono diverse» e «l\'arbitro non gioca» restano fuori dallo schema.']} />
+    ),
+    note: ['Secondo esercizio svolto. Il punto da sottolineare è il passo 5: due relazioni distinte tra le stesse due entità, IN_CASA e IN_TRASFERTA. Una sola relazione con attributo «ruolo» non permetterebbe di garantire che ci sia esattamente una squadra per ruolo.',
+           'Vincoli esterni: si elencano a parte, a parole, accanto allo schema. È quello che chiede la traccia d\'esame.'] },
+
+  { sezione: 'Errori', titolo: 'Errori da esame',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Errore', 'Esempio con Suonami', 'Come si corregge']} rows={[
+          ['Dato derivato come attributo', 'età dell\'utente, numero di brani di un album', 'Si calcolano dalla data di nascita e dai brani; l\'attributo si tiene solo dopo un\'analisi dei costi'],
+          ['Entità senza identificatore', 'BRANO senza numero di traccia e senza ALBUM', 'Ogni entità ha un identificatore: proprio o esterno'],
+          ['Relazione che ripete un percorso', 'ARTISTA-BRANO oltre a ARTISTA-ALBUM-BRANO', 'Si tiene solo il percorso che porta informazione in più: un ciclo inutile'],
+          ['Attributo di coppia messo su un\'entità', 'posizione dentro BRANO invece che in CONTIENE', 'Il dato che dipende da due entità è attributo della relazione'],
+          ['Cardinalità sul lato sbagliato', 'ALBUM (0,N) e ARTISTA (1,1) in PUBBLICA', 'Si legge a voce, entità per entità, da ognuna verso la relazione'],
+        ]} />
+        <Box type="warn" title="Attenzione">Un dato derivato può essere giusto, ma va giustificato: all'esame si scrive nelle ipotesi aggiuntive perché lo si tiene.</Box>
+      </div>
+    ),
+    note: ['Gli errori più frequenti nelle prove degli studenti, con un esempio concreto su Suonami per ciascuno.',
+           'La cardinalità sul lato sbagliato è l\'errore più comune: la regola è che la cardinalità di un\'entità dice quante volte ciascuna sua istanza partecipa alla relazione.'] },
+
+  { sezione: 'Schemio', titolo: 'Prova con Schemio',
+    contenuto: () => (
+      <div className="stack-lg">
+        <p>Il progetto di Suonami è disponibile come esempio nell'editor Schemio: puoi aprirlo, spostare le figure e modificare gli attributi.</p>
+        <div className="row">
+          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in Schemio" icon="🧩" />
+          <ActivityBadge href={LINK.schemio.home} label="Schemio" icon="🏠" />
+        </div>
+        <Steps mode="cumulative" steps={[
+          { title: 'Apri l\'esempio', content: <p>Il diagramma è quello di questo modulo: stesse entità, stesse cardinalità.</p> },
+          { title: 'Aggiungi un\'entità', content: <p>Per esempio CONCERTO, con data e luogo, collegato ad ARTISTA. Quale cardinalità scegli?</p> },
+          { title: 'Controlla lo schema', content: <p>Schemio segnala le entità senza identificatore e le relazioni con meno di due rami.</p> },
+        ]} />
+      </div>
+    ),
+    note: ['Attività libera, da fare in classe o a casa. L\'esempio si apre in sola lettura e si può copiare nel proprio spazio.',
+           'Dal progetto Suonami si può anche esportare lo schema logico e il DDL: lo si fa nei moduli 10 e 13.'] },
+
+  { sezione: 'Verifica', titolo: 'Due domande di verifica',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Quiz question="«Un album contiene uno o più brani». Quale cardinalità ha ALBUM nella relazione COMPRENDE?"
+          options={['(0,1)', '(1,N)', '(0,N)', '(1,1)']} correct={1}
+          explanation="Almeno un brano (minimo 1), anche molti (massimo N). Il lato BRANO è (1,1): ogni brano è in un solo album." />
+        <Quiz question="Perché il genere di un brano è un'entità e non un attributo?"
+          options={['Perché è un testo', 'Perché i brani sono tanti', 'Perché ha attributi propri e una struttura ad albero', 'Perché lo dice il testo']} correct={2}
+          explanation="Un genere ha una descrizione e può avere un genere padre: ha una vita propria, condivisa da molti brani." />
+      </Grid>
+    ),
+    note: ['Due domande di comprensione sul metodo. Il quiz completo del modulo è nella pagina dedicata.',
+           'Se la classe sbaglia la seconda: ripassare la regola «un concetto con attributi propri o legami propri è un\'entità».'] },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Si legge il testo e si fissa un glossario con un termine per concetto.</li>
+          <li>Si costruisce lo schema a strati: scheletro, attributi, poi un gruppo di concetti alla volta.</li>
+          <li>Si controlla correttezza, completezza, leggibilità e minimalità; i vincoli fuori schema si scrivono a parte.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Le domande del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=7" label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Dal diagramma allo script SQL.</p><ActivityBadge href={LINK.sql.modulo('S04')} label="Lezione S04" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Il modello relazionale.</p><ActivityBadge href="../modulo-08-modello-relazionale/slide.html" stesso label="Modulo 8" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: 'Tre idee da portare via: glossario prima dello schema, costruzione a strati, controllo finale con i quattro criteri. Il modulo 8 passa al modello relazionale, che è la base della progettazione logica.' },
+];
+
+Deck.mount(slides, { modulo: 7, nome: 'Progettazione concettuale guidata', sottotitolo: 'Dal testo dei requisiti allo schema E/R di Suonami', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

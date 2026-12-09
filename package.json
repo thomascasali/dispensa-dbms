@@ -1,0 +1,16 @@
+{
+  "name": "dispensa-dbms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dispensa interattiva di basi di dati (teoria e progettazione) per la 5ª ITIS Informatica",
+  "scripts": {
+    "test": "node --test tests/er.test.js",
+    "verifica": "node tests/verifica.js",
+    "sync": "node scripts/sync-kit.js",
+    "sync:check": "node scripts/sync-kit.js --check"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.1",
+    "sql.js": "^1.12.0"
+  }
+}

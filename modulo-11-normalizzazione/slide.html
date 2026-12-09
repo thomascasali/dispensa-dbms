@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 11 · Normalizzazione · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<style>
+  .nf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  .nf-cols > * { min-width: 0; }
+  @media (max-width: 900px) { .nf-cols { grid-template-columns: 1fr; } }
+  .nf-regola { border-left: 4px solid var(--accent); padding: .35rem .9rem; background: var(--bg-card); border-radius: 0 8px 8px 0; }
+  .nf-fds { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; }
+  .nf-sett { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .nf-sett .mono { padding: .1rem .5rem; border: 1px solid var(--border, #4a3f33); border-radius: 6px; background: var(--bg-card); }
+  .nf-sett .nuovo { border-color: var(--accent); color: var(--accent-t, var(--accent)); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, CompareTwo, ActivityBadge, Quiz, Esercizio, DataTable, Steps, FD } = UI;
+
+/* DATI (verificati da p8/verifica-dati.js: dipendenze funzionali e decomposizioni senza perdita) */
+const COL_FLAT = ['id_utente', 'id_album', 'numero', 'titolo', 'titolo_album', 'nome_arte', 'paese', 'n_ascolti'];
+const FLAT = [
+  [13, 3, 1, 'Settima vita', 'Nove vite', 'Kappa Nove', 'IT', 38],
+  [17, 3, 1, 'Settima vita', 'Nove vite', 'Kappa Nove', 'IT', 21],
+  [11, 3, 4, 'Fusa', 'Nove vite', 'Kappa Nove', 'IT', 30],
+  [17, 12, 1, 'Gesso', 'Gesso e lavagna', 'Polvere di Gesso', 'IT', 4],
+  [19, 12, 1, 'Gesso', 'Gesso e lavagna', 'Polvere di Gesso', 'IT', 26],
+  [20, 18, 2, 'Swing di notte', 'Notti di jazz', 'Ivo Grano', 'IT', 33],
+];
+const ASCOLTA2 = FLAT.map(r => [r[0], r[1], r[2], r[7]]);
+const BRANO2 = [[3, 1, 'Settima vita'], [3, 4, 'Fusa'], [12, 1, 'Gesso'], [18, 2, 'Swing di notte']];
+const ALBUM_ARTISTA = [[3, 'Nove vite', 'Kappa Nove', 'IT'], [12, 'Gesso e lavagna', 'Polvere di Gesso', 'IT'], [18, 'Notti di jazz', 'Ivo Grano', 'IT']];
+const ALBUM3 = ALBUM_ARTISTA.map(r => [r[0], r[1], r[2]]);
+const ARTISTA3 = [['Kappa Nove', 'IT'], ['Polvere di Gesso', 'IT'], ['Ivo Grano', 'IT']];
+
+const BRANI_GENERI = [[8, 1, 'Faro spento', 'Punk rock, Rock'], [12, 2, 'Lavagna', 'Pop punk, Punk rock']];
+const BRANO_1NF = [[8, 1, 'Faro spento'], [12, 2, 'Lavagna']];
+const BRANO_GENERE = [[8, 1, 'Punk rock'], [8, 1, 'Rock'], [12, 2, 'Pop punk'], [12, 2, 'Punk rock']];
+
+const PRODUZIONE = [['Lara Vento', 'Pop', 'Ada Cobalt'], ['Lara Vento', 'Rock', 'Ugo Nastri'], ['Nico Sabbia', 'Pop', 'Ada Cobalt'], ['Nico Sabbia', 'Rock', 'Rita Fenice'], ['Kappa Nove', 'Trap', 'Teo Bassi']];
+const PROD_GENERE = [['Ada Cobalt', 'Pop'], ['Ugo Nastri', 'Rock'], ['Rita Fenice', 'Rock'], ['Teo Bassi', 'Trap']];
+const ARTISTA_PROD = [['Lara Vento', 'Ada Cobalt'], ['Lara Vento', 'Ugo Nastri'], ['Nico Sabbia', 'Ada Cobalt'], ['Nico Sabbia', 'Rita Fenice'], ['Kappa Nove', 'Teo Bassi']];
+
+const DELTA = [['Delta', 'Miro Delta', 'IT'], ['Delta', 'Neon Lagoon', 'GB']];
+const DELTA_R1 = [['Delta', 'Miro Delta'], ['Delta', 'Neon Lagoon']];
+const DELTA_R2 = [['Delta', 'IT'], ['Delta', 'GB']];
+const DELTA_JOIN_MALE = [['Delta', 'Miro Delta', 'IT'], ['Delta', 'Miro Delta', 'GB'], ['Delta', 'Neon Lagoon', 'IT'], ['Delta', 'Neon Lagoon', 'GB']];
+const DELTA_R2_BUONO = [['Miro Delta', 'IT'], ['Neon Lagoon', 'GB']];
+
+const COL_FOGLIO = ['codice_persona', 'cognome', 'classe', 'isbn', 'titolo', 'editore', 'numero_copia', 'data_inizio', 'data_restituzione'];
+const FOGLIO = [
+  ['S101', 'Bianchi', '5A', '9788800010375', 'Il faro di Ventosa', 'Edizioni Faro', 1, '2026-10-05', '2026-10-19'],
+  ['S101', 'Bianchi', '5A', '9788800012225', 'Algoritmi per tutti', 'Tramontana', 2, '2026-10-20', null],
+  ['S102', 'Greco', '4B', '9788800010375', 'Il faro di Ventosa', 'Edizioni Faro', 1, '2026-10-21', null],
+  ['S102', 'Greco', '4B', '9788800012225', 'Algoritmi per tutti', 'Tramontana', 1, '2026-11-02', '2026-11-16'],
+  ['S103', 'Neri', '5A', '9788800010375', 'Il faro di Ventosa', 'Edizioni Faro', 2, '2026-11-03', null],
+];
+const PRESTITO = FOGLIO.map(r => [r[3], r[6], r[7], r[0], r[8]]);
+const LIBRO_F = [['9788800010375', 'Il faro di Ventosa', 'Edizioni Faro'], ['9788800012225', 'Algoritmi per tutti', 'Tramontana']];
+const PERSONA_F = [['S101', 'Bianchi', '5A'], ['S102', 'Greco', '4B'], ['S103', 'Neri', '5A']];
+/* FINE DATI */
+
+const Insieme = ({ items, nuovi }) => (
+  <span className="nf-sett">{'{ '}{items.map((x, i) => <span key={x} className={'mono' + ((nuovi || []).includes(x) ? ' nuovo' : '')}>{x}</span>)}{' }'}</span>
+);
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'Normalizzazione',
+    sottotitolo: 'Perché una tabella ben tradotta può comunque essere sbagliata, e come si controlla e si corregge.',
+    note: ['La traduzione dall\'E/R produce uno schema ragionevole, ma la qualità dipende dalle dipendenze tra i dati. La normalizzazione le rende esplicite e le usa per correggere le tabelle.',
+           'Il filo conduttore è una tabella costruita ad arte, ASCOLTO_PIATTO: tutte le informazioni di Suonami messe insieme. Ci si lavora per tutto il modulo.',
+           'A fine modulo: riconoscere le anomalie, scrivere le dipendenze, portare una tabella in 3NF o BCNF e verificare che la scomposizione sia corretta.'] },
+
+  { sezione: 'Il problema', titolo: 'Una tabella con troppo dentro',
+    contenuto: () => (
+      <div className="stack">
+        <DataTable caption="ASCOLTO_PIATTO (istanza d'esempio)" columns={COL_FLAT} pk={['id_utente', 'id_album', 'numero']} rows={FLAT} />
+        <ul>
+          <li>Il titolo di un brano compare tante volte quanti sono gli ascolti.</li>
+          <li>Il paese di «Kappa Nove» è scritto in tre righe; il titolo dell'album pure.</li>
+        </ul>
+        <p className="small muted">La chiave primaria è la terna (id_utente, id_album, numero): chi ha ascoltato quale brano.</p>
+      </div>
+    ),
+    note: ['La tabella unisce tutto quello che serve per rispondere a «chi ha ascoltato cosa»: utente, brano, album, artista, ascolti. È comoda da leggere, ma è fatta di dati ripetuti.',
+           'Le sei righe sono un\'istanza d\'esempio: i valori vengono dai dati di Suonami, la tabella piatta è costruita per questa lezione e non esiste nel database.',
+           'Si chiede alla classe di individuare a occhio le ripetizioni: tra poco servirà un criterio preciso.'] },
+
+  { sezione: 'Anomalie', titolo: 'Le tre anomalie',
+    contenuto: () => (
+      <Steps mode="single" steps={[
+        { title: 'Inserimento', content: (
+          <div className="stack">
+            <DataTable columns={COL_FLAT} pk={['id_utente', 'id_album', 'numero']} highlightRows={[6]}
+              rows={FLAT.concat([[null, 8, null, null, 'Fari', 'I Fari Spenti', 'IT', null]])} />
+            <p>Per registrare l'album «Fari» serve una riga, ma <span className="mono">id_utente</span> e <span className="mono">numero</span> fanno parte della chiave e non possono essere NULL. L'album non si può inserire finché qualcuno non lo ascolta.</p>
+          </div>) },
+        { title: 'Cancellazione', content: (
+          <div className="stack">
+            <DataTable columns={COL_FLAT} pk={['id_utente', 'id_album', 'numero']} highlightRows={[5]} rows={FLAT} />
+            <p>L'utente 20 cancella il proprio ascolto: l'unica riga che riguardava «Notti di jazz» sparisce, e con lei l'album, il brano e l'artista «Ivo Grano».</p>
+          </div>) },
+        { title: 'Aggiornamento', content: (
+          <div className="stack">
+            <DataTable columns={COL_FLAT} pk={['id_utente', 'id_album', 'numero']} highlightRows={[0]} highlightCols={['paese']}
+              rows={FLAT.map((r, i) => i === 0 ? r.map((v, j) => j === 6 ? 'CH' : v) : r)} />
+            <p>Il paese di «Kappa Nove» cambia, ma ne viene corretta una sola riga su tre: ora lo stesso artista ha due paesi diversi.</p>
+          </div>) },
+      ]} />
+    ),
+    note: ['Le tre anomalie nascono da una sola causa: informazioni su cose diverse (utente, brano, album, artista) mescolate nella stessa tabella.',
+           'Inserimento: non si può registrare un fatto senza inventarne un altro. Cancellazione: perdere un fatto fa perdere altri fatti che non c\'entrano. Aggiornamento: un dato ripetuto va cambiato ovunque, altrimenti il database si contraddice.',
+           'Il valore «CH» è un esempio inventato per mostrare l\'incoerenza; non è presente nei dati di Suonami.'] },
+
+  { sezione: 'Dipendenze', titolo: 'Dipendenza funzionale',
+    contenuto: () => (
+      <div className="stack">
+        <Box type="info" title="Definizione">
+          In una relazione R, <span className="mono">X → Y</span> (X determina Y) vale se due tuple con gli stessi valori di X hanno sempre gli stessi valori di Y.
+        </Box>
+        <div className="stack">
+          <p><FD left={['id_album']} right={['titolo_album', 'nome_arte']} note="un album ha un solo titolo e un solo artista" /></p>
+          <p><FD left={['id_album', 'numero']} right={['titolo']} note="il numero di traccia vale dentro l'album" /></p>
+          <p><FD left={['nome_arte']} right={['paese']} note="il nome d'arte è univoco" /></p>
+          <p><FD left={['id_utente', 'id_album', 'numero']} right={['n_ascolti']} note="ascolti di un utente per un brano" /></p>
+        </div>
+        <p className="small muted">Non è una dipendenza: <span className="mono">paese → nome_arte</span>. Nella tabella d'esempio tre artisti diversi hanno paese IT.</p>
+      </div>
+    ),
+    note: ['Una dipendenza funzionale è una proprietà dello schema, non dei dati: vale perché lo dice la realtà che modelliamo (un album ha un solo artista), non perché nelle righe di oggi non ci sono eccezioni.',
+           'Si leggono a voce: «l\'album determina il titolo e l\'artista». Una chiave è un caso particolare: determina tutti gli altri attributi.',
+           'Un controesempio basta a escludere una dipendenza: con paese IT compaiono più nomi d\'arte, quindi paese non determina nome_arte.'] },
+
+  { sezione: 'Dipendenze', titolo: 'Chiusura e chiavi',
+    contenuto: () => (
+      <div className="stack">
+        <div className="nf-fds small">
+          <span>f1 <FD left={['id_utente', 'id_album', 'numero']} right={['n_ascolti']} /></span>
+          <span>f2 <FD left={['id_album', 'numero']} right={['titolo']} /></span>
+          <span>f3 <FD left={['id_album']} right={['titolo_album', 'nome_arte']} /></span>
+          <span>f4 <FD left={['nome_arte']} right={['paese']} /></span>
+        </div>
+        <Steps mode="single" steps={[
+          { title: 'Si parte dalla terna', content: <div className="stack"><Insieme items={['id_utente', 'id_album', 'numero']} /><p>L'insieme di partenza contiene solo gli attributi che si conoscono.</p></div> },
+          { title: 'Con f1 e f2', content: <div className="stack"><Insieme items={['id_utente', 'id_album', 'numero', 'n_ascolti', 'titolo']} nuovi={['n_ascolti', 'titolo']} /><p>Le sinistre di f1 e f2 sono contenute nell'insieme: si aggiungono n_ascolti e titolo.</p></div> },
+          { title: 'Con f3', content: <div className="stack"><Insieme items={['id_utente', 'id_album', 'numero', 'n_ascolti', 'titolo', 'titolo_album', 'nome_arte']} nuovi={['titolo_album', 'nome_arte']} /><p>id_album è presente: si aggiungono titolo_album e nome_arte.</p></div> },
+          { title: 'Con f4', content: <div className="stack"><Insieme items={['id_utente', 'id_album', 'numero', 'n_ascolti', 'titolo', 'titolo_album', 'nome_arte', 'paese']} nuovi={['paese']} /><p>Ora c'è nome_arte: si aggiunge paese. Gli attributi sono tutti e otto: la terna è una <b>superchiave</b>.</p></div> },
+          { title: 'È minimale?', content: <div className="stack"><Insieme items={['id_album', 'numero', 'titolo', 'titolo_album', 'nome_arte', 'paese']} /><p>Senza id_utente la chiusura non contiene né id_utente né n_ascolti. Nessun attributo della terna si può togliere: è una <b>chiave</b>, e l'unica.</p></div> },
+        ]} />
+      </div>
+    ),
+    note: ['La chiusura di un insieme X è l\'insieme di tutti gli attributi che X determina, usando le dipendenze note. Si calcola aggiungendo attributi finché non cambia più nulla.',
+           'Una chiave è un insieme di attributi la cui chiusura contiene tutti gli attributi e che è minimale: tolto un attributo, la chiusura si riduce.',
+           'Qui id_utente, id_album e numero non compaiono mai a destra di una dipendenza: ogni chiave deve contenerli, per questo la chiave è unica.'] },
+
+  { sezione: 'Dipendenze', titolo: 'Trovare le dipendenze dal testo',
+    contenuto: () => (
+      <Esercizio title="Dai requisiti alle dipendenze"
+        text={<div className="stack">
+          <p>Scrivi le dipendenze funzionali che si ricavano da queste frasi dei requisiti di Suonami.</p>
+          <ul>
+            <li>«Un brano è identificato dal numero di traccia all'interno del suo album e ha titolo, durata, indicazione di contenuto esplicito e un solo genere.»</li>
+            <li>«Ogni album è pubblicato da un solo artista.»</li>
+            <li>«Gli utenti si registrano con username ed email univoci.»</li>
+          </ul>
+        </div>}
+        hints={['Cerca le parole «un solo», «univoco», «identificato»: segnalano una dipendenza.', 'Un attributo univoco determina tutti gli altri attributi della tabella.']}
+        steps={[
+          { title: 'Primo requisito', content: <p><FD left={['id_album', 'numero']} right={['titolo', 'durata_sec', 'esplicito', 'genere']} /></p> },
+          { title: 'Secondo requisito', content: <p><FD left={['id_album']} right={['id_artista']} /></p> },
+          { title: 'Terzo requisito', content: <div className="stack"><p><FD left={['username']} right={['id_utente', 'email', 'data_nascita', 'data_iscrizione', 'piano']} /></p><p><FD left={['email']} right={['id_utente', 'username', 'data_nascita', 'data_iscrizione', 'piano']} /></p></div> },
+          { title: 'Attenzione ai dati', content: <p>Nei 42 brani ogni titolo compare una volta sola, ma questo non fa di <span className="mono">titolo</span> una chiave: il testo non lo promette e in futuro due brani potranno chiamarsi allo stesso modo. Le dipendenze si ricavano dai requisiti, non dai dati.</p> },
+        ]} />
+    ),
+    note: ['Il metodo è sempre lo stesso: leggere il testo cercando i punti in cui qualcosa è «uno solo» o «univoco».',
+           'Il trabocchetto finale è importante: guardare le righe presenti e dedurre una dipendenza è un errore tipico. Una dipendenza vale per tutte le istanze possibili, non solo per quelle presenti.',
+           'In una prova d\'esame le dipendenze funzionali si ricavano dai requisiti della traccia, non dai dati d\'esempio.'] },
+
+  { sezione: 'Prima forma normale', titolo: 'Prima forma normale: valori atomici',
+    contenuto: () => (
+      <div className="nf-cols">
+        <div className="stack">
+          <DataTable caption="BRANO con più generi in una cella (variante ipotetica)" columns={['id_album', 'numero', 'titolo', 'generi']} rows={BRANI_GENERI} highlightCols={['generi']} />
+          <Box type="warn" title="Non è in prima forma normale">In una cella ci sono due valori. Cercare i brani «Rock» richiede un LIKE sul testo; correggere un genere vuol dire riscrivere la stringa.</Box>
+        </div>
+        <div className="stack">
+          <DataTable caption="BRANO" columns={['id_album', 'numero', 'titolo']} pk={['id_album', 'numero']} rows={BRANO_1NF} />
+          <DataTable caption="BRANO_GENERE" columns={['id_album', 'numero', 'genere']} pk={['id_album', 'numero', 'genere']} fk={['id_album', 'numero']} rows={BRANO_GENERE} />
+        </div>
+      </div>
+    ),
+    note: ['Una relazione è in prima forma normale se ogni attributo ha un solo valore atomico per ogni riga. Nel modello relazionale è già un requisito, ma le tabelle costruite «a mano» lo violano spesso.',
+           'Qui si immagina che un brano possa avere più generi; nel vero Suonami ne ha uno solo (BRANO.genere), e infatti lo schema è già in 1NF. La variante serve a mostrare la correzione.',
+           'La correzione è la stessa vista nel modulo 9 per gli attributi multivalore: una tabella a parte, con la chiave del brano più il valore.'] },
+
+  { sezione: 'Seconda forma normale', titolo: 'Seconda forma normale: niente dipendenze parziali',
+    contenuto: () => (
+      <Steps mode="single" steps={[
+        { title: 'Dipendenze parziali', content: (
+          <div className="stack">
+            <p>Chiave: <span className="mono">(id_utente, id_album, numero)</span>. Due attributi dipendono solo da una parte della chiave:</p>
+            <p><FD left={['id_album', 'numero']} right={['titolo']} note="parte della chiave" /></p>
+            <p><FD left={['id_album']} right={['titolo_album', 'nome_arte', 'paese']} note="parte della chiave (paese via nome_arte)" /></p>
+            <Box type="info" title="Definizione">Una relazione è in 2NF se è in 1NF e nessun attributo non chiave dipende da una parte propria di una chiave.</Box>
+          </div>) },
+        { title: 'Dopo la scomposizione', content: (
+          <div className="stack">
+            <div className="nf-cols">
+              <DataTable caption="ASCOLTA" columns={['id_utente', 'id_album', 'numero', 'n_ascolti']} pk={[0, 1, 2]} fk={[1, 2]} rows={ASCOLTA2} />
+              <div className="stack">
+                <DataTable caption="BRANO" columns={['id_album', 'numero', 'titolo']} pk={[0, 1]} rows={BRANO2} />
+                <DataTable caption="ALBUM_ARTISTA" columns={['id_album', 'titolo_album', 'nome_arte', 'paese']} pk={[0]} rows={ALBUM_ARTISTA} />
+              </div>
+            </div>
+          </div>) },
+      ]} />
+    ),
+    note: ['Una dipendenza parziale è una dipendenza da una parte della chiave. Capita solo con chiavi composte: se la chiave ha una sola colonna, la 2NF è automatica.',
+           'Qui «titolo» dipende solo dal brano (album, numero), non dall\'utente che lo ascolta. Il titolo dell\'album e l\'artista dipendono solo dall\'album.',
+           'La scomposizione è senza perdita: ASCOLTA e BRANO si ricongiungono su (id_album, numero), che è la chiave di BRANO; il risultato si ricongiunge ad ALBUM_ARTISTA su id_album, chiave di ALBUM_ARTISTA.',
+           'Resta un problema in ALBUM_ARTISTA: il paese dipende dall\'artista, non dall\'album. Lo risolve la terza forma normale.'] },
+
+  { sezione: 'Terza forma normale', titolo: 'Terza forma normale: niente dipendenze transitive',
+    contenuto: () => (
+      <div className="stack">
+        <p>In ALBUM_ARTISTA: <FD left={['id_album']} right={['nome_arte']} /> e <FD left={['nome_arte']} right={['paese']} />. Il paese dipende dall'album <b>attraverso</b> l'artista.</p>
+        <div className="nf-cols">
+          <DataTable caption="ALBUM_ARTISTA" columns={['id_album', 'titolo_album', 'nome_arte', 'paese']} pk={[0]} highlightCols={['paese']} rows={ALBUM_ARTISTA} />
+          <div className="stack">
+            <DataTable caption="ALBUM" columns={['id_album', 'titolo_album', 'nome_arte']} pk={[0]} fk={['nome_arte']} rows={ALBUM3} />
+            <DataTable caption="ARTISTA" columns={['nome_arte', 'paese']} pk={[0]} rows={ARTISTA3} />
+          </div>
+        </div>
+        <Box type="info" title="Definizione">Una relazione è in 3NF se per ogni dipendenza <span className="mono">X → A</span> X è una superchiave oppure A fa parte di una chiave.</Box>
+      </div>
+    ),
+    note: ['Una dipendenza transitiva passa attraverso un attributo non chiave: album → artista → paese. Il paese si ripete per ogni album dello stesso artista.',
+           'Dopo la scomposizione il paese compare una sola volta per artista. Si è ottenuto lo schema ALBUM e ARTISTA del vero Suonami (con il surrogato id_artista al posto del nome d\'arte).',
+           'La definizione usata è quella generale: vale anche per chiavi multiple. In una tabella con una sola chiave è equivalente a «nessun attributo non chiave dipende da un altro attributo non chiave».',
+           'Ora le quattro tabelle ASCOLTA, BRANO, ALBUM, ARTISTA: ogni dipendenza ha come sinistra la chiave della sua tabella.'] },
+
+  { sezione: 'Boyce-Codd', titolo: 'Boyce-Codd: quando la 3NF non basta',
+    contenuto: () => (
+      <Steps mode="single" steps={[
+        { title: 'Una tabella in 3NF', content: (
+          <div className="stack">
+            <DataTable caption="PRODUZIONE (produttori inventati)" columns={['artista', 'genere', 'produttore']} rows={PRODUZIONE} />
+            <p><FD left={['artista', 'genere']} right={['produttore']} note="per ogni genere un artista lavora con un solo produttore" /></p>
+            <p><FD left={['produttore']} right={['genere']} note="ogni produttore è specializzato in un solo genere" /></p>
+            <p className="small muted">Chiavi: (artista, genere) e (artista, produttore). «genere» fa parte di una chiave: la 3NF è rispettata.</p>
+          </div>) },
+        { title: 'Perché non è BCNF', content: (
+          <div className="stack">
+            <Box type="info" title="Definizione">Una relazione è in BCNF se per ogni dipendenza <span className="mono">X → A</span> X è una superchiave.</Box>
+            <p><span className="mono">produttore → genere</span>: produttore non è una superchiave, quindi la BCNF è violata. Nelle righe il genere è ripetuto: «Ada Cobalt» fa sempre Pop.</p>
+          </div>) },
+        { title: 'Scomposizione', content: (
+          <div className="stack">
+            <div className="nf-cols">
+              <DataTable caption="PRODUTTORE_GENERE" columns={['produttore', 'genere']} pk={[0]} rows={PROD_GENERE} />
+              <DataTable caption="ARTISTA_PRODUTTORE" columns={['artista', 'produttore']} pk={[0, 1]} fk={['produttore']} rows={ARTISTA_PROD} />
+            </div>
+            <p>Il join sul produttore ricostruisce le cinque righe di PRODUZIONE: la scomposizione è senza perdita.</p>
+          </div>) },
+        { title: 'Il prezzo', content: (
+          <div className="stack">
+            <Box type="warn" title="Una dipendenza si perde">
+              <span className="mono">(artista, genere) → produttore</span> non sta più in una sola tabella. Inserendo (Lara Vento, Rita Fenice) in ARTISTA_PRODUTTORE nessun vincolo di chiave protesta, ma ora Lara ha due produttori per il Rock: Ugo Nastri e Rita Fenice.
+            </Box>
+            <p>La BCNF non sempre conserva le dipendenze: in questi casi si sceglie tra BCNF e 3NF, oppure si aggiunge un controllo a parte.</p>
+          </div>) },
+      ]} />
+    ),
+    note: ['La BCNF è più severa della 3NF: elimina anche le dipendenze in cui la parte destra fa parte di una chiave. È rara in pratica: serve avere chiavi candidate che si sovrappongono.',
+           'L\'esempio usa produttori inventati. Le due dipendenze: un artista, per ogni genere, ha un solo produttore; un produttore fa un solo genere.',
+           'La scomposizione è corretta (senza perdita) perché l\'attributo comune, produttore, è chiave di PRODUTTORE_GENERE. Ma la dipendenza artista, genere → produttore non è più verificabile guardando una tabella sola.',
+           'Per la seconda prova di solito basta la 3NF; la BCNF si cita quando un attributo non chiave determina parte di una chiave.'] },
+
+  { sezione: 'Scomporre bene', titolo: 'Scomporre senza perdita',
+    contenuto: () => (
+      <div className="stack">
+        <div className="nf-cols">
+          <div className="stack">
+            <DataTable caption="ALBUM_ARTISTA (esempio ipotetico: due album «Delta»)" columns={['titolo_album', 'nome_arte', 'paese']} rows={DELTA} />
+            <p className="small">Scomposizione sbagliata: si divide sull'attributo <span className="mono">titolo_album</span>, che non è chiave.</p>
+            <div className="nf-cols">
+              <DataTable caption="R1" columns={['titolo_album', 'nome_arte']} rows={DELTA_R1} />
+              <DataTable caption="R2" columns={['titolo_album', 'paese']} rows={DELTA_R2} />
+            </div>
+          </div>
+          <div className="stack">
+            <DataTable caption="R1 ⋈ R2: quattro righe, due sono false" columns={['titolo_album', 'nome_arte', 'paese']} highlightRows={[1, 2]} rows={DELTA_JOIN_MALE} />
+            <Box type="success" title="Scomposizione corretta">
+              Si divide su <span className="mono">nome_arte</span>, che è chiave di ARTISTA: R1(titolo_album, nome_arte) e R2(nome_arte, paese). Il join restituisce le due righe originali.
+            </Box>
+          </div>
+        </div>
+      </div>
+    ),
+    note: ['Dividere una tabella è facile; il difficile è poterla ricostruire. Con il join sull\'attributo comune si devono riavere esattamente le righe di partenza: né di meno, né di più.',
+           'Nell\'esempio ipotetico due album diversi hanno lo stesso titolo. Il join sul titolo associa ogni artista a ogni paese: due righe false, dette tuple spurie.',
+           'Regola da ricordare: la scomposizione di R in R1 e R2 è senza perdita se l\'insieme degli attributi comuni è chiave di R1 o di R2 (almeno una delle due).',
+           'La seconda scomposizione divide sul nome d\'arte, che è chiave di ARTISTA: è la stessa operazione fatta nella slide sulla 3NF.'] },
+
+  { sezione: 'Scomporre bene', titolo: 'Controllare una scomposizione',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Dipendenza', 'Dove sta', 'Chiave della tabella']} rows={[
+          ['f1  id_utente, id_album, numero → n_ascolti', 'ASCOLTA', 'id_utente, id_album, numero'],
+          ['f2  id_album, numero → titolo', 'BRANO', 'id_album, numero'],
+          ['f3  id_album → titolo_album, nome_arte', 'ALBUM', 'id_album'],
+          ['f4  nome_arte → paese', 'ARTISTA', 'nome_arte'],
+        ]} />
+        <Table head={['Giunzione', 'Attributi comuni', 'Chiave di']} rows={[
+          ['ASCOLTA ⋈ BRANO', 'id_album, numero', 'BRANO'],
+          ['… ⋈ ALBUM', 'id_album', 'ALBUM'],
+          ['… ⋈ ARTISTA', 'nome_arte', 'ARTISTA'],
+        ]} />
+        <Box type="success" title="Esito">Ogni dipendenza sta in una sola tabella (dipendenze conservate); ogni giunzione avviene su una chiave (nessuna perdita). Le quattro tabelle sono in BCNF.</Box>
+      </div>
+    ),
+    note: ['Due controlli, sempre gli stessi. Primo: ogni dipendenza originale deve ritrovarsi in una delle tabelle nuove (o essere deducibile da quelle). Secondo: la scomposizione deve essere senza perdita.',
+           'Il secondo controllo si fa seguendo l\'ordine dei join: a ogni passo, gli attributi comuni devono essere chiave di una delle due parti.',
+           'Le quattro tabelle sono in BCNF perché in ognuna l\'unica dipendenza ha come sinistra la chiave.'] },
+
+  { sezione: 'Suonami', titolo: 'Verifica dello schema di Suonami',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Tabella', 'Chiavi candidate', 'Perché è in BCNF']} rows={[
+          ['ARTISTA', 'id_artista; nome_arte', 'Due chiavi: ognuna determina l\'altra e il paese.'],
+          ['UTENTE', 'id_utente; username; email', 'Tre chiavi, ogni dipendenza parte da una di esse.'],
+          ['PLAYLIST', 'id_playlist; (id_utente, nome)', 'RV4 crea la seconda chiave: l\'unicità è già nel DDL.'],
+          ['BRANO', '(id_album, numero)', 'Titolo, durata, esplicito e genere dipendono dall\'intera chiave.'],
+          ['CONTIENE', '(id_playlist, id_album, numero); (id_playlist, posizione)', 'Due chiavi: RV2 impedisce due brani nella stessa posizione.'],
+          ['MEMBRO, ASCOLTA, SEGUE', 'le coppie o le terne di chiavi esterne', 'Gli attributi dipendono dall\'intera chiave, non da una parte.'],
+          ['GENERE, SOLISTA, GRUPPO, ALBUM', 'chiave semplice', 'Nome e cognome non sono chiave: due solisti possono essere omonimi.'],
+        ]} />
+        <p className="small muted">La tabella piatta ASCOLTO_PIATTO non rispetta nemmeno la 2NF: i suoi attributi si trovano nelle tabelle ASCOLTA, BRANO, ALBUM, ARTISTA.</p>
+      </div>
+    ),
+    note: ['Uno schema che nasce da un buon E/R, tradotto con le regole del modulo 10, è quasi sempre in 3NF: ogni entità descrive una sola cosa e ogni relazione ha le sue colonne.',
+           'In Suonami le tabelle con più chiavi candidate sono quelle che meritano un controllo: tutte rispettano la BCNF perché ogni dipendenza ha come sinistra una chiave.',
+           'La normalizzazione serve quindi come verifica: se lo schema è corretto, non cambia nulla; se si trova una violazione, di solito c\'è un errore nel diagramma E/R (un\'entità che descrive due cose).'] },
+
+  { sezione: 'Denormalizzazione', titolo: 'Quando si denormalizza',
+    contenuto: () => (
+      <div className="stack">
+        <CompareTwo
+          left={{ icon: '✅', title: 'Si può valutare', color: 'var(--success)', points: ['Un contatore letto spesso e scritto di rado', 'Prestazioni misurate, non supposte', 'Un controllo (trigger) che mantiene il dato coerente'] }}
+          right={{ icon: '⚠️', title: 'Da evitare', color: 'var(--danger)', points: ['Copie di dati modificabili da più punti', 'Denormalizzare «per sicurezza», prima di misurare', 'Dati ripetuti senza una regola di aggiornamento'] }} />
+        <Box type="tip" title="Esempio in Suonami">
+          Il numero di brani di un album si calcola con <span className="mono">SELECT COUNT(*) FROM brano WHERE id_album = ?</span>. Una colonna <span className="mono">n_brani</span> in ALBUM evita il conteggio, ma va aggiornata a ogni inserimento e cancellazione di un brano.
+        </Box>
+      </div>
+    ),
+    note: ['Denormalizzare significa introdurre una ridondanza di proposito. Si fa dopo aver normalizzato, sapendo quale anomalia si accetta e come la si controlla.',
+           'È la stessa valutazione dell\'analisi delle ridondanze del modulo 9: si confrontano costi (spazio, aggiornamenti) e benefici (letture più veloci) con una tavola dei volumi.',
+           'In una prova d\'esame una colonna derivata si può mantenere se si dichiara la scelta e il modo in cui resta coerente.'] },
+
+  { sezione: 'Esercizio guidato', titolo: 'Esercizio: il foglio dei prestiti',
+    contenuto: () => (
+      <div className="stack">
+        <DataTable caption="PRESTITI_FOGLIO (foglio di calcolo della biblioteca)" columns={COL_FOGLIO} rows={FOGLIO} />
+        <Box type="info" title="Regole">
+          Ogni persona ha un codice, un cognome e una classe. Ogni libro ha un ISBN, un titolo e un editore. Le copie di un libro sono numerate. Una copia non è prestata a due persone lo stesso giorno. La data di restituzione è vuota finché il libro è fuori.
+        </Box>
+        <p>Dipendenze: <span className="mono">isbn, numero_copia, data_inizio → codice_persona, data_restituzione</span> · <span className="mono">codice_persona → cognome, classe</span> · <span className="mono">isbn → titolo, editore</span>.</p>
+      </div>
+    ),
+    note: ['Il foglio è la forma tipica di dati raccolti senza progettare: tutto in una tabella.',
+           'Prima di aprire la soluzione si lascia lavorare la classe: chiave? forma normale? quali anomalie? Le dipendenze sono scritte qui sopra per concentrarsi sulla scomposizione.'] },
+
+  { sezione: 'Esercizio guidato', titolo: 'Dal foglio alle tabelle',
+    contenuto: () => (
+      <Esercizio title="Portare PRESTITI_FOGLIO in 3NF"
+        text="Trova la chiave, la forma normale e una scomposizione corretta."
+        hints={['Calcola la chiusura di (isbn, numero_copia, data_inizio).', 'Quali attributi dipendono solo da isbn? Quali da codice_persona?']}
+        steps={[
+          { title: 'Chiave', content: <p>La chiusura di <span className="mono hl">(isbn, numero_copia, data_inizio)</span> contiene tutti i nove attributi e nessuno si può togliere: è la chiave.</p> },
+          { title: 'Forma normale', content: <p>Non è in 2NF: <span className="mono">isbn → titolo, editore</span> dipende da una parte della chiave. Non è in 3NF: <span className="mono">codice_persona → cognome, classe</span> è una dipendenza transitiva.</p> },
+          { title: 'Tabella dei prestiti', content: (
+            <DataTable caption="PRESTITO" columns={['isbn', 'numero_copia', 'data_inizio', 'codice_persona', 'data_restituzione']} pk={[0, 1, 2]} fk={['isbn', 'codice_persona']} rows={PRESTITO} legend={false} />) },
+          { title: 'Libri e persone', content: (
+            <div className="nf-cols">
+              <DataTable caption="LIBRO" columns={['isbn', 'titolo', 'editore']} pk={[0]} rows={LIBRO_F} legend={false} />
+              <DataTable caption="PERSONA" columns={['codice_persona', 'cognome', 'classe']} pk={[0]} rows={PERSONA_F} legend={false} />
+            </div>) },
+          { title: 'Controllo', content: <p>Le tre dipendenze stanno nelle tre tabelle e ogni giunzione avviene su una chiave (PRESTITO ⋈ LIBRO su isbn, PRESTITO ⋈ PERSONA su codice_persona): nessuna perdita. Le tre tabelle sono in BCNF.</p> },
+        ]} />
+    ),
+    note: ['Lo schema ottenuto è quello che una buona progettazione E/R avrebbe dato fin dall\'inizio: PERSONA, LIBRO e PRESTITO. La normalizzazione arriva allo stesso risultato partendo dai dati.',
+           'Una nota: manca la tabella COPIA. Nel foglio non ci sono informazioni sulle copie oltre al numero; se servissero (collocazione, stato) nascerebbe la tabella COPIA con chiave (isbn, numero_copia).',
+           'Si può chiedere alla classe di mostrare con un esempio che il join ricostruisce le cinque righe originali.'] },
+
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione 1',
+    contenuto: () => (
+      <Quiz question="Nella tabella ASCOLTO_PIATTO il paese di un artista è scritto in più righe. Quale anomalia permette?"
+          options={['Anomalia di inserimento', 'Anomalia di cancellazione', 'Anomalia di aggiornamento', 'Nessuna anomalia']} correct={2}
+          explanation="Cambiare il paese in una riga sola lascia lo stesso artista con due paesi: è un'anomalia di aggiornamento." />
+    ),
+    note: ['Dopo la risposta compare la spiegazione; il pulsante «Riprova» permette di rifare la domanda.', 'Altre domande sul modulo sono nel quiz di fine modulo.'] },
+
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione 2',
+    contenuto: () => (
+      <Quiz question="La tabella R(A, B, C) ha chiave (A, B) e la dipendenza B → C. In quale forma normale si trova?"
+          options={['Nemmeno in 1NF', 'In 1NF ma non in 2NF', 'In 2NF ma non in 3NF', 'In BCNF']} correct={1}
+          explanation="C dipende da B, una parte propria della chiave: è una dipendenza parziale, quindi la 2NF è violata." />
+    ),
+    note: ['Dopo la risposta compare la spiegazione; il pulsante «Riprova» permette di rifare la domanda.', 'Altre domande sul modulo sono nel quiz di fine modulo.'] },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Una tabella con troppe informazioni ha tre anomalie: inserimento, cancellazione, aggiornamento.</li>
+          <li>Le dipendenze funzionali si ricavano dai requisiti. 2NF: nessuna dipendenza parziale. 3NF: nessuna dipendenza transitiva. BCNF: ogni sinistra è superchiave.</li>
+          <li>Una scomposizione è corretta se è senza perdita e conserva le dipendenze.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Il quiz del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=11" label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Tabelle e vincoli.</p><ActivityBadge href={LINK.sql.modulo('S03')} label="Lezione S03" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Algebra relazionale.</p><ActivityBadge href="../modulo-12-algebra-relazionale/slide.html" stesso label="Modulo 12" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Tre punti da portare via: le anomalie come sintomo, le dipendenze funzionali come strumento, la scomposizione senza perdita come regola di correzione.',
+           'Il modulo successivo introduce il linguaggio con cui si interrogano le tabelle: l\'algebra relazionale.'] },
+];
+
+Deck.mount(slides, { modulo: 11, nome: 'Normalizzazione', sottotitolo: 'Anomalie, dipendenze funzionali, forme normali', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

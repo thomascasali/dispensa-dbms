@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 13 · Progettazione fisica · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Glow, Chip, Grid, Card, Table, CompareTwo, ActivityBadge, Flow, Code, Quiz, Esercizio, DataTable, Rel } = UI;
+
+/* Stili degli schemi SVG: solo token di style.css */
+const S = {
+  testo: { fill: 'var(--text)', fontFamily: 'var(--f-text)', fontSize: 15, fontWeight: 600 },
+  dim: { fill: 'var(--text-dim)', fontFamily: 'var(--f-text)', fontSize: 13 },
+  mono: { fill: 'var(--text)', fontFamily: 'var(--f-mono)', fontSize: 13 },
+};
+const linea = { stroke: 'var(--text-dim)', strokeWidth: 2, fill: 'none' };
+
+/* Un file di dati è una sequenza di pagine; ogni pagina contiene più record */
+const Pagine = () => {
+  const pagine = [
+    ['giulia_b', 'marco.r', 'sofia04'],
+    ['luca_dev', 'alice.m', 'tommaso.g'],
+    ['emma_k', 'davide99', 'chiara.l'],
+    ['matteo_s', 'aurora.p', 'greta.v'],
+  ];
+  return (
+    <svg viewBox="0 0 560 250" role="img" aria-label="Il file della tabella UTENTE è diviso in quattro pagine, ognuna con tre record" style={{ width: '100%', maxHeight: '17rem' }}>
+      <text x="10" y="22" style={S.testo}>File della tabella UTENTE</text>
+      {pagine.map((p, i) => (
+        <g key={i} transform={`translate(${10 + i * 135}, 40)`}>
+          <rect width="120" height="150" rx="8" style={{ fill: 'var(--bg-card)', stroke: i === 2 ? 'var(--accent)' : 'var(--info-t)', strokeWidth: 2.5 }} />
+          <text x="60" y="22" textAnchor="middle" style={{ ...S.dim, fill: i === 2 ? 'var(--accent)' : 'var(--text-dim)' }}>pagina {i}</text>
+          {p.map((u, j) => (
+            <g key={j} transform={`translate(10, ${36 + j * 36})`}>
+              <rect width="100" height="28" rx="4" style={{ fill: 'var(--bg-light)', stroke: 'var(--border)', strokeWidth: 1.5 }} />
+              <text x="50" y="19" textAnchor="middle" style={S.mono}>{u}</text>
+            </g>
+          ))}
+        </g>
+      ))}
+      <path d="M 10 205 H 550" style={linea} />
+      <text x="280" y="230" textAnchor="middle" style={S.dim}>Il DBMS legge e scrive una pagina intera alla volta (4 KB in SQLite, 16 KB in InnoDB)</text>
+    </svg>
+  );
+};
+
+/* Indice B-tree sulla chiave id_album (20 album): ricerca di id_album = 13 */
+const BTree = () => {
+  const foglie = [[1, 5], [6, 10], [11, 15], [16, 20]];
+  const cella = 36, largF = cella * 5, gap = 18, x0 = 10, yF = 150;
+  const xf = (i) => x0 + i * (largF + gap);
+  const rootX = x0 + (4 * largF + 3 * gap) / 2 - 3 * cella / 2 - 0;
+  const chiavi = [6, 11, 16];
+  const cammino = 2;
+  return (
+    <svg viewBox="0 0 800 270" role="img" aria-label="B-tree sulla chiave id_album: la radice ha tre chiavi separatrici e quattro foglie, la ricerca di 13 passa dalla radice alla terza foglia" style={{ width: '100%', maxHeight: '24rem' }}>
+      <text x="10" y="18" style={S.dim}>nodo radice</text>
+      <text x="10" y="212" style={S.dim}>foglie: chiavi in ordine, ognuna con il riferimento alla sua riga</text>
+      {/* collegamenti dalla radice alle foglie */}
+      {foglie.map((f, i) => (
+        <line key={i} x1={rootX + i * cella} y1="60" x2={xf(i) + largF / 2} y2={yF}
+          style={{ stroke: i === cammino ? 'var(--accent)' : 'var(--text-dim)', strokeWidth: i === cammino ? 3.5 : 1.8 }} />
+      ))}
+      {/* radice */}
+      <g transform={`translate(${rootX}, 24)`}>
+        {chiavi.map((k, i) => (
+          <g key={k} transform={`translate(${i * cella}, 0)`}>
+            <rect width={cella} height="36" style={{ fill: 'var(--bg-light)', stroke: 'var(--info-t)', strokeWidth: 2 }} />
+            <text x={cella / 2} y="24" textAnchor="middle" style={{ ...S.mono, fontWeight: 600 }}>{k}</text>
+          </g>
+        ))}
+      </g>
+      {/* foglie */}
+      {foglie.map((f, i) => (
+        <g key={i} transform={`translate(${xf(i)}, ${yF})`}>
+          {[0, 1, 2, 3, 4].map((j) => {
+            const k = f[0] + j, trovata = k === 13;
+            return (
+              <g key={j} transform={`translate(${j * cella}, 0)`}>
+                <rect width={cella} height="36" style={{ fill: trovata ? 'var(--accent)' : 'var(--bg-card)', stroke: i === cammino ? 'var(--accent)' : 'var(--info-t)', strokeWidth: 2 }} />
+                <text x={cella / 2} y="24" textAnchor="middle" style={{ ...S.mono, fill: trovata ? 'var(--on-accent)' : 'var(--text)', fontWeight: trovata ? 700 : 400 }}>{k}</text>
+              </g>
+            );
+          })}
+          {i < 3 ? <path d={`M ${largF + 2} 18 H ${largF + gap - 2}`} style={{ ...linea, strokeWidth: 1.6 }} /> : null}
+        </g>
+      ))}
+      <path d={`M ${xf(2) + 2 * cella + cella / 2} 186 V 220`} style={{ stroke: 'var(--accent)', strokeWidth: 2.5, fill: 'none' }} />
+      <rect x={xf(2) + 2 * cella - 40} y="220" width="156" height="30" rx="6" style={{ fill: 'var(--bg-card)', stroke: 'var(--accent)', strokeWidth: 2 }} />
+      <text x={xf(2) + 2 * cella + 38} y="240" textAnchor="middle" style={{ ...S.mono, fill: 'var(--accent)' }}>riga di id_album 13</text>
+    </svg>
+  );
+};
+
+const BRANO_SQLITE = `CREATE TABLE brano (
+  id_album    INTEGER NOT NULL REFERENCES album(id_album) ON DELETE CASCADE,
+  numero      INTEGER NOT NULL CHECK (numero >= 1),
+  titolo      TEXT NOT NULL,
+  durata_sec  INTEGER NOT NULL CHECK (durata_sec > 0),
+  esplicito   INTEGER NOT NULL DEFAULT 0 CHECK (esplicito IN (0, 1)),
+  genere      TEXT NOT NULL REFERENCES genere(nome) ON UPDATE CASCADE,
+  PRIMARY KEY (id_album, numero)
+);`;
+const SPIEGA_BRANO = [
+  'CREATE TABLE crea la tabella: il nome viene dall\'entità BRANO.',
+  'Il tipo INTEGER e NOT NULL: l\'identificatore esterno è obbligatorio. REFERENCES è la chiave esterna verso ALBUM; ON DELETE CASCADE cancella i brani di un album cancellato.',
+  'Il numero di traccia parte da 1: lo garantisce il CHECK.',
+  'Il titolo è testo e non può mancare.',
+  'La durata è in secondi e deve essere positiva.',
+  'Un booleano in SQLite è un intero 0/1: il DEFAULT dà 0 ai brani senza indicazione e il CHECK vieta altri valori.',
+  'Ogni brano ha un genere; se il nome di un genere cambia, l\'aggiornamento si propaga (ON UPDATE CASCADE).',
+  'La chiave primaria è composta: numero di traccia più album. È l\'identificatore esterno del modello E/R.',
+  'Chiude la definizione.',
+];
+
+const PLAYLIST_SQLITE = `CREATE TABLE playlist (
+  id_playlist     INTEGER PRIMARY KEY,
+  nome            TEXT NOT NULL,
+  pubblica        INTEGER NOT NULL DEFAULT 1 CHECK (pubblica IN (0, 1)),
+  data_creazione  TEXT NOT NULL,
+  id_utente       INTEGER NOT NULL REFERENCES utente(id_utente) ON DELETE CASCADE,
+  UNIQUE (id_utente, nome)
+);`;
+const SPIEGA_PLAYLIST = [
+  'La tabella della playlist.',
+  'PRIMARY KEY: identifica la riga ed è sempre NOT NULL e unica. In SQLite una colonna INTEGER PRIMARY KEY si numera da sola.',
+  'NOT NULL: il nome è obbligatorio.',
+  'DEFAULT: se l\'INSERT non indica nulla, la playlist è pubblica. CHECK: sono ammessi solo 0 e 1.',
+  'Una data obbligatoria; in SQLite è un testo nel formato AAAA-MM-GG.',
+  'FOREIGN KEY: ogni playlist ha un utente che esiste. ON DELETE CASCADE: cancellando l\'utente spariscono le sue playlist.',
+  'UNIQUE su due colonne: lo stesso utente non può avere due playlist con lo stesso nome (regola RV4).',
+  'Chiude la definizione.',
+];
+
+const VISTA = `CREATE VIEW classifica_brani AS
+SELECT b.id_album, b.numero, b.titolo, ar.nome_arte,
+       SUM(a.n_ascolti) AS ascolti_totali
+FROM brano b
+JOIN ascolta a ON a.id_album = b.id_album
+              AND a.numero = b.numero
+JOIN album al ON al.id_album = b.id_album
+JOIN artista ar ON ar.id_artista = al.id_artista
+GROUP BY b.id_album, b.numero, b.titolo, ar.nome_arte;`;
+
+const PERMESSI = `CREATE USER 'suonami_app'@'localhost' IDENTIFIED BY '<password-lunga-e-casuale>';
+GRANT SELECT, INSERT, UPDATE ON suonami.* TO 'suonami_app'@'localhost';
+GRANT DELETE ON suonami.playlist TO 'suonami_app'@'localhost';
+REVOKE DELETE ON suonami.playlist FROM 'suonami_app'@'localhost';
+SHOW GRANTS FOR 'suonami_app'@'localhost';`;
+const SPIEGA_PERMESSI = [
+  'Crea l\'account del programma, con una password lunga e casuale (qui un segnaposto). Il nome dell\'host limita da dove ci si può collegare.',
+  'Concede lettura, inserimento e modifica su tutte le tabelle del database suonami.',
+  'Concede la cancellazione solo sulla tabella playlist: un privilegio può essere dato su una sola tabella.',
+  'REVOKE toglie un privilegio già concesso, allo stesso livello (qui la tabella playlist). Serve quando una funzione non esiste più: da questo momento il programma non può più cancellare playlist.',
+  'Mostra i privilegi dell\'account: serve a controllare cosa è stato davvero concesso.',
+];
+
+const slides = [
+  /* 1 */
+  { copertina: true, sezione: 'Apertura', titolo: 'Progettazione fisica',
+    sottotitolo: 'Dallo schema logico alle tabelle vere: tipi, vincoli, indici e permessi.',
+    note: ['Si chiude la catena della progettazione: requisiti, schema E/R, schema logico, schema fisico. Lo schema logico dice quali tabelle e quali chiavi; lo schema fisico dice come sono scritte e organizzate in un DBMS preciso.',
+           'Il filo conduttore resta Suonami. Il modulo usa il DDL vero del caso di studio, nei due dialetti SQLite e MySQL.',
+           'Obiettivo: saper scrivere il DDL di uno schema logico, scegliere i tipi, decidere dove mettere un indice e dare i permessi giusti.'] },
+
+  /* 2 */
+  { sezione: 'Dal logico al DDL', titolo: 'Dallo schema logico alle istruzioni CREATE TABLE',
+    contenuto: () => (
+      <div className="stack">
+        <Rel tables={CASO.suonami.logico.tabelle.filter(t => t.nome === 'brano')} arrows={false} highlight={['brano']} />
+        <Grid cols={2}>
+          <Box type="info" title="Cosa si decide qui">
+            Lo schema logico non ha tipi. Nel DDL ogni colonna riceve un tipo, ogni chiave diventa un vincolo, ogni regola che il DBMS può controllare diventa un CHECK.
+          </Box>
+          <Code title="suonami-sqlite.sql" lang="sql" code={BRANO_SQLITE} reveal explain={SPIEGA_BRANO} />
+        </Grid>
+      </div>
+    ),
+    note: ['In alto la riga dello schema logico di BRANO: PK sottolineata, FK in corsivo. Sotto il DDL SQLite corrispondente, da rivelare una riga alla volta con la freccia destra.',
+           'Ogni riga dello schema logico trova una sua traduzione: colonne e tipi, chiavi esterne con la loro azione, chiave primaria composta.',
+           'Il testo è quello di docs/caso-studio/suonami-sqlite.sql: le slide citano il file, non ne tengono una copia a parte.'] },
+
+  /* 3 */
+  { sezione: 'Scegliere il DBMS', titolo: 'SQLite o MySQL: dipende da chi usa i dati',
+    contenuto: () => (
+      <div className="stack-lg">
+        <CompareTwo
+          left={{ icon: '📁', title: 'SQLite', color: 'var(--success)', points: ['Un solo file, nessun server da installare', 'Un solo processo scrive alla volta', 'Nessun utente né GRANT: i permessi sono quelli del file', 'App, prototipi, test, dati locali'] }}
+          right={{ icon: '🖥️', title: 'MySQL', color: 'var(--info)', points: ['Server che accetta connessioni dalla rete', 'Molti utenti scrivono insieme, con i lock di InnoDB', 'Account, ruoli e privilegi per tabella o colonna', 'Siti web multiutente, servizi con più programmi'] }} />
+        <Box type="tip" title="Regola pratica">
+          Un solo programma che usa dati propri: SQLite. Più programmi o più utenti contemporanei, con permessi diversi: un DBMS client-server come MySQL. Lo schema logico è lo stesso; cambia il DDL.
+        </Box>
+      </div>
+    ),
+    note: ['Nessuno dei due è «migliore»: servono a cose diverse. SQLite è una libreria che legge e scrive un file; MySQL è un programma sempre acceso a cui ci si collega.',
+           'In una seconda prova la scelta si giustifica con un\'ipotesi: «il sito è usato da molti utenti insieme, quindi si usa un DBMS client-server».',
+           'La differenza fra i DBMS è ripresa nel modulo 2 (embedded e client-server).'] },
+
+  /* 4 */
+  { sezione: 'Tipi di dato', titolo: 'Gli stessi dati, due modi di dichiararli',
+    contenuto: () => (
+      <div className="stack">
+        <Table mono head={['Dato di Suonami', 'SQLite', 'MySQL']} rows={[
+          ['id_album (chiave)', 'INTEGER PRIMARY KEY', 'INT AUTO_INCREMENT PRIMARY KEY'],
+          ['numero, anno', 'INTEGER', 'SMALLINT'],
+          ['titolo', 'TEXT', 'VARCHAR(100)'],
+          ['paese (2 lettere)', 'TEXT + CHECK (length = 2)', 'CHAR(2)'],
+          ['data_nascita', 'TEXT  \'AAAA-MM-GG\'', 'DATE'],
+          ['ultimo_ascolto', 'TEXT  \'AAAA-MM-GG hh:mm:ss\'', 'DATETIME'],
+          ['esplicito (sì/no)', 'INTEGER 0/1 + CHECK', 'BOOLEAN'],
+          ['tipo di album', 'TEXT + CHECK (... IN (...))', 'ENUM(\'album\',\'EP\',\'singolo\')'],
+        ]} />
+        <Box type="warn" title="In SQLite il tipo è un'etichetta">
+          Una colonna INTEGER accetta anche il testo 'abc': provato sul DBMS. Per questo i CHECK servono; le tabelle STRICT (SQLite 3.37 e successivi) rendono il tipo obbligatorio.
+        </Box>
+      </div>
+    ),
+    note: ['La tabella confronta i dati di Suonami come sono dichiarati nei due file del caso di studio.',
+           'Le date in SQLite sono testo in formato ISO (anno-mese-giorno): in questo formato l\'ordine alfabetico coincide con quello cronologico, e le funzioni date() e strftime() le leggono.',
+           'In MySQL la scelta dell\'intero conta per lo spazio: SMALLINT occupa 2 byte, INT 4. Per i prezzi si usa DECIMAL, mai FLOAT: gli arrotondamenti dei numeri in virgola mobile non sono accettabili per i soldi.',
+           'Il box è verificato: in SQLite 3.54 l\'inserimento di \'abc\' in una colonna INTEGER riesce, e typeof() risponde text.'] },
+
+  /* 5 */
+  { sezione: 'Vincoli', titolo: 'I vincoli nel DDL: il DBMS controlla per tutti',
+    contenuto: () => (
+      <Grid cols={2}>
+        <Code title="playlist (SQLite)" lang="sql" code={PLAYLIST_SQLITE} reveal explain={SPIEGA_PLAYLIST} />
+        <div className="stack">
+          <Box type="info" title="Perché nel DDL e non nel programma">
+            Un vincolo scritto nel DDL vale per ogni programma, ogni utente, ogni script. Un controllo scritto solo nell'applicazione vale finché qualcuno non scrive su un'altra strada.
+          </Box>
+          <Box type="warn" title="Due insidie">
+            In SQLite le chiavi esterne si attivano a ogni connessione con <code>PRAGMA foreign_keys = ON</code>. In MySQL una colonna usata in un CHECK non può avere <code>ON UPDATE CASCADE</code> né <code>ON DELETE SET NULL</code> (errore 3823).
+          </Box>
+        </div>
+      </Grid>
+    ),
+    note: ['Lo schema logico di PLAYLIST diventa un CREATE TABLE con sei elementi: chiave primaria, NOT NULL, DEFAULT, CHECK, chiave esterna con la sua azione e UNIQUE composto.',
+           'La regola «il nome di una playlist è unico per lo stesso utente» (RV4 di Suonami) è un UNIQUE su due colonne: un vincolo di schema, non una verifica del programma.',
+           'Le due insidie sono reali: in SQLite l\'attivazione delle chiavi esterne è per connessione; il limite di MySQL è la ragione per cui la tabella SEGUE ha solo ON DELETE CASCADE.'] },
+
+  /* 6 */
+  { sezione: 'File e pagine', titolo: 'Come sono memorizzati i record',
+    contenuto: () => (
+      <Grid cols={2}>
+        <Pagine />
+        <div className="stack">
+          <Table head={['Organizzazione', 'Cerca per chiave', 'Inserisce']} rows={[
+            ['Heap (nessun ordine)', 'legge tutte le pagine', 'in fondo: veloce'],
+            ['Ordinata sulla chiave', 'ricerca binaria sulle pagine', 'deve fare posto: costoso'],
+            ['Hash sulla chiave', 'una pagina, ma solo uguaglianza', 'nella pagina calcolata'],
+          ]} />
+          <Box type="info" title="Il costo si conta in pagine">Un accesso al disco costa molto più di un'operazione in memoria: ottimizzare significa leggere meno pagine.</Box>
+        </div>
+      </Grid>
+    ),
+    note: ['Un file di dati è una sequenza di pagine di dimensione fissa: il DBMS non legge mai un singolo record dal disco, legge e scrive la pagina intera. SQLite usa pagine da 4 KB (verificato con PRAGMA page_size), InnoDB da 16 KB.',
+           'Il costo di una ricerca si misura in pagine lette: il disco è molto più lento della memoria, e ogni accesso evitato conta.',
+           'Heap, file ordinato e hash sono le tre organizzazioni classiche. Nessuna è buona per tutto: per questo si aggiungono gli indici, il tema delle prossime slide.'] },
+
+  /* 7 */
+  { sezione: 'Indici', titolo: 'Un indice è un albero ordinato sulla colonna cercata',
+    contenuto: () => (
+      <div className="stack">
+        <BTree />
+        <p className="small muted">Ricerca di <code>id_album = 13</code>: due nodi letti (radice e foglia) invece di tutte le pagine della tabella. Le foglie sono collegate in ordine: anche gli intervalli sono veloci.</p>
+      </div>
+    ),
+    note: ['Lo schema è un B-tree (nella variante B+tree, con tutte le chiavi nelle foglie) sulla chiave id_album, con i venti album di Suonami.',
+           'La radice contiene le chiavi separatrici 6, 11, 16: sotto 6 si va nella prima foglia, da 6 a 10 nella seconda, da 11 a 15 nella terza, da 16 in poi nella quarta. Il 13 sta nella terza.',
+           'In un DBMS reale ogni nodo è una pagina con centinaia di chiavi: bastano di norma tre o quattro livelli per milioni di righe. Il numero di accessi cresce con il logaritmo delle righe, non con le righe.',
+           'La chiave primaria e ogni UNIQUE hanno già un indice creato dal DBMS.'] },
+
+  /* 8 */
+  { sezione: 'Indici', titolo: 'Quando un indice aiuta e quando costa',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Card tone="success">
+          <h3>Aiuta</h3>
+          <ul>
+            <li>WHERE su una colonna con molti valori diversi</li>
+            <li>JOIN sulle chiavi esterne</li>
+            <li>ORDER BY e intervalli sulla colonna indicizzata</li>
+            <li>tabelle grandi, molte letture</li>
+          </ul>
+        </Card>
+        <Card tone="danger">
+          <h3>Costa</h3>
+          <ul>
+            <li>spazio su disco: un indice è una seconda copia della colonna</li>
+            <li>ogni INSERT, UPDATE e DELETE aggiorna anche l'indice</li>
+            <li>poco utile su colonne con due o tre valori (esplicito, piano)</li>
+            <li>inutile con <code>LIKE '%testo'</code>: l'ordine non aiuta</li>
+          </ul>
+        </Card>
+      </Grid>
+    ),
+    note: ['Un indice è un compromesso: velocizza le letture e rallenta le scritture. Per questo non si indicizza tutto.',
+           'Una colonna come «esplicito» ha solo due valori: un indice dividerebbe la tabella a metà e il DBMS leggerebbe comunque metà delle pagine. Lo stesso vale per «piano», con tre valori.',
+           'LIKE \'%testo\' cerca in qualunque posizione del testo: l\'ordine alfabetico non dice dove cercare, quindi l\'indice non si usa. LIKE \'testo%\' invece può usarlo.'] },
+
+  /* 9 */
+  { sezione: 'Indici di Suonami', titolo: 'Quali indici servono a Suonami',
+    contenuto: () => (
+      <Esercizio title="Dalle operazioni frequenti agli indici"
+        text={(
+          <div className="stack">
+            <p>Il DDL di SQLite crea tre indici espliciti. Per ogni operazione dell'elenco decidi se serve un indice in più, oltre a quelli che il DBMS crea già per chiavi primarie e UNIQUE.</p>
+            <Table mono head={['Operazione', 'Condizione cercata']} rows={[
+              ['O1  brani di un album', 'brano.id_album = ?'],
+              ['O2  album di un artista', 'album.id_artista = ?'],
+              ['O3  brani di un genere', 'brano.genere = ?'],
+              ['O4  chi ha ascoltato un brano', 'ascolta.(id_album, numero) = (?, ?)'],
+              ['O5  playlist di un utente', 'playlist.id_utente = ?'],
+              ['O6  accesso con username', 'utente.username = ?'],
+            ]} />
+          </div>
+        )}
+        hints={['La chiave primaria è già un indice: sulle colonne in che ordine?', 'La PK di ASCOLTA comincia con id_utente: aiuta a cercare per brano?']}
+        steps={[
+          { title: 'Già coperte', content: <p>O1: la chiave primaria <code>(id_album, numero)</code> comincia con id_album. O5: <code>UNIQUE (id_utente, nome)</code> comincia con id_utente. O6: <code>UNIQUE</code> su username. Nessun indice da aggiungere.</p> },
+          { title: 'Da aggiungere', content: <p>O2: <code>idx_album_artista</code> su <code>album(id_artista)</code>. O3: <code>idx_brano_genere</code> su <code>brano(genere)</code>. O4: <code>idx_ascolta_brano</code> su <code>ascolta(id_album, numero)</code>, perché la PK di ASCOLTA comincia con id_utente e non serve a cercare per brano.</p> },
+          { title: 'Da non aggiungere', content: <p>Nessun indice su <code>esplicito</code> o <code>piano</code> (pochi valori) né su <code>titolo</code> se si cerca con <code>LIKE '%...%'</code>. In MySQL gli indici sulle chiavi esterne li crea InnoDB da solo: gli <code>CREATE INDEX</code> del DDL SQLite lì non servono.</p> },
+        ]} />
+    ),
+    note: ['Esercizio svolto: prima si lasciano pensare gli studenti sulle sei operazioni, poi si apre un suggerimento alla volta, infine la soluzione a passi.',
+           'Il criterio è sempre lo stesso: l\'indice deve cominciare con la colonna cercata. L\'indice (id_album, numero) aiuta a cercare per album e per album più numero, non per solo numero.',
+           'I tre indici sono quelli presenti in suonami-sqlite.sql. Nel DDL di MySQL non compaiono perché InnoDB indicizza da solo le chiavi esterne.'] },
+
+  /* 10 */
+  { sezione: 'Indici di Suonami', titolo: 'Controllare che l\'indice venga usato',
+    contenuto: () => (
+      <div className="stack">
+        <Table mono head={['Interrogazione', 'Piano scelto da SQLite']} rows={[
+          ['… FROM ascolta WHERE id_album = 3 AND numero = 2', 'SEARCH ascolta USING INDEX idx_ascolta_brano (id_album=? AND numero=?)'],
+          ['… FROM ascolta WHERE id_album = 3 AND numero = 2  (senza l\'indice)', 'SCAN ascolta'],
+          ['… FROM utente WHERE username = \'giulia_b\'', 'SEARCH utente USING INDEX sqlite_autoindex_utente_1 (username=?)'],
+          ['… FROM brano WHERE titolo = \'Settima vita\'', 'SCAN brano'],
+        ]} />
+        <CompareTwo
+          left={{ icon: '🔎', title: 'SEARCH', color: 'var(--success)', points: ['usa un indice', 'legge solo le pagine utili'] }}
+          right={{ icon: '📚', title: 'SCAN', color: 'var(--warn)', points: ['legge tutta la tabella', 'con 42 righe non si nota, con 60 milioni sì'] }} />
+        <p className="small muted">Il comando è <code>EXPLAIN QUERY PLAN</code> davanti alla SELECT; in MySQL basta <code>EXPLAIN</code>.</p>
+      </div>
+    ),
+    note: ['I piani sono quelli veri: ottenuti eseguendo EXPLAIN QUERY PLAN sul database di Suonami con SQLite 3.54, con e senza l\'indice idx_ascolta_brano.',
+           'Il nome sqlite_autoindex_utente_1 è l\'indice che SQLite crea per il vincolo UNIQUE di username: la ricerca per username è già veloce senza altro.',
+           'Sui dati di Suonami (42 brani) la differenza non si vede nei tempi: si vede nel piano. È il motivo per cui il piano si legge, non si cronometra.',
+           'In MySQL l\'output di EXPLAIN ha altre colonne: la colonna key mostra l\'indice scelto e rows il numero di righe che pensa di leggere.'] },
+
+  /* 11 */
+  { sezione: 'Viste', titolo: 'Una vista è una query con un nome',
+    contenuto: () => (
+      <Grid cols={2}>
+        <Code title="classifica_brani" lang="sql" code={VISTA} />
+        <div className="stack">
+          <DataTable caption="classifica_brani: le prime tre righe per ascolti"
+            columns={['titolo', 'nome_arte', 'ascolti_totali']} rows={[['Settima vita', 'Kappa Nove', 179], ['Mareggio', 'I Fari Spenti', 123], ['Radio libera', 'Sara Onda', 112]]} />
+          <Box type="info" title="Livello esterno">
+            La vista è una parte del livello esterno dell'architettura ANSI/SPARC: chi la usa non vede le tre tabelle sotto.
+          </Box>
+        </div>
+      </Grid>
+    ),
+    note: ['La vista non contiene dati propri: a ogni uso il DBMS esegue la query. Si usa per semplificare interrogazioni ripetute e per mostrare a un utente solo le colonne che può vedere.',
+           'Il risultato è calcolato sui dati di Suonami: «Settima vita» di Kappa Nove con 179 ascolti, davanti a «Mareggio» (123) e «Radio libera» (112). I brani mai ascoltati non compaiono, perché il join con ASCOLTA è interno.',
+           'Una vista come utente_pubblico (id_utente, username, piano) nasconde email e data di nascita: è uno strumento di sicurezza oltre che di comodità.',
+           'Il livello esterno è presentato nel modulo 2. Le viste si approfondiscono nella dispensa SQL.'] },
+
+  /* 12 */
+  { sezione: 'Utenti e permessi', titolo: 'Utenti e permessi in MySQL',
+    contenuto: () => (
+      <Grid cols={2}>
+        <Code title="permessi (MySQL)" lang="sql" code={PERMESSI} reveal explain={SPIEGA_PERMESSI} />
+        <div className="stack">
+          <Box type="info" title="SQLite non ha utenti">
+            Il database è un file: chi può leggere il file può leggere tutto. La protezione si ottiene con i permessi del sistema operativo e con il programma che lo usa.
+          </Box>
+          <Box type="tip" title="Il principio">
+            A ogni account solo ciò che serve. Come si decide chi riceve cosa si vede nel modulo 14.
+          </Box>
+        </div>
+      </Grid>
+    ),
+    note: ['GRANT e REVOKE sono i comandi del linguaggio DCL. In MySQL 8 l\'account si crea con CREATE USER e poi si concedono i privilegi: GRANT non crea più utenti.',
+           'I privilegi si possono dare per database, per tabella o per colonna (per esempio GRANT SELECT (id_utente, username) ON suonami.utente).',
+           'Nella slide la password è un segnaposto. Nei progetti le password non si scrivono mai nei file del repository: si tengono nell\'ambiente del server.'] },
+
+  /* 13 */
+  { sezione: 'Volumi', titolo: 'Stima dei volumi: quanto pesa ASCOLTA',
+    contenuto: () => (
+      <Esercizio title="Dopo un anno di vita"
+        text={(
+          <div className="stack">
+            <p>Ipotesi: Suonami ha 200.000 utenti. In un anno ognuno ascolta in media 300 brani <em>diversi</em>. La tabella ASCOLTA ha una riga per ogni coppia utente-brano, non per ogni ascolto: il contatore n_ascolti tiene il conto.</p>
+            <p>Stima quante righe avrà ASCOLTA e quanti byte occupano i dati, usando i tipi del DDL MySQL.</p>
+          </div>
+        )}
+        hints={['Quante coppie utente-brano ci sono in tutto?', 'Somma la dimensione di ogni colonna: INT 4 byte, SMALLINT 2, DATETIME 5, BOOLEAN 1.']}
+        steps={[
+          { title: 'Righe', content: <p>200.000 × 300 = <b>60.000.000</b> righe.</p> },
+          { title: 'Byte per riga', content: <p>id_utente INT 4 + id_album INT 4 + numero SMALLINT 2 + n_ascolti INT 4 + ultimo_ascolto DATETIME 5 + mi_piace BOOLEAN 1 = <b>20 byte</b>.</p> },
+          { title: 'Dati', content: <p>60.000.000 × 20 = 1.200.000.000 byte, cioè circa <b>1,2 GB</b>.</p> },
+          { title: 'Spazio reale', content: <p>Intestazioni dei record, pagine non piene e indici portano a circa il doppio: un ordine di grandezza di <b>2-3 GB</b>. È una stima, non una misura.</p> },
+          { title: 'Che cosa se ne ricava', content: <p>ASCOLTA è la tabella che domina lo spazio e le scritture: ogni indice in più su di essa costa molto. UTENTE, con 200.000 righe di poche decine di byte, resta nell'ordine di qualche decina di MB.</p> },
+        ]} />
+    ),
+    note: ['La stima dei volumi serve a decidere dove la progettazione fisica conta davvero. Si parte da ipotesi dichiarate e si fanno solo moltiplicazioni.',
+           'I byte per colonna sono quelli dei tipi MySQL usati nel DDL di Suonami. L\'intero risultato è un ordine di grandezza: ciò che interessa è capire se si parla di megabyte, gigabyte o terabyte.',
+           'Domanda aperta per la classe: se ogni ascolto (non ogni coppia) fosse una riga, quanto crescerebbe la tabella? È la ragione per cui ASCOLTA tiene un contatore.'] },
+
+  /* 14 */
+  { sezione: 'Strumenti', titolo: 'Da Schemio allo script SQL',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '🧩', label: 'Schema E/R', sub: 'in Schemio', color: 'var(--info)' },
+          { icon: '🗂️', label: 'Schema logico', sub: 'tabelle e chiavi', color: 'var(--accent)' },
+          { icon: '📄', label: 'DDL', sub: 'SQLite o MySQL', color: 'var(--success)' },
+          { icon: '🧪', label: 'Laboratorio SQL', sub: 'prova delle query', color: 'var(--purple)' },
+        ]} />
+        <div className="row">
+          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in Schemio" icon="✏️" />
+          <ActivityBadge href={LINK.sql.modulo('S04')} label="Dispensa SQL: dal diagramma allo script" icon="🧪" />
+          <ActivityBadge href={LINK.sql.laboratorio} label="Laboratorio SQL" icon="🧪" />
+        </div>
+        <Box type="tip" title="Che cosa controllare nello script generato">
+          Tipi adatti al dialetto, chiavi esterne con l'azione giusta, CHECK per le regole aziendali, indici sulle colonne cercate. Lo script va letto, non solo eseguito.
+        </Box>
+      </div>
+    ),
+    note: ['Schemio esporta il DDL nei due dialetti a partire dallo schema disegnato: è lo stesso passaggio fatto a mano in questo modulo.',
+           'Il progetto di esempio è Suonami: si può aprire, modificare e riesportare. Lo script esportato si carica nel laboratorio della dispensa SQL per provarlo subito.',
+           'Il nome Schemio e l\'indirizzo del servizio sono quelli indicati in assets/link.js: se cambiano, si cambiano lì.'] },
+
+  /* 15 */
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione',
+    contenuto: () => (
+      <Quiz question="Quale indice rende veloce l'operazione «tutti gli ascolti di un certo brano» su ASCOLTA?"
+        options={['Nessuno: la chiave primaria basta', 'Un indice su ascolta(id_album, numero)', 'Un indice su ascolta(n_ascolti)', 'Un indice su utente(username)']} correct={1}
+        explanation={['La chiave primaria comincia con id_utente: non serve a cercare per brano.', 'Esatto: è idx_ascolta_brano. L\'indice comincia con le colonne cercate.', 'n_ascolti non è la colonna cercata.', 'È un\'altra tabella e un\'altra ricerca.']} />
+    ),
+    note: ['Una sola domanda in slide. Le altre sono nel quiz del modulo, raggiungibile dal riepilogo.',
+           'La risposta A è l\'errore più comune: la PK è un indice, ma ordina prima per id_utente.'] },
+
+  /* 16 */
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Il DDL traduce lo schema logico: tipi, chiavi, CHECK, DEFAULT e azioni sulle chiavi esterne.</li>
+          <li>SQLite e MySQL differiscono per tipi, date, booleani e permessi.</li>
+          <li>Un indice è un albero ordinato: aiuta le ricerche, costa spazio e scritture.</li>
+          <li>Le viste e i permessi definiscono chi vede che cosa. La stima dei volumi dice dove conviene ottimizzare.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Verifica il modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=13" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Il DDL scritto ed eseguito.</p><ActivityBadge href={LINK.sql.modulo('S03')} label="Lezione S03" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Basi di dati nel web e sicurezza.</p><ActivityBadge href="../modulo-14-web-sicurezza/slide.html" stesso label="Modulo 14" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Quattro idee da portare via. Se qualcuna non è chiara, riaprire la slide corrispondente dall\'elenco (tasto I).',
+           'Il modulo successivo porta il database in un\'applicazione web e mette al centro la sicurezza: query con parametri, password, privilegi minimi, backup e dati personali.'] },
+];
+
+Deck.mount(slides, { modulo: 13, nome: 'Progettazione fisica', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

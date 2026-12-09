@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esercizio 14 · Festival: traccia in stile esame · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .griglia-es { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  a.scheda-es { display: flex; flex-direction: column; gap: 4px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-height: 44px; color: var(--text); }
+  a.scheda-es:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
+  a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script src="esercizio.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, ActivityBadge, Code, Esercizio, DataTable, FD, Algebra, Steps, Rel } = UI;
+const { Meta, Req, Sfida, Naviga } = Es;
+const modello = Es.modello, tab = Es.tab;
+const MODELLI = {"palestra":{"entita":[["istruttore","ISTRUTTORE",120,150,["*id_istruttore","nome","cognome","telefono"]],["corso","CORSO",520,150,["*nome","livello","durata_min"]],["iscritto","ISCRITTO",520,440,["*codice_fiscale","nome","cognome","data_nascita","email?"]]],"relazioni":[["tiene","TIENE",320,150,[],["istruttore:0,N","corso:1,1"]],["iscrizione","ISCRIZIONE",520,300,["data_iscrizione","abbonamento"],["iscritto:0,N","corso:0,N"]]],"vincoli":["RV1 Un iscritto non si iscrive due volte allo stesso corso"]},"negozio":{"entita":[["categoria","CATEGORIA",440,440,["*nome"]],["prodotto","PRODOTTO",520,140,["*codice","nome","prezzo_listino","quantita_magazzino"]],["ordine","ORDINE",920,160,["*id_ordine","data","stato"]],["cliente","CLIENTE",920,500,["*id_cliente","email","nome","cognome","indirizzo{via,civico,cap,citta}","telefono+"]]],"relazioni":[["sottocategoria_di","SOTTOCATEGORIA_DI",150,440,[],["categoria:0,1/figlia","categoria:0,N/padre"]],["appartiene","APPARTIENE",480,300,[],["prodotto:1,1","categoria:0,N"]],["contiene","CONTIENE",720,160,["quantita","prezzo_applicato"],["ordine:1,N","prodotto:0,N"]],["effettua","EFFETTUA",920,330,[],["cliente:0,N","ordine:1,1"]]],"vincoli":["RV1 La quantità ordinata di un prodotto non supera la giacenza al momento dell'ordine"]}};
+const RIS = {"a":{"expr":"π titolo (σ esplicito = 1 ∧ durata_sec > 200 (BRANO))","sql":"SELECT DISTINCT titolo\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;","result":{"columns":["titolo"],"rows":[["Settima vita"],["Gatto nero"],["Faro spento"]],"caption":"Risultato"}},"b":{"expr":"π nome_arte (σ tipo = 'EP' (ALBUM) ⋈ ARTISTA)","sql":"SELECT DISTINCT ar.nome_arte\nFROM album al\nJOIN artista ar ON ar.id_artista = al.id_artista\nWHERE al.tipo = 'EP';","result":{"columns":["nome_arte"],"rows":[["Aurora Fiumi"],["Sara Onda"],["Polvere di Gesso"],["Yuki Moro"],["Giada Luce"]],"caption":"Risultato"}},"c":{"expr":"π username (UTENTE ⋈ (π id_utente (UTENTE) − π id_utente (ASCOLTA)))","sql":"SELECT username\nFROM utente\nWHERE id_utente NOT IN (SELECT id_utente FROM ascolta);","result":{"columns":["username"],"rows":[["alice.m"],["beatrice_z"],["emma_k"],["ginevra.s"],["marco.r"],["pietro.v"]],"caption":"Risultato"}},"d":{"expr":"π b.id_seguito (σ a.id_seguace = 3 (ρ a (SEGUE) ⋈ a.id_seguito = b.id_seguace ρ b (SEGUE)))","sql":"SELECT DISTINCT b.id_seguito\nFROM segue a\nJOIN segue b ON a.id_seguito = b.id_seguace\nWHERE a.id_seguace = 3;","result":{"columns":["id_seguito"],"rows":[[6],[15],[23],[2],[13]],"caption":"Risultato"}}};
+function App() {
+  return (
+    <UI.Pagina titolo="Esercizio 14 · Festival: traccia in stile esame" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
+      <div className="stack-lg">
+        <Meta livello={5} tipo="Sfida" tempo="3 ore" temi={['ipotesi aggiuntive', 'E/R → logico → DDL', 'query SQL', 'pagina PHP', 'sicurezza']} />
+        <Box type="info" title="Come usarla">
+          È una traccia scritta come quelle d'esame, con qualche punto lasciato aperto di proposito: va svolta in tempo reale, in una sola seduta, scegliendo che cosa dichiarare come ipotesi. Il testo è inventato e non è una traccia ministeriale.
+        </Box>
+        <Req titolo="Traccia">
+          <p>Un festival musicale diffuso organizza serate in più palchi. Si vuole realizzare una piattaforma web per consultare il programma e acquistare i biglietti.</p>
+          <p>Il festival dura più giorni; ogni giorno si tengono più esibizioni su palchi diversi. Gli artisti, solisti o gruppi, hanno un nome e un paese; i gruppi hanno più componenti. Un'esibizione ha un orario di inizio e una durata.</p>
+          <p>I biglietti possono essere giornalieri oppure per l'intero festival. Gli utenti registrati acquistano biglietti e salvano le esibizioni preferite. Per alcune esibizioni è richiesta la prenotazione del posto.</p>
+        </Req>
+        <Sfida
+          intro="Dividi il tempo: ipotesi e schema E/R valgono più del codice. Poi procedi in ordine."
+          consegne={[
+            'Analisi della realtà e ipotesi aggiuntive (al massimo otto righe).',
+            'Schema E/R, con cardinalità, identificatori e vincoli non esprimibili.',
+            'Schema logico con chiavi primarie ed esterne evidenziate.',
+            'DDL SQL (MySQL) di almeno tre tabelle significative, con i vincoli.',
+            'Tre interrogazioni SQL: (a) il programma di un giorno, in ordine d\'orario, con artista e palco; (b) il numero di biglietti venduti per ciascun giorno; (c) gli artisti che si esibiscono in più di un giorno.',
+            'Una pagina PHP che mostra il programma del giorno scelto con il parametro ?giorno=, usando PDO e una query con parametri.',
+            'Due misure di sicurezza per la piattaforma, spiegate in due righe ciascuna.',
+          ]}
+          hints={['Scrivi per prima cosa le ipotesi: «giorno» è un\'entità o un attributo? Un biglietto per l\'intero festival come si distingue da uno giornaliero?', 'Il testo dice «solisti o gruppi» e «i gruppi hanno componenti»: riconosci un costrutto già visto?', 'Per ogni interrogazione chiediti quali tabelle servono, poi se serve un raggruppamento.', 'Nella pagina PHP ricorda quali dati arrivano dal browser e come li passi alla query.']}
+          controlli={['Ogni ipotesi che hai scritto compare nello schema? Ogni scelta dello schema è giustificata da una frase del testo o da un\'ipotesi?', 'Le tabelle del DDL rifiutano i dati incoerenti più comuni (prezzo negativo, orario di fine prima dell\'inizio)?', 'Nella query (b) i giorni senza biglietti compaiono? Era richiesto?', 'Nella pagina PHP, che cosa succede se ?giorno= contiene del testo qualunque?']} />
+        <Naviga prec={['13-bike-sharing.html', 'Bike sharing']} />
+      </div>
+    </UI.Pagina>
+  );
+}
+
+Deck.imposta({ corso: 'dbms' });
+UI.render(<App />);
+</script>
+</body>
+</html>

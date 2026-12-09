@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basi di dati: teoria e progettazione · Dispensa DBMS</title>
+<meta name="description" content="Dispensa interattiva per la 5ª ITIS Informatica: sistemi informativi, DBMS, modello E/R, modello relazionale, normalizzazione, algebra relazionale e seconda prova.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/link.js"></script>
+<style>
+  body { font-size: 17px; }
+  .hero { padding: 40px 0 24px; }
+  .hero .eyebrow { margin-bottom: 14px; }
+  .hero h1 { font-family: var(--f-title); font-weight: 900; font-size: clamp(34px, 6vw, 60px); line-height: 1.08; background: linear-gradient(135deg, var(--accent), var(--accent-alt)); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 14px; }
+  .hero p { font-size: clamp(18px, 2.2vw, 22px); color: var(--text-dim); max-width: 46rem; }
+  .sezione { margin-top: 40px; }
+  .sezione > h2 { font-family: var(--f-title); font-size: clamp(24px, 3.4vw, 32px); color: var(--accent); margin: 0 0 4px; }
+  .sezione > p.sub { color: var(--text-muted); font-size: 16px; margin: 0 0 16px; }
+  .gruppo { margin-top: 26px; }
+  .griglia-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; }
+  a.scheda { display: flex; flex-direction: column; gap: 6px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; min-height: 44px; color: var(--text); border-top: 4px solid var(--accent); }
+  a.scheda:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda .num { font-family: var(--f-mono); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  a.scheda h4 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
+  a.scheda p { margin: 0; font-size: 16px; color: var(--text-dim); line-height: 1.45; }
+  a.scheda .vai { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 600; color: var(--info-t); }
+  a.scheda.fondamenti { border-top-color: var(--accent); }
+  a.scheda.concettuale { border-top-color: var(--info); }
+  a.scheda.logica { border-top-color: var(--purple); }
+  a.scheda.realizzazione { border-top-color: var(--success); }
+  a.scheda.esame { border-top-color: var(--danger); }
+  a.scheda.piccola { padding: 12px 16px; }
+  a.scheda.piccola h4 { font-size: 18px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; font-size: 14px; color: var(--text-muted); }
+  .legenda span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-muted); }
+  footer kbd { font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="bg-texture"></div>
+<div class="page wide">
+
+  <header class="hero">
+    <div class="eyebrow">5ª ITIS Informatica · Informatica</div>
+    <h1>Basi di dati: teoria e progettazione</h1>
+    <p>Quindici moduli dal sistema informativo alla seconda prova: modello E/R, modello relazionale, normalizzazione, algebra relazionale. Un solo caso di studio, Suonami, una piattaforma di streaming musicale. Si può partire da qualsiasi punto, ma il percorso numerato va dal più semplice al più avanzato.</p>
+    <div class="legenda" aria-label="Legenda dei colori">
+      <span style="--c: var(--accent)">Fondamenti</span>
+      <span style="--c: var(--info)">Progettazione concettuale</span>
+      <span style="--c: var(--purple)">Modello relazionale e progettazione logica</span>
+      <span style="--c: var(--success)">Realizzazione</span>
+      <span style="--c: var(--danger)">Esame</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="sezione" id="moduli" aria-labelledby="h-moduli">
+      <h2 id="h-moduli">Moduli</h2>
+      <p class="sub">Ogni modulo è una presentazione con note per il docente (tasto <kbd>N</kbd>), esempi dal caso Suonami e un quiz di fine modulo.</p>
+      <div class="griglia-card">
+        <a class="scheda fondamenti" href="modulo-01-sistemi-informativi/slide.html"><span class="num">Modulo 1 · Fondamenti</span><h4>Sistemi informativi e dati</h4><p>Dato e informazione, archivi tradizionali e i loro problemi, perché servono le basi di dati.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda fondamenti" href="modulo-02-dbms/slide.html"><span class="num">Modulo 2 · Fondamenti</span><h4>Il DBMS</h4><p>Funzioni, architettura a tre livelli, indipendenza dei dati, linguaggi e DBMS reali.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda fondamenti" href="modulo-03-modelli-transazioni/slide.html"><span class="num">Modulo 3 · Fondamenti</span><h4>Modelli dei dati e transazioni</h4><p>Modelli logici, transazioni, proprietà ACID, concorrenza e livelli di isolamento.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda concettuale" href="modulo-04-metodologia/slide.html"><span class="num">Modulo 4 · Progettazione concettuale</span><h4>Progettare una base di dati</h4><p>Le fasi del progetto, raccolta dei requisiti, glossario e lettura di una traccia d'esame.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda concettuale" href="modulo-05-er-base/slide.html"><span class="num">Modulo 5 · Progettazione concettuale</span><h4>Il modello E/R: costrutti base</h4><p>Entità, attributi, identificatori, relazioni e cardinalità, con esempi dal caso Suonami.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda concettuale" href="modulo-06-er-avanzato/slide.html"><span class="num">Modulo 6 · Progettazione concettuale</span><h4>Il modello E/R: costrutti avanzati</h4><p>Relazioni con attributi, ricorsive, identificatore esterno, generalizzazioni e reificazione.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda concettuale" href="modulo-07-progettazione-concettuale/slide.html"><span class="num">Modulo 7 · Progettazione concettuale</span><h4>Progettazione concettuale guidata</h4><p>Costruire lo schema di Suonami passo dopo passo, poi Biblioteca e Torneo.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda logica" href="modulo-08-modello-relazionale/slide.html"><span class="num">Modulo 8 · Modello relazionale e progettazione logica</span><h4>Il modello relazionale</h4><p>Relazioni, chiavi, NULL, vincoli di integrità e integrità referenziale.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda logica" href="modulo-09-ristrutturazione/slide.html"><span class="num">Modulo 9 · Modello relazionale e progettazione logica</span><h4>Progettazione logica: la ristrutturazione</h4><p>Ridondanze, generalizzazioni, attributi multivalore e scelta degli identificatori.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda logica" href="modulo-10-traduzione/slide.html"><span class="num">Modulo 10 · Modello relazionale e progettazione logica</span><h4>Progettazione logica: la traduzione</h4><p>Dallo schema E/R allo schema logico: entità, relazioni 1:N, N:N, ricorsive e vincoli.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda logica" href="modulo-11-normalizzazione/slide.html"><span class="num">Modulo 11 · Modello relazionale e progettazione logica</span><h4>Normalizzazione</h4><p>Anomalie, dipendenze funzionali, forme normali fino alla BCNF e quando denormalizzare.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda logica" href="modulo-12-algebra-relazionale/slide.html"><span class="num">Modulo 12 · Modello relazionale e progettazione logica</span><h4>Algebra relazionale</h4><p>Selezione, proiezione, join, operatori insiemistici e il legame con SQL.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda realizzazione" href="modulo-13-progettazione-fisica/slide.html"><span class="num">Modulo 13 · Realizzazione</span><h4>Progettazione fisica</h4><p>Dal DDL ai tipi di dato, indici, viste, permessi e stima dei volumi.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda realizzazione" href="modulo-14-web-sicurezza/slide.html"><span class="num">Modulo 14 · Realizzazione</span><h4>Basi di dati nel web e sicurezza</h4><p>PDO e prepared statement, SQL injection, password, privilegi, backup e dati personali.</p><span class="vai">Apri le slide →</span></a>
+        <a class="scheda esame" href="modulo-15-seconda-prova/slide.html"><span class="num">Modulo 15 · Esame</span><h4>La seconda prova</h4><p>Struttura della traccia, metodo in sei passi, gestione del tempo e simulazioni ministeriali.</p><span class="vai">Apri le slide →</span></a>
+      </div>
+    </section>
+
+    <section class="sezione" id="esercizi" aria-labelledby="h-es">
+      <h2 id="h-es">Esercizi</h2>
+      <p class="sub">Quattordici esercizi di progettazione, dai più guidati alle sfide. Ogni esercizio ha passi, suggerimenti e controlli; si usano anche dallo smartphone. <a class="text-link" href="esercizi/index.html">Elenco con i livelli</a>.</p>
+      <div class="griglia-card">
+          <a class="scheda concettuale piccola" href="esercizi/01-biblioteca-er.html"><h4>Biblioteca: schema E/R</h4><p>Dal testo allo schema, con identificatore esterno, generalizzazione parziale e reificazione.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/02-torneo-er.html"><h4>Torneo: schema E/R</h4><p>Due relazioni tra le stesse entità (casa e trasferta) e una generalizzazione sovrapposta.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/03-ristrutturazione.html"><h4>Ristrutturazione</h4><p>Eliminare la generalizzazione e scegliere gli identificatori primari.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/04-traduzione.html"><h4>Traduzione in schema logico</h4><p>Dallo schema E/R alle tabelle, con chiavi primarie e chiavi esterne.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/05-normalizzazione.html"><h4>Normalizzazione</h4><p>Portare in terza forma normale una tabella dei prestiti.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/06-algebra.html"><h4>Algebra relazionale</h4><p>Interrogazioni scritte in algebra e controllate sui dati di Suonami.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/07-palestra.html"><h4>Palestra</h4><p>Tre entità, un 1:N e un N:N con attributi: il primo schema completo, dal testo al DDL.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/08-negozio.html"><h4>Negozio online</h4><p>Attributo composto, multivalore, relazione ricorsiva e riga d'ordine con prezzo.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/09-ambulatorio.html"><h4>Poliambulatorio</h4><p>Sfida: generalizzazione totale ed esclusiva, visite e prescrizioni.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/10-hotel.html"><h4>Catena di hotel</h4><p>Sfida: camere con identificatore esterno, prenotazioni, servizi a prezzi diversi.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/11-registro.html"><h4>Registro scolastico</h4><p>Sfida: relazione ternaria tra classe, materia e docente, e i voti che vi si riferiscono.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/12-cinema.html"><h4>Cinema multisala</h4><p>Sfida: posti con identificatore esterno, biglietti, tessera opzionale.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/13-bike-sharing.html"><h4>Bike sharing</h4><p>Sfida: generalizzazione, noleggio con due stazioni, storico di manutenzioni.</p></a>
+          <a class="scheda concettuale piccola" href="esercizi/14-festival.html"><h4>Festival: traccia in stile esame</h4><p>Sfida: una traccia completa da tre ore con ipotesi, E/R, logico, DDL, SQL, PHP e sicurezza.</p></a>
+      </div>
+    </section>
+
+    <section class="sezione" id="simulazioni" aria-labelledby="h-sim">
+      <h2 id="h-sim">Simulazioni di seconda prova</h2>
+      <p class="sub">Sei tracce ministeriali svolte per la parte dati: ipotesi, schema E/R, schema logico, DDL e interrogazioni. <a class="text-link" href="simulazioni/index.html">Indice delle simulazioni</a>.</p>
+      <div class="griglia-card">
+          <a class="scheda esame piccola" href="simulazioni/2015-eventi-live.html"><h4>2015 · Eventi dal vivo</h4><p>Una community di eventi dal vivo: categorie, iscritti, post con voto e newsletter.</p></a>
+          <a class="scheda esame piccola" href="simulazioni/2017-car-pooling.html"><h4>2017 · Car pooling</h4><p>Autisti, passeggeri, viaggi e prenotazioni: E/R, schema logico, DDL e query.</p></a>
+          <a class="scheda esame piccola" href="simulazioni/2019-punti-interesse.html"><h4>2019 · Punti di interesse turistici</h4><p>La parte dati di una piattaforma per città d'arte: contenuti, lingue e biglietti.</p></a>
+          <a class="scheda esame piccola" href="simulazioni/2023-giochi-educativi.html"><h4>2023 · Giochi educativi</h4><p>Piattaforma di giochi educativi: schema concettuale, logico e interrogazioni.</p></a>
+          <a class="scheda esame piccola" href="simulazioni/2025-fake-news.html"><h4>2025 · Fake news</h4><p>Etichettatura di un dataset di news da parte di esperti junior e senior: topic, esito, motivazioni.</p></a>
+          <a class="scheda esame piccola" href="simulazioni/2025-basket.html"><h4>2025 · Statistiche del basket</h4><p>Sessione straordinaria: azioni di gioco rilevate da un software, partite e squadre.</p></a>
+      </div>
+    </section>
+
+    <section class="sezione" id="quiz" aria-labelledby="h-quiz">
+      <h2 id="h-quiz">Quiz</h2>
+      <p class="sub">Domande a risposta chiusa con correzione immediata.</p>
+      <div class="griglia-card">
+        <a class="scheda realizzazione" href="quiz/quiz.html"><span class="num">Quiz</span><h4>Quiz per modulo</h4><p>Quindici moduli, correzione immediata e spiegazione di ogni risposta.</p><span class="vai">Apri il quiz →</span></a>
+        <a class="scheda esame" href="quiz/quiz.html?modulo=finale"><span class="num">Verifica</span><h4>Verifica finale</h4><p>Domande da tutti i moduli, come ripasso prima dell'esame.</p><span class="vai">Apri la verifica →</span></a>
+      </div>
+    </section>
+
+    <section class="sezione" id="altro" aria-labelledby="h-altro">
+      <h2 id="h-altro">Dispensa SQL e Schemio</h2>
+      <p class="sub">Dopo lo schema logico si passa a SQL; per disegnare gli schemi c'è un editor online.</p>
+      <div class="griglia-card">
+        <a class="scheda logica" data-link="sql.home" href="#"><span class="num">Dispensa SQL</span><h4>SQL con SQLite, nel browser</h4><p>Tredici lezioni con esercizi eseguibili sul caso Suonami.</p><span class="vai">Apri la dispensa SQL →</span></a>
+        <a class="scheda logica" data-link="sql.laboratorio" href="#"><span class="num">Laboratorio SQL</span><h4>Scrivi ed esegui query</h4><p>SQL libero su Suonami, su un file .sql o su un progetto esportato dall'editor.</p><span class="vai">Apri il laboratorio →</span></a>
+        <a class="scheda concettuale" data-link="schemio.suonami" href="#"><span class="num">Schemio</span><h4>Editor E/R, schema logico e SQL</h4><p>Apre il progetto Suonami: si modifica lo schema e si esporta il DDL.</p><span class="vai">Apri l'editor →</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Scorciatoie nelle presentazioni: <kbd>←</kbd> <kbd>→</kbd> per scorrere, <kbd>N</kbd> note, <kbd>I</kbd> elenco slide, <kbd>F</kbd> schermo intero.
+    Le pagine funzionano anche aperte da file locale. I dati del caso Suonami sono inventati.
+  </footer>
+</div>
+</body>
+</html>

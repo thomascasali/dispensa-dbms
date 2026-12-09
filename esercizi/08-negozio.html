@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esercizio 8 · Negozio online · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .griglia-es { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  a.scheda-es { display: flex; flex-direction: column; gap: 4px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-height: 44px; color: var(--text); }
+  a.scheda-es:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
+  a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script src="esercizio.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, ActivityBadge, Code, Esercizio, DataTable, FD, Algebra, Steps, Rel } = UI;
+const { Meta, Req, Sfida, Naviga } = Es;
+const modello = Es.modello, tab = Es.tab;
+const MODELLI = {"palestra":{"entita":[["istruttore","ISTRUTTORE",120,150,["*id_istruttore","nome","cognome","telefono"]],["corso","CORSO",520,150,["*nome","livello","durata_min"]],["iscritto","ISCRITTO",520,440,["*codice_fiscale","nome","cognome","data_nascita","email?"]]],"relazioni":[["tiene","TIENE",320,150,[],["istruttore:0,N","corso:1,1"]],["iscrizione","ISCRIZIONE",520,300,["data_iscrizione","abbonamento"],["iscritto:0,N","corso:0,N"]]],"vincoli":["RV1 Un iscritto non si iscrive due volte allo stesso corso"]},"negozio":{"entita":[["categoria","CATEGORIA",440,440,["*nome"]],["prodotto","PRODOTTO",520,140,["*codice","nome","prezzo_listino","quantita_magazzino"]],["ordine","ORDINE",920,160,["*id_ordine","data","stato"]],["cliente","CLIENTE",920,500,["*id_cliente","email","nome","cognome","indirizzo{via,civico,cap,citta}","telefono+"]]],"relazioni":[["sottocategoria_di","SOTTOCATEGORIA_DI",150,440,[],["categoria:0,1/figlia","categoria:0,N/padre"]],["appartiene","APPARTIENE",480,300,[],["prodotto:1,1","categoria:0,N"]],["contiene","CONTIENE",720,160,["quantita","prezzo_applicato"],["ordine:1,N","prodotto:0,N"]],["effettua","EFFETTUA",920,330,[],["cliente:0,N","ordine:1,1"]]],"vincoli":["RV1 La quantità ordinata di un prodotto non supera la giacenza al momento dell'ordine"]}};
+const RIS = {"a":{"expr":"π titolo (σ esplicito = 1 ∧ durata_sec > 200 (BRANO))","sql":"SELECT DISTINCT titolo\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;","result":{"columns":["titolo"],"rows":[["Settima vita"],["Gatto nero"],["Faro spento"]],"caption":"Risultato"}},"b":{"expr":"π nome_arte (σ tipo = 'EP' (ALBUM) ⋈ ARTISTA)","sql":"SELECT DISTINCT ar.nome_arte\nFROM album al\nJOIN artista ar ON ar.id_artista = al.id_artista\nWHERE al.tipo = 'EP';","result":{"columns":["nome_arte"],"rows":[["Aurora Fiumi"],["Sara Onda"],["Polvere di Gesso"],["Yuki Moro"],["Giada Luce"]],"caption":"Risultato"}},"c":{"expr":"π username (UTENTE ⋈ (π id_utente (UTENTE) − π id_utente (ASCOLTA)))","sql":"SELECT username\nFROM utente\nWHERE id_utente NOT IN (SELECT id_utente FROM ascolta);","result":{"columns":["username"],"rows":[["alice.m"],["beatrice_z"],["emma_k"],["ginevra.s"],["marco.r"],["pietro.v"]],"caption":"Risultato"}},"d":{"expr":"π b.id_seguito (σ a.id_seguace = 3 (ρ a (SEGUE) ⋈ a.id_seguito = b.id_seguace ρ b (SEGUE)))","sql":"SELECT DISTINCT b.id_seguito\nFROM segue a\nJOIN segue b ON a.id_seguito = b.id_seguace\nWHERE a.id_seguace = 3;","result":{"columns":["id_seguito"],"rows":[[6],[15],[23],[2],[13]],"caption":"Risultato"}}};
+const M = modello(MODELLI.negozio);
+const T = [
+  tab('CATEGORIA', ['_nome', 'categoria_padre>CATEGORIA.nome?']),
+  tab('PRODOTTO', ['_codice', 'nome', 'prezzo_listino', 'quantita_magazzino', 'categoria>CATEGORIA.nome']),
+  tab('CLIENTE', ['_id_cliente', 'email', 'nome', 'cognome', 'via', 'civico', 'cap', 'citta'], { unique: [['email']] }),
+  tab('TELEFONO_CLIENTE', ['_id_cliente>CLIENTE', '_numero']),
+  tab('ORDINE', ['_id_ordine', 'data', 'stato', 'id_cliente>CLIENTE']),
+  tab('RIGA_ORDINE', ['_id_ordine>ORDINE', '_codice>PRODOTTO', 'quantita', 'prezzo_applicato']),
+];
+const DDL = `CREATE TABLE categoria (
+  nome             TEXT PRIMARY KEY,
+  categoria_padre  TEXT REFERENCES categoria(nome) ON UPDATE CASCADE ON DELETE SET NULL
+);
+
+CREATE TABLE telefono_cliente (
+  id_cliente  INTEGER NOT NULL REFERENCES cliente(id_cliente) ON DELETE CASCADE,
+  numero      TEXT NOT NULL,
+  PRIMARY KEY (id_cliente, numero)
+);
+
+CREATE TABLE riga_ordine (
+  id_ordine         INTEGER NOT NULL REFERENCES ordine(id_ordine) ON DELETE CASCADE,
+  codice            TEXT NOT NULL REFERENCES prodotto(codice),
+  quantita          INTEGER NOT NULL CHECK (quantita >= 1),
+  prezzo_applicato  NUMERIC NOT NULL CHECK (prezzo_applicato >= 0),
+  PRIMARY KEY (id_ordine, codice)
+);`;
+const TOTALE = `SELECT id_ordine, SUM(quantita * prezzo_applicato) AS totale
+FROM riga_ordine
+GROUP BY id_ordine;`;
+
+function App() {
+  return (
+    <UI.Pagina titolo="Esercizio 8 · Negozio online" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
+      <div className="stack-lg">
+        <Meta livello={2} tipo="Svolto" tempo="30 minuti" temi={['attributo composto', 'multivalore', 'ricorsiva', 'N:N con attributi']} />
+        <Req>
+          <p>Un negozio online vende strumenti musicali e accessori. Ogni prodotto ha un codice, un nome, un prezzo di listino, la quantità in magazzino e appartiene a una categoria. Le categorie sono organizzate ad albero: «Chitarre» contiene «Chitarre elettriche».</p>
+          <p>I clienti si registrano con e-mail (unica), nome, cognome e indirizzo di spedizione (via, civico, CAP, città); possono indicare più numeri di telefono.</p>
+          <p>Un cliente effettua ordini. Di ogni ordine si conoscono la data e lo stato (in preparazione, spedito, consegnato). Un ordine contiene uno o più prodotti, ciascuno con la quantità e il prezzo unitario applicato al momento dell'acquisto, che può differire dal prezzo di listino.</p>
+        </Req>
+        <Steps mode="single" steps={[
+          { title: '1. Segnare i costrutti difficili', content: (
+            <Table head={['Nel testo', 'Costrutto', 'Conseguenza']} rows={[
+              ['«indirizzo (via, civico, CAP, città)»', 'attributo composto', 'da appiattire nello schema logico'],
+              ['«più numeri di telefono»', 'attributo multivalore (1,N)', 'diventa una tabella'],
+              ['«le categorie sono ad albero»', 'relazione ricorsiva 1:N', 'una colonna che punta alla stessa tabella'],
+              ['«quantità e prezzo applicato» dentro l\'ordine', 'relazione N:N con attributi', 'una tabella con le due chiavi'],
+            ]} />) },
+          { title: '2. Schema E/R', content: (
+            <div className="stack">
+              <ER model={M} caption="Il negozio online" />
+              <ul>
+                <li>SOTTOCATEGORIA_DI ha due ruoli sulla stessa entità: <i>figlia</i> (0,1), perché la categoria radice non ha un padre, e <i>padre</i> (0,N).</li>
+                <li>CONTIENE porta <b>quantita</b> e <b>prezzo_applicato</b>: valgono per la coppia ordine-prodotto.</li>
+              </ul>
+            </div>) },
+          { title: '3. Perché il prezzo sta sulla relazione', content: (
+            <div className="stack">
+              <Box type="warn" title="Errore tipico">
+                Mettere <b>prezzo</b> solo in PRODOTTO: quando il listino cambia, il totale degli ordini passati cambierebbe con lui. Il prezzo effettivamente pagato è una proprietà della coppia ordine-prodotto.
+              </Box>
+              <Box type="info" title="Dato derivato">
+                Il totale dell'ordine non è un attributo: si calcola dalle righe. Memorizzarlo creerebbe una ridondanza da mantenere coerente.
+              </Box>
+            </div>) },
+          { title: '4. Ristrutturazione', content: (
+            <Table head={['Costrutto', 'Si risolve così']} rows={[
+              ['indirizzo composto', 'si appiattisce: colonne via, civico, cap, citta in CLIENTE'],
+              ['telefono multivalore', 'nuova tabella TELEFONO_CLIENTE (id_cliente, numero), chiave sulle due colonne'],
+              ['ricorsiva SOTTOCATEGORIA_DI', 'colonna categoria_padre in CATEGORIA, che ammette NULL'],
+              ['CONTIENE (N:N)', 'tabella RIGA_ORDINE con chiave (id_ordine, codice)'],
+            ]} />) },
+          { title: '5. Schema logico', content: (
+            <div className="stack">
+              <Rel tables={T} />
+              <p className="small muted">CATEGORIA usa il nome come chiave (naturale e unico); CLIENTE ha una chiave numerica e l'e-mail con vincolo UNIQUE.</p>
+            </div>) },
+          { title: '6. DDL: le tre tabelle nuove', content: <Code title="negozio-sqlite.sql (estratto)" lang="sql" code={DDL} /> },
+          { title: '7. Il totale, quando serve', content: (
+            <div className="stack">
+              <Code title="totale di ogni ordine" lang="sql" code={TOTALE} />
+              <Box type="warn" title="Cardinalità minime">
+                Ogni ordine ha un cliente (NOT NULL) e ogni prodotto una categoria (NOT NULL): lo garantisce lo schema. «Ogni ordine contiene almeno un prodotto» (il 1 di CONTIENE lato ORDINE) invece no: una tabella non può imporre che esista una riga in un'altra. Lo controlla il programma, inserendo ordine e righe in un'unica transazione.
+              </Box>
+              </div>) },
+        ]} />
+        <Naviga prec={['01-biblioteca-er.html', 'Biblioteca: schema E/R']} succ={['02-torneo-er.html', 'Torneo: schema E/R']} />
+      </div>
+    </UI.Pagina>
+  );
+}
+
+Deck.imposta({ corso: 'dbms' });
+UI.render(<App />);
+</script>
+</body>
+</html>

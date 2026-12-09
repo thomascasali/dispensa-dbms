@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esercizio 1 · Biblioteca: schema E/R · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .griglia-es { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  a.scheda-es { display: flex; flex-direction: column; gap: 4px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-height: 44px; color: var(--text); }
+  a.scheda-es:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
+  a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script src="esercizio.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, ActivityBadge, Code, Esercizio, DataTable, FD, Algebra, Steps, Rel } = UI;
+const { Meta, Req, Sfida, Naviga } = Es;
+const modello = Es.modello, tab = Es.tab;
+const MODELLI = {"palestra":{"entita":[["istruttore","ISTRUTTORE",120,150,["*id_istruttore","nome","cognome","telefono"]],["corso","CORSO",520,150,["*nome","livello","durata_min"]],["iscritto","ISCRITTO",520,440,["*codice_fiscale","nome","cognome","data_nascita","email?"]]],"relazioni":[["tiene","TIENE",320,150,[],["istruttore:0,N","corso:1,1"]],["iscrizione","ISCRIZIONE",520,300,["data_iscrizione","abbonamento"],["iscritto:0,N","corso:0,N"]]],"vincoli":["RV1 Un iscritto non si iscrive due volte allo stesso corso"]},"negozio":{"entita":[["categoria","CATEGORIA",440,440,["*nome"]],["prodotto","PRODOTTO",520,140,["*codice","nome","prezzo_listino","quantita_magazzino"]],["ordine","ORDINE",920,160,["*id_ordine","data","stato"]],["cliente","CLIENTE",920,500,["*id_cliente","email","nome","cognome","indirizzo{via,civico,cap,citta}","telefono+"]]],"relazioni":[["sottocategoria_di","SOTTOCATEGORIA_DI",150,440,[],["categoria:0,1/figlia","categoria:0,N/padre"]],["appartiene","APPARTIENE",480,300,[],["prodotto:1,1","categoria:0,N"]],["contiene","CONTIENE",720,160,["quantita","prezzo_applicato"],["ordine:1,N","prodotto:0,N"]],["effettua","EFFETTUA",920,330,[],["cliente:0,N","ordine:1,1"]]],"vincoli":["RV1 La quantità ordinata di un prodotto non supera la giacenza al momento dell'ordine"]}};
+const RIS = {"a":{"expr":"π titolo (σ esplicito = 1 ∧ durata_sec > 200 (BRANO))","sql":"SELECT DISTINCT titolo\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;","result":{"columns":["titolo"],"rows":[["Settima vita"],["Gatto nero"],["Faro spento"]],"caption":"Risultato"}},"b":{"expr":"π nome_arte (σ tipo = 'EP' (ALBUM) ⋈ ARTISTA)","sql":"SELECT DISTINCT ar.nome_arte\nFROM album al\nJOIN artista ar ON ar.id_artista = al.id_artista\nWHERE al.tipo = 'EP';","result":{"columns":["nome_arte"],"rows":[["Aurora Fiumi"],["Sara Onda"],["Polvere di Gesso"],["Yuki Moro"],["Giada Luce"]],"caption":"Risultato"}},"c":{"expr":"π username (UTENTE ⋈ (π id_utente (UTENTE) − π id_utente (ASCOLTA)))","sql":"SELECT username\nFROM utente\nWHERE id_utente NOT IN (SELECT id_utente FROM ascolta);","result":{"columns":["username"],"rows":[["alice.m"],["beatrice_z"],["emma_k"],["ginevra.s"],["marco.r"],["pietro.v"]],"caption":"Risultato"}},"d":{"expr":"π b.id_seguito (σ a.id_seguace = 3 (ρ a (SEGUE) ⋈ a.id_seguito = b.id_seguace ρ b (SEGUE)))","sql":"SELECT DISTINCT b.id_seguito\nFROM segue a\nJOIN segue b ON a.id_seguito = b.id_seguace\nWHERE a.id_seguace = 3;","result":{"columns":["id_seguito"],"rows":[[6],[15],[23],[2],[13]],"caption":"Risultato"}}};
+const M = CASO.biblioteca.concettuale;
+
+function App() {
+  return (
+    <UI.Pagina titolo="Esercizio 1 · Biblioteca: schema E/R" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
+      <div className="stack-lg">
+        <Meta livello={2} tipo="Svolto" tempo="40 minuti" temi={['identificatore esterno', 'generalizzazione parziale', 'reificazione', 'ricorsiva 1:1']} />
+        <Req>
+          <p>La biblioteca scolastica gestisce libri e prestiti. Un libro ha ISBN, titolo, anno ed editore e può avere più autori, di cui interessa l'ordine di citazione (primo autore, secondo autore…). Un autore ha nome e cognome.</p>
+          <p>La biblioteca può avere più copie fisiche dello stesso libro, numerate da 1 all'interno di ogni libro, ciascuna con la collocazione a scaffale e lo stato (disponibile, in prestito, in riparazione, smarrita). Alcuni libri sono il seguito di un altro libro.</p>
+          <p>Il prestito è fatto a una persona della scuola e riguarda una copia. Le persone sono studenti (di cui interessa la classe), docenti (la materia) e personale ATA, di cui non si registra altro. Del prestito si registrano la data di inizio, la data di fine prevista e la data di restituzione, assente finché la copia è fuori. La stessa persona può prendere più volte in prestito la stessa copia.</p>
+        </Req>
+        <Steps mode="single" steps={[
+          { title: '1. Leggere il testo', content: (
+            <Table head={['Nel testo', 'Candidato', 'Nota']} rows={[
+              ['libro, autore, copia, persona, prestito', 'entità', 'oggetti con identità propria'],
+              ['studente, docente, personale ATA', 'figlie di PERSONA', 'ATA non ha attributi: resta in PERSONA'],
+              ['«numerate da 1 all\'interno di ogni libro»', 'identificatore esterno', 'il numero da solo non identifica la copia'],
+              ['«il seguito di un altro libro»', 'relazione ricorsiva', 'LIBRO con ruoli seguito e precedente'],
+              ['«la stessa persona può prendere più volte la stessa copia»', 'prestito come entità', 'una relazione N:N non può ripetere la stessa coppia'],
+            ]} />) },
+          { title: '2. Entità e relazioni', content: <ER model={M} showAttributes={false} showCardinality={false} caption="Lo scheletro: entità e relazioni" /> },
+          { title: '3. Cardinalità', content: (
+            <div className="stack">
+              <ER model={M} showAttributes={false} caption="Cardinalità" />
+              <ul>
+                <li>COPIA (1,1) con LIBRO (1,N): una copia appartiene a un solo libro; un libro ha almeno una copia.</li>
+                <li>PRESTITO (1,1) verso persona e verso copia: ogni prestito ha una persona e una copia.</li>
+                <li>SEGUITO_DI: (0,1) da entrambi i lati, con i ruoli <i>seguito</i> e <i>precedente</i>.</li>
+              </ul>
+            </div>) },
+          { title: '4. Tre costrutti da riconoscere', content: (
+            <div className="stack">
+              <ER model={M} highlight={['copia', 'di', 'libro']} caption="Identificatore esterno: la copia è identificata da numero + LIBRO" />
+              <ER model={M} highlight={['g_persona', 'persona', 'studente', 'docente']} caption="Generalizzazione parziale ed esclusiva (p,e): esiste anche il personale ATA" />
+              <ER model={M} highlight={['prestito', 'riceve', 'riguarda']} caption="Il prestito è un'entità: tra PERSONA e COPIA una relazione non basterebbe" />
+            </div>) },
+          { title: '5. Schema completo e vincoli esterni', content: (
+            <div className="stack">
+              <ER model={M} caption="Biblioteca scolastica" />
+              <Table head={['Codice', 'Regola che il diagramma non esprime']} rows={M.vincoli.map(v => [v.slice(0, 3), v.slice(4)])} />
+            </div>) },
+          { title: '6. Controllo', content: (
+            <Box type="success" title="Lista di controllo">
+              Ogni entità ha un identificatore (COPIA ce l'ha esterno) · l'attributo data_restituzione è opzionale (0,1) · le relazioni N:N con attributo (SCRITTO_DA ha <b>ordine</b>) sono segnate · la generalizzazione ha l'etichetta (p,e) · i vincoli esterni sono scritti a parte.
+            </Box>) },
+        ]} />
+        <Naviga prec={['07-palestra.html', 'Palestra']} succ={['08-negozio.html', 'Negozio online']} />
+      </div>
+    </UI.Pagina>
+  );
+}
+
+Deck.imposta({ corso: 'dbms' });
+UI.render(<App />);
+</script>
+</body>
+</html>

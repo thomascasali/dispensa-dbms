@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 12 · Algebra relazionale · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<style>
+  .al-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  .al-cols > * { min-width: 0; }
+  @media (max-width: 900px) { .al-cols { grid-template-columns: 1fr; } }
+  .al-def { border-left: 4px solid var(--accent); padding: .35rem .9rem; background: var(--bg-card); border-radius: 0 8px 8px 0; }
+  .al-def p { margin: .2rem 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, Flow, CompareTwo, ActivityBadge, Quiz, DataTable, Steps, Algebra } = UI;
+
+const COL_BRANO = ['id_album', 'numero', 'titolo', 'durata_sec', 'esplicito', 'genere'];
+const ESPLICITI = [
+  [3, 1, 'Settima vita', 233, 1, 'Trap'], [3, 2, 'Gatto nero', 290, 1, 'Trap'], [3, 3, 'Nove', 176, 1, 'Trap'],
+  [8, 1, 'Faro spento', 286, 1, 'Punk rock'], [12, 2, 'Lavagna', 170, 1, 'Pop punk'], [19, 1, 'Linea di confine', 179, 1, 'Hip hop'],
+];
+const Ex = (p) => <span className="mono">{p.children}</span>;
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'Algebra relazionale',
+    sottotitolo: 'Gli operatori con cui si interrogano le tabelle, e la loro forma in SQL.',
+    note: ['L\'algebra relazionale è il linguaggio teorico da cui nasce SQL: pochi operatori, ognuno prende relazioni e restituisce una relazione.',
+           'Gli esempi usano i dati di Suonami; ogni risultato mostrato è stato controllato sul database del caso di studio.',
+           'Obiettivo del modulo: leggere e scrivere espressioni algebriche e tradurle in SQL, che è ciò che serve nella seconda prova.'] },
+
+  { sezione: 'Idea', titolo: 'Perché un\'algebra',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '📋', label: 'Relazione', sub: 'BRANO', color: 'var(--info)' },
+          { icon: '⚙️', label: 'Operatore', sub: 'σ esplicito = 1', color: 'var(--accent)' },
+          { icon: '📋', label: 'Relazione', sub: 'i brani espliciti', color: 'var(--info)' },
+          { icon: '⚙️', label: 'Operatore', sub: 'π titolo', color: 'var(--accent)' },
+          { icon: '📋', label: 'Relazione', sub: 'i titoli', color: 'var(--info)' },
+        ]} />
+        <ul>
+          <li>Ogni operatore prende una o due relazioni e restituisce una <b>relazione</b>: per questo si possono comporre.</li>
+          <li>È un linguaggio <b>procedurale</b>: dice in che ordine fare le operazioni. SQL dice solo il risultato che si vuole.</li>
+          <li>Il DBMS traduce SQL in algebra e sceglie l'espressione equivalente più economica.</li>
+        </ul>
+      </div>
+    ),
+    note: ['Il punto di forza è la chiusura: il risultato di un operatore è una relazione, quindi può diventare l\'ingresso del successivo.',
+           'SQL è dichiarativo: si descrive cosa si vuole. L\'algebra è procedurale: si descrive come ottenerlo. L\'ottimizzatore del DBMS lavora proprio riscrivendo espressioni algebriche equivalenti.',
+           'Le relazioni dell\'algebra sono insiemi di tuple: nessun duplicato e nessun ordine. SQL si discosta su questi due punti, come si vede a fine modulo.'] },
+
+  { sezione: 'Selezione', titolo: 'Selezione σ: scegliere le righe',
+    contenuto: () => (
+      <div className="stack">
+        <div className="al-def">
+          <p><span className="mono">σ condizione ( R )</span> tiene le tuple di R che soddisfano la condizione. Gli attributi restano tutti.</p>
+        </div>
+        <Algebra expr="σ esplicito = 1 ( BRANO )" label="selezione esplicito uguale a 1 su BRANO"
+          result={{ caption: 'Risultato: 6 dei 42 brani', columns: COL_BRANO, pk: [0, 1], rows: ESPLICITI }}
+          sql={'SELECT *\nFROM brano\nWHERE esplicito = 1;'} />
+      </div>
+    ),
+    note: ['La selezione lavora «in orizzontale»: sceglie righe. Il risultato ha lo stesso schema della relazione di partenza e al più le sue stesse tuple.',
+           'La condizione può combinare confronti con ∧ (e), ∨ (o), ¬ (non). In SQL diventa la clausola WHERE.',
+           'I valori mostrati sono i sei brani espliciti dei dati di Suonami. Il pulsante apre la forma SQL equivalente.'] },
+
+  { sezione: 'Proiezione', titolo: 'Proiezione π: scegliere le colonne',
+    contenuto: () => (
+      <div className="stack">
+        <div className="al-def">
+          <p><span className="mono">π A1, …, Ak ( R )</span> tiene solo gli attributi indicati. Le tuple uguali si fondono in una.</p>
+        </div>
+        <Algebra expr="π tipo ( ALBUM )" label="proiezione su tipo di ALBUM"
+          result={{ caption: 'Risultato: 3 tuple (ALBUM ne ha 20)', columns: ['tipo'], rows: [['album'], ['EP'], ['singolo']] }}
+          sql={'SELECT DISTINCT tipo\nFROM album;'} />
+        <Box type="warn" title="Attenzione">Senza DISTINCT, SQL restituisce 20 righe: il linguaggio tiene i duplicati, l'algebra no.</Box>
+      </div>
+    ),
+    note: ['La proiezione lavora «in verticale»: sceglie colonne. Il risultato può avere meno tuple della relazione di partenza, perché le tuple rimaste uguali si contano una volta sola.',
+           'In SQL la proiezione è la lista della SELECT, ma l\'eliminazione dei duplicati va chiesta con DISTINCT.',
+           'Con la chiave tra gli attributi proiettati i duplicati non possono comparire.'] },
+
+  { sezione: 'Composizione', titolo: 'Comporre gli operatori',
+    contenuto: () => (
+      <Algebra expr="π titolo, durata_sec ( σ esplicito = 1 ∧ durata_sec > 200 ( BRANO ) )" label="proiezione su titolo e durata della selezione dei brani espliciti più lunghi di 200 secondi"
+        result={{ caption: 'Risultato', columns: ['titolo', 'durata_sec'], rows: [['Settima vita', 233], ['Gatto nero', 290], ['Faro spento', 286]] }}
+        sql={'SELECT DISTINCT titolo, durata_sec\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;'} />
+    ),
+    note: ['Si legge dall\'interno verso l\'esterno: prima la selezione, poi la proiezione. Tre dei sei brani espliciti durano più di 200 secondi.',
+           'L\'ordine conta: la selezione deve venire prima se usa attributi che la proiezione elimina. Qui la condizione usa durata_sec, che resta nel risultato, ma in generale π prima di σ è un errore.',
+           'Una selezione con ∧ equivale a due selezioni una dentro l\'altra: σ p ∧ q (R) = σ p ( σ q (R) ).'] },
+
+  { sezione: 'Composizione', titolo: 'Espressioni equivalenti, costi diversi',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Espressione', 'Tuple intermedie', 'Risultato']} rows={[
+          [<Ex>π titolo ( σ paese ≠ 'IT' ( ALBUM ⋈ ARTISTA ) )</Ex>, 'Join: 20 tuple, poi selezione: 2', '2 titoli'],
+          [<Ex>π titolo ( ALBUM ⋈ σ paese ≠ 'IT' ( ARTISTA ) )</Ex>, 'Selezione: 2 tuple, poi join: 2', '2 titoli'],
+        ]} />
+        <DataTable caption="Risultato di entrambe" columns={['titolo']} rows={[['Laguna al neon'], ['Tokyo a Rimini']]} legend={false} />
+        <Box type="tip" title="Regola pratica">Si fa la selezione il prima possibile: meno tuple entrano nel join. È una delle riscritture dell'ottimizzatore.</Box>
+      </div>
+    ),
+    note: ['Le due espressioni sono equivalenti: danno lo stesso risultato. Cambia il lavoro: la prima costruisce 20 tuple di join e ne butta 18, la seconda ne tiene 2 fin dall\'inizio.',
+           'Con tabelle di venti righe la differenza è invisibile; con milioni di righe decide il tempo di risposta.',
+           'Il DBMS fa questa riscrittura da solo: chi scrive SQL non deve ordinare le operazioni, ma capire perché il piano di esecuzione le ordina così.'] },
+
+  { sezione: 'Operatori insiemistici', titolo: 'Unione, intersezione, differenza',
+    contenuto: () => (
+      <div className="stack">
+        <p className="small">A = brani della playlist 1: <span className="mono">π id_album, numero ( σ id_playlist = 1 ( CONTIENE ) )</span> · B = brani della playlist 3, stessa espressione.</p>
+        <Steps mode="single" steps={[
+          { title: 'Unione', content: <Algebra expr="A ∪ B" result={{ caption: 'Brani in almeno una delle due playlist', columns: ['id_album', 'numero'], rows: [[2, 2], [10, 2], [12, 2], [15, 2], [16, 1]] }}
+              sql={'SELECT id_album, numero FROM contiene WHERE id_playlist = 1\nUNION\nSELECT id_album, numero FROM contiene WHERE id_playlist = 3;'} /> },
+          { title: 'Intersezione', content: <Algebra expr="A ∩ B" result={{ caption: 'Brani presenti in entrambe', columns: ['id_album', 'numero'], rows: [[10, 2]] }}
+              sql={'SELECT id_album, numero FROM contiene WHERE id_playlist = 1\nINTERSECT\nSELECT id_album, numero FROM contiene WHERE id_playlist = 3;'} /> },
+          { title: 'Differenza', content: <Algebra expr="A − B" result={{ caption: 'Brani nella playlist 1 ma non nella 3', columns: ['id_album', 'numero'], rows: [[2, 2]] }}
+              sql={'SELECT id_album, numero FROM contiene WHERE id_playlist = 1\nEXCEPT\nSELECT id_album, numero FROM contiene WHERE id_playlist = 3;'} /> },
+        ]} />
+        <p className="small muted">Le due relazioni devono essere <b>compatibili</b>: stesso numero di attributi e domini corrispondenti.</p>
+      </div>
+    ),
+    note: ['Sono operatori sugli insiemi: servono due relazioni con lo stesso schema, cioè compatibili. Per questo le due espressioni proiettano le stesse colonne (id_album, numero).',
+           'La playlist 1 ha due brani, la 3 ne ha quattro e uno è in comune: (10, 2). L\'unione ha quindi cinque tuple, l\'intersezione una, la differenza A − B una.',
+           'L\'intersezione si può ottenere con la differenza: A ∩ B = A − (A − B). In SQL INTERSECT ed EXCEPT esistono in SQLite e in MySQL dalla 8.0.31; in altri DBMS la differenza si chiama MINUS.'] },
+
+  { sezione: 'Operatori insiemistici', titolo: 'La differenza serve per dire «non»',
+    contenuto: () => (
+      <Algebra expr="π id_utente ( UTENTE ) − ρ id_utente ← id_seguace ( π id_seguace ( SEGUE ) )" label="utenti meno gli utenti che seguono qualcuno, con ridenominazione dell'attributo id_seguace in id_utente"
+        result={{ caption: 'Utenti che non seguono nessuno: 7 su 25', columns: ['id_utente'], rows: [[6], [9], [12], [22], [23], [24], [25]] }}
+        sql={'SELECT id_utente FROM utente\nEXCEPT\nSELECT id_seguace FROM segue;'} />
+    ),
+    note: ['Le interrogazioni con «non» o «nessuno» si fanno con la differenza: tutti gli utenti, meno quelli che compaiono come seguace almeno una volta.',
+           'Qui serve la ridenominazione ρ: gli attributi delle due relazioni devono avere lo stesso nome, quindi id_seguace diventa id_utente.',
+           'In SQL la stessa interrogazione si scrive anche con NOT IN o NOT EXISTS: si vedono nella dispensa SQL, nella parte sulle subquery.'] },
+
+  { sezione: 'Prodotto cartesiano', titolo: 'Prodotto cartesiano ×',
+    contenuto: () => (
+      <div className="stack">
+        <Algebra expr="σ id_artista ≤ 2 ( ARTISTA ) × σ id_album ≤ 2 ( ALBUM )" label="prodotto cartesiano di due selezioni su ARTISTA e ALBUM"
+          result={{ caption: 'Ogni artista con ogni album: 4 tuple, solo 2 hanno senso', highlightRows: [0, 3],
+            columns: ['ARTISTA.id_artista', 'nome_arte', 'paese', 'id_album', 'titolo', 'anno', 'tipo', 'ALBUM.id_artista'],
+            rows: [[1, 'Lara Vento', 'IT', 1, 'Venti contrari', 2022, 'album', 1], [1, 'Lara Vento', 'IT', 2, 'Sabbie mobili', 2019, 'album', 2],
+                   [2, 'Nico Sabbia', 'IT', 1, 'Venti contrari', 2022, 'album', 1], [2, 'Nico Sabbia', 'IT', 2, 'Sabbie mobili', 2019, 'album', 2]] }}
+          sql={'SELECT *\nFROM (SELECT * FROM artista WHERE id_artista <= 2) AS a\nCROSS JOIN (SELECT * FROM album WHERE id_album <= 2) AS b;'} />
+        <p className="small">Su tutta Suonami: 24 artisti × 20 album = <b>480</b> tuple, delle quali solo 20 mettono l'album accanto al suo artista.</p>
+      </div>
+    ),
+    note: ['Il prodotto cartesiano accoppia ogni tupla della prima relazione con ogni tupla della seconda: il numero di tuple è il prodotto dei due numeri, e lo schema è l\'unione degli attributi.',
+           'Quasi tutte le coppie sono prive di senso. Le due evidenziate sono quelle in cui l\'artista è l\'autore dell\'album: id_artista uguale nelle due colonne.',
+           'Il prodotto da solo è raramente utile; diventa utile seguito da una selezione, che è esattamente ciò che fa il join. Quando due relazioni hanno attributi omonimi si distinguono con il prefisso della relazione.'] },
+
+  { sezione: 'Join', titolo: 'Join naturale ed equi-join',
+    contenuto: () => (
+      <div className="stack">
+        <Algebra expr="π titolo, anno, nome_arte ( σ anno ≥ 2024 ( ALBUM ) ⋈ ARTISTA )" label="join naturale tra gli album dal 2024 e ARTISTA, proiettato su titolo, anno e nome d'arte"
+          result={{ caption: 'Album del 2024 o successivi, con l\'artista', columns: ['titolo', 'anno', 'nome_arte'], rows: [['Nove vite', 2024, 'Kappa Nove'], ['Brina', 2025, 'Elia Brina'], ['Gesso e lavagna', 2024, 'Polvere di Gesso'], ['Asincrono', 2026, 'Gli Asincroni'], ['Luce fredda', 2026, 'Giada Luce'], ['Stelle cadenti', 2025, 'Vera Stella']] }}
+          sql={'SELECT a.titolo, a.anno, r.nome_arte\nFROM album a\nJOIN artista r ON r.id_artista = a.id_artista\nWHERE a.anno >= 2024;'} />
+        <p className="small">Il join naturale ⋈ unisce sugli attributi con lo stesso nome (qui <span className="mono">id_artista</span>). L'<b>equi-join</b> scrive la condizione: <span className="mono">ALBUM ⋈ ALBUM.id_artista = ARTISTA.id_artista ARTISTA</span>.</p>
+      </div>
+    ),
+    note: ['Il join è prodotto cartesiano più selezione: tiene solo le coppie che hanno lo stesso valore sugli attributi comuni, e mostra una sola volta ciascuno.',
+           'Qui ALBUM e ARTISTA hanno in comune solo id_artista: ogni album è accoppiato al suo artista.',
+           'In SQL si scrive con JOIN … ON, oppure con NATURAL JOIN o USING. Nelle interrogazioni d\'esame si usa quasi sempre JOIN … ON, perché dichiara la condizione.'] },
+
+  { sezione: 'Join', titolo: 'Attenti agli attributi omonimi',
+    contenuto: () => (
+      <div className="stack">
+        <Algebra expr="π id_album, numero, titolo ( BRANO ⋈ ALBUM )" label="join naturale tra BRANO e ALBUM"
+          result={{ caption: '10 tuple su 42 brani (prime 4)', columns: ['id_album', 'numero', 'titolo'], rows: [[5, 1, 'Delta'], [6, 1, 'Brina'], [7, 1, 'Onde corte'], [10, 1, 'Corto circuito']] }} />
+        <Box type="danger" title="Errore tipico">
+          BRANO e ALBUM hanno in comune <span className="mono">id_album</span> e anche <span className="mono">titolo</span>. Il join naturale pretende uguali entrambi: restano solo i brani con lo stesso titolo del proprio album.
+        </Box>
+        <Algebra expr="π id_album, numero, titolo ( BRANO ⋈ ρ titolo_album ← titolo ( ALBUM ) )" label="join corretto: ridenominare il titolo di ALBUM prima del join"
+          sql={'SELECT b.id_album, b.numero, b.titolo\nFROM brano b\nJOIN album a ON a.id_album = b.id_album;'} />
+      </div>
+    ),
+    note: ['È l\'errore più frequente con il join naturale: si dimenticano gli attributi omonimi che non si voleva confrontare. Qui il risultato è sbagliato in silenzio, senza alcun messaggio d\'errore.',
+           'Nei dati di Suonami dieci brani hanno lo stesso titolo dell\'album, tutte tracce numero 1 di singoli ed EP. Il join corretto restituisce tutti e 42 i brani.',
+           'La ridenominazione ρ titolo_album ← titolo elimina l\'omonimia. In SQL il problema non si presenta se si usa JOIN … ON, perché la condizione è scritta per intero.'] },
+
+  { sezione: 'Theta-join e ridenominazione', titolo: 'Self-join con la ridenominazione ρ',
+    contenuto: () => (
+      <div className="stack">
+        <Algebra expr="π S1.id_seguace, S2.id_seguito ( σ S1.id_seguace = 1 ( ρ S1 ( SEGUE ) ⋈ S1.id_seguito = S2.id_seguace ρ S2 ( SEGUE ) ) )"
+          label="utenti seguiti da chi è seguito dall'utente 1, con self-join di SEGUE"
+          result={{ caption: 'Gli utenti 9 e 11 sono seguiti da un utente che l\'utente 1 segue', columns: ['id_seguace', 'id_seguito'], rows: [[1, 9], [1, 11]] }}
+          sql={'SELECT DISTINCT s1.id_seguace, s2.id_seguito\nFROM segue s1\nJOIN segue s2 ON s1.id_seguito = s2.id_seguace\nWHERE s1.id_seguace = 1;'} />
+        <p className="small">Un <b>theta-join</b> unisce con una condizione qualsiasi. Qui la relazione è unita a sé stessa: <span className="mono">ρ S1</span> e <span className="mono">ρ S2</span> danno due nomi alle due copie. Senza il filtro sull'utente 1 le coppie sono 44. La condizione «si seguono a vicenda» (<span className="mono">S1.id_seguace = S2.id_seguito ∧ S1.id_seguito = S2.id_seguace</span>) nei dati non trova nessuna coppia.</p>
+      </div>
+    ),
+    note: ['Per confrontare una relazione con sé stessa servono due nomi: ρ S1 (SEGUE) e ρ S2 (SEGUE) sono due copie della stessa tabella, come gli alias s1 e s2 in SQL.',
+           'L\'utente 1 segue solo l\'utente 19, e l\'utente 19 segue il 9 e l\'11: le due coppie del risultato.',
+           'La variante «coppie che si seguono a vicenda» ha come condizione l\'incrocio delle due colonne. Nei dati di Suonami non esistono coppie reciproche: un buon controesempio da discutere (il risultato vuoto è corretto, non un errore).',
+           'Il join con condizione generica si chiama theta-join; l\'equi-join è il caso in cui la condizione è un\'uguaglianza.'] },
+
+  { sezione: 'Esercizio guidato', titolo: 'Un\'interrogazione a passi',
+    contenuto: () => (
+      <div className="stack">
+        <p>«Titoli dei brani nelle playlist di <span className="mono">giulia_b</span>.»</p>
+        <Steps mode="single" steps={[
+          { title: 'Passo 1: l\'utente', content: <Algebra expr="U = π id_utente ( σ username = 'giulia_b' ( UTENTE ) )" result={{ columns: ['id_utente'], rows: [[1]] }} /> },
+          { title: 'Passo 2: le sue playlist', content: <Algebra expr="P = π id_playlist ( U ⋈ PLAYLIST )" result={{ columns: ['id_playlist'], rows: [[1]] }} /> },
+          { title: 'Passo 3: i brani contenuti', content: <Algebra expr="C = π id_album, numero ( P ⋈ CONTIENE )" result={{ columns: ['id_album', 'numero'], rows: [[2, 2], [10, 2]] }} /> },
+          { title: 'Passo 4: i titoli', content: <Algebra expr="π titolo ( C ⋈ BRANO )" result={{ columns: ['titolo'], rows: [['Deserto'], ['Fusibile']] }}
+              sql={"SELECT b.titolo\nFROM utente u\nJOIN playlist p ON p.id_utente = u.id_utente\nJOIN contiene c ON c.id_playlist = p.id_playlist\nJOIN brano b ON b.id_album = c.id_album AND b.numero = c.numero\nWHERE u.username = 'giulia_b';"} /> },
+        ]} />
+      </div>
+    ),
+    note: ['Il metodo: partire dall\'informazione nota (lo username), seguire le chiavi esterne fino alla tabella che contiene la risposta, proiettare alla fine.',
+           'Ogni passo usa un join naturale sulla chiave esterna: UTENTE e PLAYLIST su id_utente, PLAYLIST e CONTIENE su id_playlist, CONTIENE e BRANO sulla coppia (id_album, numero).',
+           'Le proiezioni intermedie tengono solo le colonne che servono al passo dopo: in questo modo non nascono attributi omonimi indesiderati.',
+           'Il cammino nello schema logico è lo stesso che si disegna nel diagramma: la query è la lettura di un percorso.'] },
+
+  { sezione: 'SQL', titolo: 'L\'algebra e il suo SQL',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Operatore', 'Algebra', 'SQL']} rows={[
+          ['Selezione', <Ex>σ cond ( R )</Ex>, <Ex>WHERE cond</Ex>],
+          ['Proiezione', <Ex>π A, B ( R )</Ex>, <Ex>SELECT DISTINCT A, B</Ex>],
+          ['Prodotto', <Ex>R × S</Ex>, <Ex>FROM R CROSS JOIN S</Ex>],
+          ['Join', <Ex>R ⋈ cond S</Ex>, <Ex>FROM R JOIN S ON cond</Ex>],
+          ['Unione, intersezione, differenza', <Ex>R ∪ S, R ∩ S, R − S</Ex>, <Ex>UNION, INTERSECT, EXCEPT</Ex>],
+          ['Ridenominazione', <Ex>ρ X ( R ), ρ B ← A ( R )</Ex>, <Ex>R AS X, A AS B</Ex>],
+        ]} />
+        <div className="row">
+          <ActivityBadge href={LINK.sql.modulo('S06')} label="SQL: SELECT e WHERE (S06)" icon="🧪" />
+          <ActivityBadge href={LINK.sql.modulo('S07')} label="SQL: JOIN (S07)" icon="🧪" />
+          <ActivityBadge href={LINK.sql.modulo('S09')} label="SQL: insiemi e subquery (S09)" icon="🧪" />
+        </div>
+      </div>
+    ),
+    note: ['Una tabella di corrispondenza da tenere sotto mano quando si traduce un\'espressione in SQL e viceversa.',
+           'Il join naturale ha un equivalente in SQL, NATURAL JOIN, ma è sconsigliato: come si è visto, dipende dai nomi delle colonne.',
+           'In MySQL INTERSECT ed EXCEPT sono disponibili dalla versione 8.0.31; in precedenza si ottengono con join o subquery.'] },
+
+  { sezione: 'SQL', titolo: 'Dove SQL si discosta dall\'algebra',
+    contenuto: () => (
+      <CompareTwo
+        left={{ icon: '📐', title: 'Algebra relazionale', color: 'var(--info)', points: ['Le relazioni sono insiemi: niente duplicati', 'Nessun ordine tra le tuple', 'Solo gli operatori di base', 'Si descrive come calcolare'] }}
+        right={{ icon: '🧪', title: 'SQL', color: 'var(--accent)', points: ['Le tabelle sono multiinsiemi: i duplicati restano (ALL), DISTINCT li toglie', 'ORDER BY ordina il risultato', 'In più: aggregati, GROUP BY, funzioni', 'Si descrive cosa si vuole'] }} />
+    ),
+    note: ['Le differenze da ricordare sono tre: duplicati, ordine e funzioni di aggregazione. L\'algebra di base non ha COUNT, SUM, GROUP BY: si aggiungono con estensioni.',
+           'Quando una traccia chiede «l\'espressione algebrica», si scrivono solo gli operatori visti qui. Quando chiede la query, si usa SQL completo.',
+           'Il valore NULL ha un trattamento a parte in SQL (logica a tre valori); l\'algebra di base lo ignora.'] },
+
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione 1',
+    contenuto: () => (
+      <Quiz question="Quale espressione restituisce i titoli dei brani espliciti?"
+          options={['σ titolo ( esplicito = 1 ( BRANO ) )', 'π titolo ( σ esplicito = 1 ( BRANO ) )', 'σ esplicito = 1 ( π titolo ( BRANO ) )', 'π esplicito = 1 ( BRANO )']} correct={1}
+          explanation="Prima la selezione sulle righe (σ), poi la proiezione sulla colonna (π). La terza non funziona: dopo π titolo l'attributo esplicito non esiste più." />
+    ),
+    note: ['Dopo la risposta compare la spiegazione; il pulsante «Riprova» permette di rifare la domanda.', 'Altre domande sul modulo sono nel quiz di fine modulo.'] },
+
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione 2',
+    contenuto: () => (
+      <Quiz question="La relazione R ha 24 tuple e S ne ha 20. Quante tuple ha R × S?"
+          options={['44', '24', '480', '20']} correct={2}
+          explanation="Il prodotto cartesiano accoppia ogni tupla di R con ogni tupla di S: 24 × 20 = 480." />
+    ),
+    note: ['Dopo la risposta compare la spiegazione; il pulsante «Riprova» permette di rifare la domanda.', 'Altre domande sul modulo sono nel quiz di fine modulo.'] },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>σ sceglie le righe, π le colonne (senza duplicati), ρ rinomina.</li>
+          <li>∪, ∩, − richiedono relazioni compatibili; × accoppia tutto con tutto; ⋈ è un prodotto seguito da una selezione.</li>
+          <li>Attenzione agli attributi omonimi nel join naturale. Ogni espressione ha il suo SQL.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Il quiz del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=12" label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Gli operatori in SQL.</p><ActivityBadge href={LINK.sql.modulo('S07')} label="Lezione S07" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Progettazione fisica.</p><ActivityBadge href="../modulo-13-progettazione-fisica/slide.html" stesso label="Modulo 13" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Tre idee da ricordare: gli operatori compongono relazioni in relazioni, il join è la combinazione più importante, SQL è la forma pratica dell\'algebra.',
+           'Il modulo 13 passa alla progettazione fisica: indici e scelte che rendono veloci le interrogazioni appena viste.'] },
+];
+
+Deck.mount(slides, { modulo: 12, nome: 'Algebra relazionale', sottotitolo: 'Operatori e corrispondenza con SQL', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

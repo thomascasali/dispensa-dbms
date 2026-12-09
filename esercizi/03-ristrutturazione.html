@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esercizio 3 · Ristrutturazione · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .griglia-es { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  a.scheda-es { display: flex; flex-direction: column; gap: 4px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-height: 44px; color: var(--text); }
+  a.scheda-es:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
+  a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script src="esercizio.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, ActivityBadge, Code, Esercizio, DataTable, FD, Algebra, Steps, Rel } = UI;
+const { Meta, Req, Sfida, Naviga } = Es;
+const modello = Es.modello, tab = Es.tab;
+const MODELLI = {"palestra":{"entita":[["istruttore","ISTRUTTORE",120,150,["*id_istruttore","nome","cognome","telefono"]],["corso","CORSO",520,150,["*nome","livello","durata_min"]],["iscritto","ISCRITTO",520,440,["*codice_fiscale","nome","cognome","data_nascita","email?"]]],"relazioni":[["tiene","TIENE",320,150,[],["istruttore:0,N","corso:1,1"]],["iscrizione","ISCRIZIONE",520,300,["data_iscrizione","abbonamento"],["iscritto:0,N","corso:0,N"]]],"vincoli":["RV1 Un iscritto non si iscrive due volte allo stesso corso"]},"negozio":{"entita":[["categoria","CATEGORIA",440,440,["*nome"]],["prodotto","PRODOTTO",520,140,["*codice","nome","prezzo_listino","quantita_magazzino"]],["ordine","ORDINE",920,160,["*id_ordine","data","stato"]],["cliente","CLIENTE",920,500,["*id_cliente","email","nome","cognome","indirizzo{via,civico,cap,citta}","telefono+"]]],"relazioni":[["sottocategoria_di","SOTTOCATEGORIA_DI",150,440,[],["categoria:0,1/figlia","categoria:0,N/padre"]],["appartiene","APPARTIENE",480,300,[],["prodotto:1,1","categoria:0,N"]],["contiene","CONTIENE",720,160,["quantita","prezzo_applicato"],["ordine:1,N","prodotto:0,N"]],["effettua","EFFETTUA",920,330,[],["cliente:0,N","ordine:1,1"]]],"vincoli":["RV1 La quantità ordinata di un prodotto non supera la giacenza al momento dell'ordine"]}};
+const RIS = {"a":{"expr":"π titolo (σ esplicito = 1 ∧ durata_sec > 200 (BRANO))","sql":"SELECT DISTINCT titolo\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;","result":{"columns":["titolo"],"rows":[["Settima vita"],["Gatto nero"],["Faro spento"]],"caption":"Risultato"}},"b":{"expr":"π nome_arte (σ tipo = 'EP' (ALBUM) ⋈ ARTISTA)","sql":"SELECT DISTINCT ar.nome_arte\nFROM album al\nJOIN artista ar ON ar.id_artista = al.id_artista\nWHERE al.tipo = 'EP';","result":{"columns":["nome_arte"],"rows":[["Aurora Fiumi"],["Sara Onda"],["Polvere di Gesso"],["Yuki Moro"],["Giada Luce"]],"caption":"Risultato"}},"c":{"expr":"π username (UTENTE ⋈ (π id_utente (UTENTE) − π id_utente (ASCOLTA)))","sql":"SELECT username\nFROM utente\nWHERE id_utente NOT IN (SELECT id_utente FROM ascolta);","result":{"columns":["username"],"rows":[["alice.m"],["beatrice_z"],["emma_k"],["ginevra.s"],["marco.r"],["pietro.v"]],"caption":"Risultato"}},"d":{"expr":"π b.id_seguito (σ a.id_seguace = 3 (ρ a (SEGUE) ⋈ a.id_seguito = b.id_seguace ρ b (SEGUE)))","sql":"SELECT DISTINCT b.id_seguito\nFROM segue a\nJOIN segue b ON a.id_seguito = b.id_seguace\nWHERE a.id_seguace = 3;","result":{"columns":["id_seguito"],"rows":[[6],[15],[23],[2],[13]],"caption":"Risultato"}}};
+const M = CASO.torneo.concettuale;
+const T3 = [
+  tab('PERSONA', ['_id_persona', 'nome', 'cognome', 'data_nascita']),
+  tab('GIOCATORE', ['_id_persona>PERSONA', 'nickname', 'squadra>SQUADRA.nome?', 'ruolo?']),
+  tab('ARBITRO', ['_id_persona>PERSONA', 'livello']),
+];
+const TORNEO = [
+  tab('PERSONA', ['_id_persona', 'nome', 'cognome', 'data_nascita']),
+  tab('SQUADRA', ['_nome', 'classe', 'id_capitano>GIOCATORE.id_persona?']),
+  tab('GIOCATORE', ['_id_persona>PERSONA', 'nickname', 'squadra>SQUADRA.nome?', 'ruolo?']),
+  tab('ARBITRO', ['_id_persona>PERSONA', 'livello']),
+  tab('TORNEO', ['_edizione', 'gioco', 'data_inizio']),
+  tab('ISCRIZIONE', ['_squadra>SQUADRA.nome', '_edizione>TORNEO', 'data_iscrizione', 'quota_pagata']),
+  tab('PARTITA', ['_edizione>TORNEO', '_numero', 'data_ora', 'casa>SQUADRA.nome', 'ospite>SQUADRA.nome', 'punti_casa?', 'punti_ospite?', 'id_arbitro>ARBITRO.id_persona']),
+];
+
+function App() {
+  return (
+    <UI.Pagina titolo="Esercizio 3 · Ristrutturazione" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
+      <div className="stack-lg">
+        <Meta livello={3} tipo="Svolto" tempo="30 minuti" temi={['generalizzazione (p,s)', 'tre strategie', 'identificatori primari']} />
+        <Req titolo="Consegna">
+          <p>Lo schema E/R del torneo (esercizio 2) contiene la generalizzazione PERSONA ← {'{'}GIOCATORE, ARBITRO{'}'}, parziale e sovrapposta. Il modello relazionale non ha generalizzazioni: scegli come eliminarla, motiva la scelta confrontando le tre strategie e fissa gli identificatori primari di tutte le entità.</p>
+        </Req>
+        <Steps mode="single" steps={[
+          { title: '1. Che cosa c\'è da eliminare', content: (
+            <div className="stack">
+              <ER model={M} highlight={['g_persona', 'persona', 'giocatore', 'arbitro']} caption="PERSONA con due figlie: (p,s)" />
+              <p>Le persone hanno 30 righe nei dati di esempio: 26 sono giocatori, 4 arbitri, <b>2 sono entrambe le cose</b> e 2 non sono né l'una né l'altra. Parziale e sovrapposta, quindi.</p>
+            </div>) },
+          { title: '2. Strategia A: accorpare le figlie nel padre', content: (
+            <div className="stack">
+              <DataTable caption="PERSONA con tutti gli attributi delle figlie" columns={['id_persona', 'nome', 'cognome', 'nickname', 'squadra', 'livello']}
+                pk={['id_persona']} rows={[
+                  [29, 'Livio', 'Spadoni', null, null, null],
+                  [1, 'Anita', 'Isolani', 'Nimbus', 'Cyber Delfini', null],
+                  [27, 'Ilario', 'Albertini', null, null, 3],
+                  [5, 'Emilia', 'Gambetti', 'Tuono', 'Gli Overclock', 1],
+                ]} />
+              <ul>
+                <li>Funziona con la sovrapposizione (Emilia ha entrambi i gruppi di colonne) e con la parzialità (Livio non ha nulla).</li>
+                <li>Costo: molti NULL e nessun controllo che «un arbitro di partita» sia davvero un arbitro, perché la chiave esterna punta a tutta PERSONA.</li>
+              </ul>
+            </div>) },
+          { title: '3. Strategia B: accorpare il padre nelle figlie', content: (
+            <div className="stack">
+              <Grid cols={2}>
+                <DataTable caption="GIOCATORE (con nome e cognome)" columns={['nickname', 'nome', 'cognome']} rows={[['Tuono', 'Emilia', 'Gambetti'], ['Nimbus', 'Anita', 'Isolani']]} />
+                <DataTable caption="ARBITRO (con nome e cognome)" columns={['nome', 'cognome', 'livello']} rows={[['Emilia', 'Gambetti', 1], ['Ilario', 'Albertini', 3]]} />
+              </Grid>
+              <ul>
+                <li>Emilia compare due volte, con gli stessi dati ripetuti: possono diventare incoerenti.</li>
+                <li>Livio e Mirella, che non sono né giocatori né arbitri, <b>sparirebbero</b>: la strategia non regge la parzialità.</li>
+              </ul>
+            </div>) },
+          { title: '4. Strategia C: sostituire con relazioni', content: (
+            <div className="stack">
+              <Rel tables={T3} />
+              <ul>
+                <li>Tre tabelle: la chiave delle figlie è anche chiave esterna verso PERSONA.</li>
+                <li>Parzialità: una persona può non comparire in nessuna figlia. Sovrapposizione: lo stesso <code>id_persona</code> può comparire in entrambe.</li>
+                <li>PARTITA può puntare solo ad ARBITRO, e SQUADRA solo a GIOCATORE: i riferimenti sono controllati dal DBMS.</li>
+              </ul>
+            </div>) },
+          { title: '5. Il confronto', content: (
+            <div className="stack">
+              <Table head={['', 'Regge (p)', 'Regge (s)', 'Relazioni sulle figlie', 'Costo']} rows={[
+                ['A. nel padre', 'sì', 'sì', 'non controllate', 'NULL'],
+                ['B. nelle figlie', 'no', 'sì, con duplicati', 'sì', 'ridondanza, dati persi'],
+                ['C. relazioni', 'sì', 'sì', 'sì', 'più join'],
+              ]} hlRow={2} />
+              <Box type="success" title="Scelta">
+                Strategia C: le relazioni FA_PARTE, CAPITANO e DIRIGE coinvolgono le figlie, e solo con tabelle separate lo schema può controllarle. La A conviene quando le figlie hanno pochi attributi e nessuna relazione propria; la B quando la generalizzazione è totale ed esclusiva e le figlie hanno molte relazioni.
+              </Box>
+            </div>) },
+          { title: '6. Identificatori primari', content: (
+            <Table head={['Entità', 'Chiave primaria', 'Perché']} rows={[
+              ['PERSONA', 'id_persona (surrogata)', 'nome e cognome non identificano: due persone possono avere lo stesso nome'],
+              ['GIOCATORE, ARBITRO', 'id_persona (ereditata)', 'è anche chiave esterna verso PERSONA'],
+              ['SQUADRA', 'nome (naturale)', 'il testo lo dichiara unico; serve ON UPDATE CASCADE se cambia'],
+              ['TORNEO', 'edizione', 'numero progressivo già univoco'],
+              ['PARTITA', '(edizione, numero)', 'identificatore esterno: il numero vale dentro l\'edizione'],
+            ]} />) },
+          { title: '7. Lo schema logico del torneo', content: (
+            <div className="stack">
+              <Rel tables={TORNEO} />
+              <Box type="warn" title="Il ciclo SQUADRA ↔ GIOCATORE">
+                SQUADRA punta al capitano e GIOCATORE punta alla squadra: una delle due chiavi esterne ammette NULL (qui <i>id_capitano</i>), altrimenti non si potrebbe inserire né la prima squadra né il primo giocatore.
+              </Box>
+            </div>) },
+        ]} />
+        <Naviga prec={['02-torneo-er.html', 'Torneo: schema E/R']} succ={['04-traduzione.html', 'Traduzione']} />
+      </div>
+    </UI.Pagina>
+  );
+}
+
+Deck.imposta({ corso: 'dbms' });
+UI.render(<App />);
+</script>
+</body>
+</html>

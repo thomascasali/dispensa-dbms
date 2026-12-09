@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 6 · Il modello E/R: costrutti avanzati · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<style>
+/* Stili del modulo: solo token di style.css */
+.n { color: var(--info-t); border-bottom: 2px solid var(--info-t); font-weight: 600; }
+.v { color: var(--accent); border-bottom: 2px dashed var(--accent); font-weight: 600; }
+.lettura { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.lettura .lt-txt h3 { font-family: var(--f-title); color: var(--accent); margin: 0 0 .4em; }
+.lettura .lt-nav { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+@media (max-width: 900px) { .lettura { grid-template-columns: minmax(0, 1fr); } }
+.prova { margin: 0; padding: .55em .9em; border-left: 4px solid var(--accent); background: var(--bg-card); border-radius: 6px; }
+.prova b { color: var(--accent-t, var(--accent)); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Glow, Chip, Grid, Card, Btn, Table, Dict, CompareTwo, ActivityBadge, Quiz, DataTable } = UI;
+/* Aiuti per modelli E/R piccoli (formato §E.2) e per la lettura a passi */
+const att = (own, s) => {
+  const idn = s[0] === '*'; let n = s.replace(/^\*/, ''), card = '1,1';
+  if (n.endsWith('?')) { card = '0,1'; n = n.slice(0, -1); } else if (n.endsWith('+')) { card = '1,N'; n = n.slice(0, -1); }
+  return { id: own + '.' + n, nome: n, card, ...(idn ? { id_interno: true } : {}) };
+};
+const ent = (id, nome, x, y, attrs = [], extra = {}) => {
+  if (!attrs.length) attrs = ['*codice'];
+  const a = attrs.map(s => typeof s === 'string' ? att(id, s)
+    : { id: id + '.' + s.nome, nome: s.nome, card: '1,1', componenti: s.componenti.map(c => att(id + '.' + s.nome, c)) });
+  const ids = a.filter(q => q.id_interno).map(q => q.id);
+  return { id, nome, x, y, attributi: a, ...(ids.length ? { identificatore: { attributi: ids } } : {}), ...extra };
+};
+const rel = (id, nome, x, y, rami, attrs = []) => ({ id, nome, x, y, attributi: attrs.map(s => att(id, s)),
+  rami: rami.map(([entita, min, max, ruolo]) => ({ entita, min, max, ...(ruolo ? { ruolo } : {}) })) });
+const mod = (entita, relazioni = [], generalizzazioni = []) => ({ entita, relazioni, generalizzazioni });
+/* Due entità collegate da una relazione, in orizzontale */
+const coppia = (n1, r, n2, c1, c2, a1 = [], a2 = [], ar = []) => {
+  const i1 = n1.toLowerCase(), i2 = n2.toLowerCase(), ir = r.toLowerCase();
+  return mod([ent(i1, n1, 120, 80, a1), ent(i2, n2, 580, 80, a2)], [rel(ir, r, 350, 80, [[i1, ...c1], [i2, ...c2]], ar)]);
+};
+const controlla = (nome, m) => { ER.valida(m).forEach(e => console.error('Modello ' + nome + ' non valido: ' + e)); return m; };
+
+/* Lettura a passi: un diagramma a sinistra, il testo del passo a destra; frecce e spazio avanzano i passi */
+function Lettura({ er, passi, altezza }) {
+  const [n, setN] = React.useState(0);
+  const ultimo = passi.length - 1;
+  const rif = React.useRef({ n, ultimo }); rif.current = { n, ultimo };
+  const g = React.useMemo(() => ({
+    avanti: () => { if (rif.current.n >= rif.current.ultimo) return false; setN(rif.current.n + 1); return true; },
+    indietro: () => { if (rif.current.n <= 0) return false; setN(rif.current.n - 1); return true; },
+  }), []);
+  Deck.usaPassi(g);
+  const p = passi[n];
+  const props = { height: altezza || 'min(54vh, 470px)', ...er, ...(p.er || {}) };
+  if (props.steps) props.step = n;
+  return (
+    <div className="lettura">
+      <ER key={p.chiave || (props.steps ? 'u' : n)} {...props} />
+      <div className="lt-txt">
+        <h3>{p.titolo}</h3>
+        <div className="stack">{p.testo}</div>
+        <div className="lt-nav">
+          <Btn small variant="ghost" disabled={n === 0} onClick={() => setN(n - 1)}>← Indietro</Btn>
+          <span className="small muted" aria-live="polite">Passo {n + 1} di {passi.length}</span>
+          <Btn small disabled={n === ultimo} onClick={() => setN(n + 1)}>Avanti →</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+const S = CASO.suonami.concettuale, B = CASO.biblioteca.concettuale;
+/* Generalizzazione piccola: padre sopra, due figlie sotto */
+const gen = (padre, f1, f2, totale, esclusiva) => {
+  const ip = padre.toLowerCase(), i1 = f1.toLowerCase(), i2 = f2.toLowerCase();
+  return mod([ent(ip, padre, 250, 80), ent(i1, f1, 100, 300, ['attributo']), ent(i2, f2, 400, 300, ['attributo'])], [],
+    [{ id: 'g', padre: ip, figlie: [i1, i2], totale, esclusiva }]);
+};
+const M = {
+  storia: controlla('storia', mod([
+    ent('utente', 'UTENTE', 100, 120, ['*id_utente']), ent('ascolto', 'ASCOLTO', 450, 120, ['*id_ascolto', 'data_ora']), ent('brano', 'BRANO', 800, 120, ['*id_brano'])],
+    [rel('effettua', 'EFFETTUA', 275, 120, [['utente', 0, 'N'], ['ascolto', 1, 1]]),
+     rel('riguarda', 'RIGUARDA', 625, 120, [['ascolto', 1, 1], ['brano', 0, 'N']])])),
+  ternaria: controlla('ternaria', mod([
+    ent('docente', 'DOCENTE', 120, 80, ['*matricola', 'cognome']), ent('classe', 'CLASSE', 520, 80, ['*sigla']), ent('materia', 'MATERIA', 320, 380, ['*nome'])],
+    [rel('insegna', 'INSEGNA', 320, 190, [['docente', 1, 'N'], ['classe', 1, 'N'], ['materia', 0, 'N']])])),
+  prestitoNN: controlla('prestitoNN', mod([
+    ent('persona', 'PERSONA', 120, 120, ['*id_persona']), ent('copia', 'COPIA', 620, 120, ['*id_copia'])],
+    [rel('prestito', 'PRESTITO', 370, 120, [['persona', 0, 'N'], ['copia', 0, 'N']], ['data_inizio', 'data_restituzione?'])])),
+  prestito: controlla('prestito', mod([
+    ent('persona', 'PERSONA', 100, 140, ['*id_persona']),
+    ent('prestito', 'PRESTITO', 470, 140, ['*id_prestito', 'data_inizio', 'data_restituzione?']),
+    ent('copia', 'COPIA', 840, 140, ['*id_copia'])],
+    [rel('riceve', 'RICEVE', 285, 140, [['persona', 0, 'N'], ['prestito', 1, 1]]),
+     rel('riguarda', 'RIGUARDA', 655, 140, [['prestito', 1, 1], ['copia', 0, 'N']])])),
+  gte: controlla('gte', gen('ARTISTA', 'SOLISTA', 'GRUPPO', true, true)),
+  gpe: controlla('gpe', gen('PERSONA', 'STUDENTE', 'DOCENTE', false, true)),
+  gps: controlla('gps', gen('PERSONA', 'GIOCATORE', 'ARBITRO', false, false)),
+  gts: controlla('gts', gen('SOGGETTO', 'CLIENTE', 'FORNITORE', true, false)),
+};
+['suonami', 'biblioteca'].forEach(k => ER.valida(CASO[k].concettuale).forEach(e => console.error('Modello ' + k + ' non valido: ' + e)));
+const PROVA = ({ children }) => <p className="prova"><b>Prova tu.</b> {children}</p>;
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'Il modello E/R: costrutti avanzati',
+    sottotitolo: 'Relazioni con attributi, ricorsive, ternarie, identificatore esterno, generalizzazione e vincoli che il diagramma non esprime.',
+    note: ['Con i costrutti base si disegnano schemi semplici. Con quelli di questo modulo si disegna Suonami per intero, e si risolvono le tracce d\'esame.',
+           'Ogni costrutto viene mostrato su un caso reale: Suonami, la Biblioteca scolastica e il Torneo.'] },
+
+  { sezione: 'Relazioni', titolo: 'Relazioni con attributi',
+    contenuto: () => (
+      <Grid cols={2}>
+        <ER model={S} steps={[['playlist', 'playlist.*', 'brano', 'brano.*', 'contiene', 'contiene.*']]} step={0} view={{ x: 690, y: 20, w: 560, h: 590 }} highlight={['contiene', 'contiene.*']} dim height="min(60vh, 500px)" caption="CONTIENE: posizione e data_aggiunta" />
+        <div className="stack">
+          <Glow><p>Un attributo di relazione descrive il <b>legame</b>, non una delle due entità.</p></Glow>
+          <p>La posizione di un brano dipende dalla playlist: lo stesso brano è in posizione 1 in una e in posizione 7 in un'altra.</p>
+          <Box type="danger" title="Errore tipico">Mettere «posizione» in BRANO: avrebbe un solo valore per brano, ma ne servono tanti quante sono le playlist.</Box>
+          <PROVA>Dove metti «numero di ascolti»?</PROVA>
+        </div>
+      </Grid>
+    ),
+    note: ['Un attributo appartiene alla relazione quando ha senso solo per la coppia. La posizione e la data di aggiunta descrivono il brano in quella playlist.',
+           'Risposta: il numero di ascolti descrive la coppia utente-brano, quindi sta nella relazione ASCOLTA.'] },
+
+  { sezione: 'Relazioni', titolo: 'N:N e storia: quando serve un\'entità',
+    contenuto: () => (
+      <Lettura passi={[
+        { titolo: 'ASCOLTA registra una sola riga', er: { model: S, steps: [['utente', 'utente.*', 'brano', 'brano.*', 'ascolta', 'ascolta.*']], view: { x: 300, y: 70, w: 800, h: 580 }, highlight: ['ascolta', 'ascolta.*'], dim: true },
+          testo: <div className="stack"><p>Per ogni coppia utente-brano ricordiamo il numero di ascolti e l'<b>ultimo</b> ascolto.</p><p className="small">Non sappiamo quando sono avvenuti gli altri.</p></div> },
+        { titolo: 'Per la storia serve un\'entità', er: { model: M.storia, height: '13rem' },
+          testo: <div className="stack"><p>Se serve ogni singolo ascolto, ASCOLTO diventa un'entità con la sua data e ora.</p>
+            <Box type="danger" title="Errore tipico">Aggiungere attributi su ASCOLTA per «ricordare» tutti gli ascolti: una relazione non può avere due righe uguali.</Box></div> },
+      ]} />
+    ),
+    note: ['Una relazione è un insieme di coppie: la stessa coppia utente-brano compare una sola volta, quindi può avere un solo «ultimo ascolto».',
+           'Se i requisiti chiedono la storia, l\'ascolto diventa un\'entità. Questa trasformazione si chiama reificazione e la rivedremo con il prestito della Biblioteca.',
+           'Mini-esercizio: nel testo di Suonami compare «ultimo ascolto»? Sì: quindi lo schema originale è corretto per quei requisiti.'] },
+
+  { sezione: 'Relazioni', titolo: 'Relazioni ricorsive',
+    contenuto: () => (
+      <Grid cols={2}>
+        <div className="stack">
+          <ER model={S} steps={[['genere', 'genere.*', 'sottogenere_di']]} step={0} view={{ x: -3, y: 43, w: 523, h: 165 }} highlight={['sottogenere_di']} dim height="9rem" caption="SOTTOGENERE_DI: GENERE con sé stesso" />
+          <p className="small">Ruoli: ogni genere ha al più un <i>padre</i> (0,1) e può avere molti <i>figli</i> (0,N).</p>
+          <Box type="danger" title="Errore tipico">Dimenticare i ruoli: senza «padre» e «figlio» non si capisce chi è sottogenere di chi.</Box>
+        </div>
+        <div className="stack">
+          <DataTable caption="Istanze di GENERE" columns={['nome', 'genere_padre']} pk={['nome']} fk={['genere_padre']}
+            rows={[['Rock', null], ['Punk rock', 'Rock'], ['Pop punk', 'Punk rock']]} />
+          <Glow><p>Una relazione è <b>ricorsiva</b> se collega un'entità a sé stessa. I <b>ruoli</b> dicono quale lato è quale.</p></Glow>
+          <PROVA>Chi sono padre e figlio in «Punk rock, Pop punk»?</PROVA>
+        </div>
+      </Grid>
+    ),
+    note: ['I generi formano un albero: Rock, poi Punk rock, poi Pop punk. Lo stesso genere compare due volte nella stessa istanza, una volta con il ruolo di padre e una volta con quello di figlio.',
+           'Risposta: padre è Punk rock, figlio è Pop punk.'] },
+
+  { sezione: 'Relazioni', titolo: 'Ricorsiva molti-a-molti: SEGUE',
+    contenuto: () => (
+      <div className="stack">
+        <ER model={S} steps={[['utente', 'utente.*', 'segue', 'segue.*']]} step={0} view={{ x: 70, y: 440, w: 660, h: 200 }} highlight={['segue', 'segue.*']} dim height="12rem" caption="SEGUE: UTENTE con sé stesso, con attributo dal" />
+        <Grid cols={2}>
+          <DataTable caption="Istanze di SEGUE" columns={['seguace', 'seguito', 'dal']}
+            rows={[['giulia_b', 'nicole_b', '2026-03-15'], ['marco.r', 'tommaso.g', '2026-08-07'], ['sofia04', 'emma_k', '2026-11-03']]} />
+          <div className="stack">
+            <p>Un utente segue molti utenti e ha molti seguaci: <b>N:N</b> con ruoli <i>seguace</i> e <i>seguito</i>.</p>
+            <Box type="danger" title="Errore tipico">Disegnare due entità, UTENTE e SEGUACE: sono la stessa classe.</Box>
+          </div>
+        </Grid>
+        <PROVA>Come esprimi nello schema che nessuno segua sé stesso?</PROVA>
+      </div>
+    ),
+    note: ['Una ricorsiva N:N è un grafo: ogni riga è un arco orientato da seguace a seguito. L\'attributo «dal» descrive quell\'arco.',
+           'Risposta: non si può esprimere nel diagramma. È la regola aziendale RV1, che si scrive a parte.'] },
+
+  { sezione: 'Relazioni', titolo: 'Relazioni ternarie',
+    contenuto: () => (
+      <Grid cols={2}>
+        <ER model={M.ternaria} height="min(58vh, 480px)" caption="Un esempio a parte: INSEGNA lega tre entità" />
+        <div className="stack">
+          <Glow><p>Una relazione <b>ternaria</b> collega tre entità: un'istanza è una terna.</p></Glow>
+          <Table head={['Docente', 'Classe', 'Materia']} rows={[['Rossi', '5A', 'Informatica'], ['Rossi', '4B', 'Informatica'], ['Bianchi', '5A', 'Matematica']]} />
+          <p className="small">Conviene tenerla se nessuna coppia basta a descrivere il fatto; altrimenti si <b>reifica</b>.</p>
+          <PROVA>Basta la coppia docente-classe per dire «chi insegna che cosa»?</PROVA>
+        </div>
+      </Grid>
+    ),
+    note: ['Le ternarie sono rare e spesso sostituibili con una coppia di binarie più un\'entità. Si tengono quando il fatto riguarda davvero le tre entità insieme.',
+           'Errore tipico: sostituire una ternaria con tre binarie, perdendo l\'informazione di quale docente insegna quale materia in quale classe.',
+           'Risposta: no. Rossi può insegnare informatica in 5A e un\'altra materia nella stessa classe: serve la terna.'] },
+
+  { sezione: 'Identificatori', titolo: 'Identificatore esterno',
+    contenuto: () => (
+      <Lettura er={{ model: S, view: { x: 670, y: 55, w: 830, h: 200 }, height: '13rem',
+        steps: [['album', 'album.*'], ['brano', 'brano.titolo', 'brano.durata_sec', 'brano.esplicito'], ['comprende'], ['brano.numero']] }} passi={[
+        { titolo: 'ALBUM ha un identificatore proprio', testo: <p>Il codice <span className="mono">id_album</span> basta a distinguere gli album.</p> },
+        { titolo: 'BRANO: il numero non basta', testo: <p>Il numero di traccia vale solo dentro l'album: la traccia 3 esiste in ogni album.</p> },
+        { titolo: 'COMPRENDE: (1,1) dal lato brano', testo: <p>Ogni brano appartiene a uno e un solo album, e questa relazione lo identifica.</p> },
+        { titolo: 'Identificatore esterno', testo: <div className="stack"><p>BRANO è identificato da <span className="hl">numero + ALBUM</span>. Il segmento con pallino pieno taglia il numero e il ramo verso COMPRENDE.</p>
+          <Box type="danger" title="Errore tipico">Usare «numero» da solo come identificatore: due brani in album diversi avrebbero la stessa identità.</Box></div> },
+      ]} />
+    ),
+    note: ['Si legge dall\'alto: prima l\'album, poi il brano senza un identificatore completo, poi la relazione che lo lega a un solo album, infine l\'identificatore che combina numero e album.',
+           'Un identificatore esterno ha sempre una relazione con cardinalità (1,1) dal lato dell\'entità identificata.',
+           'Mini-esercizio: in quale altra entità dei casi succede la stessa cosa? La COPIA della Biblioteca, con il numero di copia dentro un libro.'] },
+
+  { sezione: 'Identificatori', titolo: 'Entità deboli: come riconoscerle',
+    contenuto: () => (
+      <Grid cols={2}>
+        <ER model={B} steps={[['libro', 'libro.*', 'di', 'copia', 'copia.*']]} step={0} view={{ x: 242, y: 63, w: 358, h: 473 }} highlight={['copia', 'di', 'copia.*']} dim height="min(60vh, 500px)" caption="COPIA è identificata da numero + LIBRO" />
+        <div className="stack">
+          <Glow><p>Un'entità è <b>debole</b> quando non si identifica da sola e prende l'identità da un'altra tramite una relazione.</p></Glow>
+          <ul>
+            <li>Parole spia: «dentro», «di», «numero N del...».</li>
+            <li>Numerazione locale: ogni libro ha la copia 1.</li>
+            <li>Cardinalità (1,1) dal lato debole: obbligatoria.</li>
+          </ul>
+          <Box type="danger" title="Errore tipico">«numero» come unico identificatore di COPIA: la copia 2 di libri diversi coinciderebbe.</Box>
+          <PROVA>Nel Torneo, PARTITA ha un numero dentro il torneo: chi è la debole?</PROVA>
+        </div>
+      </Grid>
+    ),
+    note: ['Il termine debole indica la dipendenza di identificazione, non l\'importanza. L\'entità forte (LIBRO) esiste anche senza copie; la debole (COPIA) no.',
+           'Risposta: PARTITA, identificata da numero più TORNEO.'] },
+
+  { sezione: 'Generalizzazione', titolo: 'Generalizzazione',
+    contenuto: () => (
+      <Lettura er={{ model: S, view: { x: 1033, y: 416, w: 658, h: 350 }, height: 'min(54vh, 450px)',
+        steps: [['artista', 'artista.*'], ['g_artista', 'solista', 'gruppo'], ['solista.*', 'gruppo.*']] }} passi={[
+        { titolo: 'ARTISTA è il padre', testo: <p>Ha gli attributi comuni: id, nome d'arte e paese.</p> },
+        { titolo: 'SOLISTA e GRUPPO sono figlie', testo: <div className="stack"><p>La freccia dalle figlie al padre si legge «è un»: un solista è un artista.</p><p className="small">La punta piena e (t,e) dicono: totale ed esclusiva.</p></div> },
+        { titolo: 'Ereditarietà', testo: <div className="stack"><p>Le figlie ereditano attributi e relazioni del padre e aggiungono i propri.</p>
+          <Box type="danger" title="Errore tipico">Ripetere nome_arte in SOLISTA e GRUPPO: è già in ARTISTA.</Box></div> },
+      ]} />
+    ),
+    note: ['La generalizzazione è un costrutto di ereditarietà: ciò che vale per il padre vale per ogni figlia. PUBBLICA è collegata ad ARTISTA, quindi vale per solisti e gruppi; MEMBRO_DI invece solo per le figlie.',
+           'Mini-esercizio: un solista pubblica un album. Bisogna ridisegnare PUBBLICA sul solista? No, è ereditata dal padre.'] },
+
+  { sezione: 'Generalizzazione', titolo: 'Totale o parziale, esclusiva o sovrapposta',
+    contenuto: () => (
+      <Lettura er={{ height: 'min(52vh, 430px)', showAttributes: false }} passi={[
+        { titolo: 'Suonami: (t,e)', er: { model: M.gte },
+          testo: <div className="stack"><p>Ogni artista è solista oppure gruppo, mai entrambi.</p>
+            <p className="small"><b>Totale</b>: ogni padre è in una figlia. <b>Esclusiva</b>: al più in una.</p></div> },
+        { titolo: 'Biblioteca: (p,e)', er: { model: M.gpe },
+          testo: <p>Una persona è studente o docente, mai entrambi. Il personale ATA non è né l'uno né l'altro: la generalizzazione è <b>parziale</b>.</p> },
+        { titolo: 'Torneo: (p,s)', er: { model: M.gps },
+          testo: <p>Un giocatore può anche arbitrare partite di altri gironi: <b>sovrapposta</b>. E ci sono persone che non fanno né l'una né l'altra cosa: parziale.</p> },
+        { titolo: 'Esempio: (t,s)', er: { model: M.gts },
+          testo: <div className="stack"><p>Ogni soggetto è cliente o fornitore, o tutti e due.</p><PROVA>Quale delle quattro è Suonami, e perché non può essere (p,e)?</PROVA></div> },
+      ]} />
+    ),
+    note: ['Le due coppie di lettere rispondono a due domande indipendenti. Totale o parziale: ogni istanza del padre deve stare in una figlia? Esclusiva o sovrapposta: può stare in più di una?',
+           'La punta della freccia è piena se totale, vuota se parziale. Il testo d\'esame di solito lo dice con parole come «mai entrambi» o «oppure».',
+           'Risposta: Suonami è (t,e), perché ogni artista è solista o gruppo e non entrambi.'] },
+
+  { sezione: 'Generalizzazione', titolo: 'Reificazione: da N:N a entità',
+    contenuto: () => (
+      <Lettura passi={[
+        { titolo: 'PRESTITO come relazione', er: { model: M.prestitoNN, height: '13rem' },
+          testo: <div className="stack"><p>Una persona può prendere la stessa copia più volte, in date diverse.</p>
+            <p className="small">Ma una relazione contiene ogni coppia una sola volta: non si può.</p></div> },
+        { titolo: 'PRESTITO come entità', er: { model: M.prestito, height: '13rem' },
+          testo: <div className="stack"><p>Ogni prestito è un'istanza con il suo identificatore, collegata a una persona e a una copia.</p>
+            <Box type="danger" title="Errore tipico">Lasciare un'N:N dove il testo parla di «ogni volta che»: ripetizioni in vista.</Box></div> },
+      ]} />
+    ),
+    note: ['Si reifica una N:N quando la stessa coppia può ripetersi nel tempo, o quando il legame ha altri legami propri. La relazione diventa entità; i suoi due rami diventano due relazioni (1,1) verso le entità di partenza.',
+           'Nella Biblioteca scolastica il prestito è proprio così: una persona può prendere la stessa copia più volte.',
+           'Mini-esercizio: ASCOLTA di Suonami va reificata? Solo se servisse ogni ascolto, e non è il caso.'] },
+
+  { sezione: 'Vincoli', titolo: 'Vincoli che il diagramma non esprime',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Codice', 'Regola', 'Dove nasce']} rows={[
+          ['RV1', 'Un utente non segue sé stesso.', 'SEGUE'],
+          ['RV2', 'In una playlist due brani non hanno la stessa posizione.', 'CONTIENE'],
+          ['RV3', 'In MEMBRO_DI l\'anno di uscita non precede quello di ingresso.', 'MEMBRO_DI'],
+          ['RV4', 'Il nome di una playlist è unico per lo stesso utente.', 'PLAYLIST'],
+          ['RV5', 'Un genere non è sottogenere di sé stesso né di un suo discendente.', 'SOTTOGENERE_DI'],
+        ]} />
+        <Box type="info" title="Come si scrivono">Un elenco numerato sotto lo schema, una frase per regola, in linguaggio naturale.</Box>
+        <PROVA>Scrivi una regola aziendale sulla durata dei brani.</PROVA>
+      </div>
+    ),
+    note: ['Il diagramma E/R esprime strutture e cardinalità, non condizioni sui valori o sui cicli. Le regole di questo tipo si elencano a parte; più avanti diventano CHECK, UNIQUE o trigger.',
+           'Alla seconda prova l\'elenco delle regole non rappresentabili è molto apprezzato.',
+           'Risposta: la durata di un brano è un numero positivo di secondi.'] },
+
+  { sezione: 'Documentazione', titolo: 'Documentare lo schema: le entità',
+    contenuto: () => (
+      <Table head={['Entità', 'Descrizione', 'Attributi', 'Identificatore']} rows={[
+        ['ARTISTA', 'Chi pubblica musica', 'nome_arte, paese', 'id_artista'],
+        ['SOLISTA', 'Artista persona fisica', 'nome, cognome, data_nascita (0,1)', 'ereditato'],
+        ['GRUPPO', 'Artista formato da più membri', 'anno_formazione', 'ereditato'],
+        ['ALBUM', 'Raccolta pubblicata', 'titolo, anno, tipo', 'id_album'],
+        ['BRANO', 'Pezzo musicale di un album', 'titolo, durata_sec, esplicito', 'numero + ALBUM'],
+        ['GENERE', 'Categoria musicale ad albero', 'descrizione (0,1)', 'nome'],
+        ['UTENTE', 'Persona iscritta', 'username, email, data_nascita, data_iscrizione, piano', 'id_utente'],
+        ['PLAYLIST', 'Elenco ordinato di brani', 'nome, pubblica, data_creazione', 'id_playlist'],
+      ]} />
+    ),
+    note: 'Il dizionario delle entità elenca per ciascuna descrizione, attributi e identificatore. Alla seconda prova si chiede spesso di accompagnare lo schema con una breve descrizione. Quello che qui non compare, come il dominio di ogni attributo, si aggiunge nel dizionario dei dati.' },
+
+  { sezione: 'Documentazione', titolo: 'Documentare lo schema: le relazioni',
+    contenuto: () => (
+      <Dict rows={[
+        { name: 'MEMBRO_DI', type: 'N:N', description: 'Un solista è membro di un gruppo; dal, al (0,1), ruolo', constraints: 'SOLISTA (0,N) con GRUPPO (1,N)' },
+        { name: 'PUBBLICA', type: '1:N', description: 'Un artista pubblica album', constraints: 'ARTISTA (0,N) con ALBUM (1,1)' },
+        { name: 'COMPRENDE', type: '1:N', description: 'Un album comprende i suoi brani; identifica il brano', constraints: 'ALBUM (1,N) con BRANO (1,1)' },
+        { name: 'APPARTIENE', type: '1:N', description: 'Un brano ha un genere', constraints: 'BRANO (1,1) con GENERE (0,N)' },
+        { name: 'SOTTOGENERE_DI', type: '1:N ricorsiva', description: 'Un genere è figlio di un altro', constraints: 'figlio (0,1) con padre (0,N)' },
+        { name: 'SEGUE', type: 'N:N ricorsiva', description: 'Un utente segue un altro; dal', constraints: 'seguace (0,N) con seguito (0,N)' },
+        { name: 'CREA', type: '1:N', description: 'Un utente crea playlist', constraints: 'UTENTE (0,N) con PLAYLIST (1,1)' },
+        { name: 'CONTIENE', type: 'N:N', description: 'Una playlist contiene brani; posizione, data_aggiunta', constraints: 'PLAYLIST (0,N) con BRANO (0,N)' },
+        { name: 'ASCOLTA', type: 'N:N', description: 'Un utente ascolta brani; n_ascolti, ultimo_ascolto, mi_piace', constraints: 'UTENTE (0,N) con BRANO (0,N)' },
+      ]} />
+    ),
+    note: ['Per ogni relazione: nome, tipo, che cosa significa con i suoi attributi, e le cardinalità. Nella colonna «Vincoli» sta la lettura dello schema.',
+           'Controllate insieme una riga: «PUBBLICA, 1:N: ogni artista pubblica da zero a molti album, ogni album ha un solo artista».'] },
+
+  { sezione: 'Verifica', titolo: 'Quiz: riconoscere il costrutto',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <ER model={S} steps={[['genere', 'genere.*', 'sottogenere_di']]} step={0} view={{ x: -3, y: 43, w: 523, h: 165 }} highlight={['sottogenere_di']} dim height="8rem" />
+          <Quiz question="Che costrutto è SOTTOGENERE_DI?" options={['Ternaria', 'Ricorsiva con ruoli', 'Generalizzazione', 'Identificatore esterno']} correct={1}
+            explanation="Collega GENERE con sé stesso: i ruoli padre e figlio distinguono i due lati." />
+        </div>
+        <div className="stack">
+          <ER model={S} steps={[['album', 'album.*', 'brano', 'brano.*', 'comprende']]} step={0} view={{ x: 670, y: 55, w: 830, h: 200 }} highlight={['brano', 'comprende']} dim height="8rem" />
+          <Quiz question="Perché BRANO ha un identificatore esterno?" options={['Perché ha molti attributi', 'Il numero di traccia vale solo dentro l\'album', 'Perché è una ricorsiva', 'Per rendere facoltativo il genere']} correct={1}
+            explanation="La traccia 3 esiste in ogni album: serve l'album per identificare il brano." />
+        </div>
+      </Grid>
+    ),
+    note: 'Due frammenti di diagramma, due costrutti da riconoscere. Chiedete di leggere i segni (ruoli, pallino pieno) prima di rispondere.' },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Attributi di relazione, ricorsive con ruoli, ternarie; la reificazione quando serve una storia.</li>
+          <li>Identificatore esterno per le entità deboli; generalizzazione con le sue due coppie di lettere.</li>
+          <li>Le regole che il diagramma non dice si scrivono a parte, accanto al dizionario.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Il quiz del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=6" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Schemio</h3><p className="small">Disegna Suonami e i casi.</p><ActivityBadge href={LINK.schemio.suonami} label="Apri Schemio" icon="✏️" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Progettazione concettuale guidata.</p><ActivityBadge href="../modulo-07-progettazione-concettuale/slide.html" stesso label="Modulo 7" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: 'Ultima slide: tre punti da ricordare e tre collegamenti. Nel modulo 7 si costruisce lo schema di Suonami passo per passo, usando tutti questi costrutti.' },
+];
+
+Deck.mount(slides, { modulo: 6, nome: 'Il modello E/R: costrutti avanzati', corso: 'dbms', indice: '../index.html' });
+
+</script>
+</body>
+</html>

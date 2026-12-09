@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 10 · La traduzione dall'E/R al relazionale · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<style>
+  .tr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  .tr-cols > * { min-width: 0; }
+  @media (max-width: 900px) { .tr-cols { grid-template-columns: 1fr; } }
+  .tr-regola { border-left: 4px solid var(--accent); padding: .35rem .9rem; background: var(--bg-card); border-radius: 0 8px 8px 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, Flow, ActivityBadge, Quiz, Esercizio, DataTable, Steps, ER, Rel } = UI;
+const SUONAMI = window.CASO.suonami;
+
+/* ---- helper per i modelli piccoli (formato §E.2) ----
+   attrs: 'nome' normale, '#nome' identificatore, 'nome?' opzionale (0,1). */
+function ent(id, nome, x, y, attrs, extra) {
+  const attributi = attrs.map(a => {
+    const idn = a.charAt(0) === '#', opz = a.charAt(a.length - 1) === '?';
+    const n = a.replace(/^#/, '').replace(/\?$/, '');
+    return Object.assign({ id: id + '.' + n, nome: n, card: opz ? '0,1' : '1,1' }, idn ? { id_interno: true } : {});
+  });
+  const ids = attributi.filter(a => a.id_interno).map(a => a.id);
+  return Object.assign({ id, nome, x, y, attributi }, ids.length ? { identificatore: { attributi: ids } } : {}, extra || {});
+}
+function rel(id, nome, x, y, rami, attrs, extra) {
+  const attributi = (attrs || []).map(a => {
+    const opz = a.charAt(a.length - 1) === '?', n = a.replace(/\?$/, '');
+    return { id: id + '.' + n, nome: n, card: opz ? '0,1' : '1,1' };
+  });
+  return Object.assign({ id, nome, x, y, attributi, rami: rami.map(r => Object.assign({ entita: r[0], min: r[1], max: r[2] }, r[3] ? { ruolo: r[3] } : {})) }, extra || {});
+}
+const modello = (entita, relazioni) => ({ entita, relazioni, generalizzazioni: [] });
+const tab = (nome, cols, pk, fk) => ({
+  nome, pk, unique: [], check: [],
+  colonne: cols.map(c => ({ nome: c.replace('?', ''), tipo: 'testo', null: c.charAt(c.length - 1) === '?' })),
+  fk: (fk || []).map(f => ({ colonne: Array.isArray(f[0]) ? f[0] : [f[0]], tabella: f[1], rif: [] })),
+});
+const T = (...nomi) => nomi.map(n => SUONAMI.logico.tabelle.find(t => t.nome === n));
+
+/* ---- modelli ---- */
+const M_UTENTE = modello([ent('utente', 'UTENTE', 190, 150, ['#id_utente', 'username', 'email', 'piano'], { lato: 'e' })], []);
+
+const M_PUBBLICA = modello([
+  ent('artista', 'ARTISTA', 140, 60, ['#id_artista', 'nome_arte', 'paese'], { lato: 'e' }),
+  ent('album', 'ALBUM', 140, 340, ['#id_album', 'titolo', 'anno', 'tipo'], { lato: 'e' }),
+], [rel('pubblica', 'PUBBLICA', 140, 200, [['artista', 0, 'N'], ['album', 1, 1]])]);
+
+const M_DIRIGE = modello([
+  ent('docente', 'DOCENTE', 140, 60, ['#id_docente', 'cognome', 'materia'], { lato: 'e' }),
+  ent('laboratorio', 'LABORATORIO', 140, 340, ['#codice', 'nome'], { lato: 'e' }),
+], [rel('dirige', 'DIRIGE', 140, 200, [['docente', 0, 1], ['laboratorio', 1, 1]])]);
+
+const M_MEMBRO = modello([
+  ent('solista', 'SOLISTA', 140, 60, ['#id_artista', 'nome', 'cognome', 'data_nascita?'], { lato: 'e' }),
+  ent('gruppo', 'GRUPPO', 140, 380, ['#id_artista', 'anno_formazione'], { lato: 'e' }),
+], [rel('membro_di', 'MEMBRO_DI', 140, 220, [['solista', 0, 'N'], ['gruppo', 1, 'N']], ['dal', 'al?', 'ruolo'], { lato: 'e' })]);
+
+const M_COMPRENDE = modello([
+  ent('album', 'ALBUM', 140, 60, ['#id_album', 'titolo'], { lato: 'e' }),
+  ent('brano', 'BRANO', 140, 340, ['#numero', 'titolo', 'durata_sec'], { lato: 'e', identificatore: { attributi: ['brano.numero'], esterni: ['comprende'] } }),
+], [rel('comprende', 'COMPRENDE', 140, 200, [['album', 1, 'N'], ['brano', 1, 1]])]);
+
+const M_SOTTOGENERE = modello([
+  ent('genere', 'GENERE', 430, 150, ['#nome', 'descrizione?'], { lato: 'e' }),
+], [rel('sottogenere_di', 'SOTTOGENERE_DI', 130, 150, [['genere', 0, 1, 'figlio'], ['genere', 0, 'N', 'padre']])]);
+
+const M_SEGUE = modello([
+  ent('utente', 'UTENTE', 430, 150, ['#id_utente', 'username'], { lato: 'e' }),
+], [rel('segue', 'SEGUE', 130, 150, [['utente', 0, 'N', 'seguace'], ['utente', 0, 'N', 'seguito']], ['dal'], { lato: 's' })]);
+
+const M_TERNARIA = modello([
+  ent('artista', 'ARTISTA', 110, 90, ['#id_artista', 'nome_arte'], { lato: 'n' }),
+  ent('festival', 'FESTIVAL', 640, 90, ['#id_festival', 'nome'], { lato: 'n' }),
+  ent('palco', 'PALCO', 375, 330, ['#id_palco', 'nome'], { lato: 'e' }),
+], [rel('esibizione', 'ESIBIZIONE', 375, 150, [['artista', 0, 'N'], ['festival', 0, 'N'], ['palco', 0, 'N']], ['orario'], { lato: 'n' })]);
+
+const M_TORNEO = modello([
+  ent('squadra', 'SQUADRA', 120, 200, ['#nome', 'classe'], { lato: 'n' }),
+  ent('partita', 'PARTITA', 640, 200, ['#numero', 'data_ora'], { lato: 'n' }),
+], [
+  rel('in_casa', 'IN_CASA', 380, 90, [['squadra', 0, 'N'], ['partita', 1, 1]]),
+  rel('in_trasferta', 'IN_TRASFERTA', 380, 310, [['squadra', 0, 'N'], ['partita', 1, 1]]),
+]);
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'La traduzione dall\'E/R al relazionale',
+    sottotitolo: 'Dal diagramma alle tabelle: una regola per ogni costrutto, applicata a Suonami.',
+    note: ['Il modulo parte dallo schema E/R già ristrutturato (modulo 9): niente generalizzazioni, niente attributi multivalore o composti.',
+           'La traduzione è meccanica: per ogni costrutto esiste una regola precisa. Si impara una volta e si applica sempre allo stesso modo.',
+           'Obiettivo finale: produrre a mano lo schema logico di Suonami e riconoscere quali vincoli restano fuori dallo schema.'] },
+
+  { sezione: 'Entità', titolo: 'Ogni entità diventa una tabella',
+    contenuto: () => (
+      <div className="tr-cols">
+        <div><ER model={M_UTENTE} caption="Entità UTENTE nel diagramma E/R" /></div>
+        <div className="stack">
+          <Rel tables={[tab('utente', ['id_utente', 'username', 'email', 'piano'], ['id_utente'])]} arrows={false} highlight={['utente.id_utente']} caption="La stessa entità nello schema logico" />
+          <div className="tr-regola">
+            <p>Il nome dell'entità diventa il nome della tabella.</p>
+            <p>Ogni attributo diventa una colonna.</p>
+            <p>L'identificatore diventa la <span className="hl">chiave primaria</span>: nello schema è sottolineata.</p>
+          </div>
+        </div>
+      </div>
+    ),
+    note: ['Nello schema logico la chiave primaria è sottolineata e le chiavi esterne sono in corsivo; il simbolo della freccia indica la tabella riferita.',
+           'Il pallino pieno del diagramma E/R diventa la sottolineatura: è lo stesso concetto in due notazioni.',
+           'Le colonne possono essere elencate nell\'ordine che si preferisce. Per leggibilità si mette prima la chiave primaria.'] },
+
+  { sezione: 'Relazioni 1:N', titolo: 'Relazione 1:N: la chiave esterna va dal lato «uno»',
+    contenuto: () => (
+      <div className="tr-cols">
+        <div><ER model={M_PUBBLICA} height={400} caption="PUBBLICA: un album ha un solo artista" /></div>
+        <div className="stack">
+          <Rel tables={T('artista', 'album')} highlight={['album.id_artista']} />
+          <div className="tr-regola">
+            <p>La chiave esterna sta nella tabella dell'entità con cardinalità massima <b>1</b>: ALBUM (1,1).</p>
+            <p>Cardinalità minima 1 significa <span className="mono">NOT NULL</span>. Gli attributi della relazione, se ci sono, finiscono nella stessa tabella.</p>
+          </div>
+        </div>
+      </div>
+    ),
+    note: ['Si legge la cardinalità dal lato dell\'album: ogni album ha un solo artista, quindi basta una colonna in ALBUM che punta ad ARTISTA.',
+           'Con la FK dal lato opposto servirebbe una colonna multivalore (la lista degli album): il relazionale non lo ammette.',
+           'CREA tra UTENTE e PLAYLIST segue la stessa regola: PLAYLIST riceve id_utente come chiave esterna, NOT NULL perché la cardinalità è (1,1).'] },
+
+  { sezione: 'Relazioni 1:1', titolo: 'Relazione 1:1: la chiave esterna evita i NULL',
+    contenuto: () => (
+      <div className="tr-cols">
+        <div><ER model={M_DIRIGE} height={400} caption="DIRIGE: ogni laboratorio ha un responsabile" /></div>
+        <div className="stack">
+          <Rel tables={[
+            tab('docente', ['id_docente', 'cognome', 'materia'], ['id_docente']),
+            tab('laboratorio', ['codice', 'nome', 'id_docente'], ['codice'], [['id_docente', 'docente']]),
+          ]} highlight={['laboratorio.id_docente']} />
+          <Table head={['Cardinalità', 'Dove va la chiave esterna']} rows={[
+            ['(1,1) / (0,1)', 'Dal lato (1,1): NOT NULL, UNIQUE'],
+            ['(0,1) / (0,1)', 'Da una parte qualsiasi: NULL ammesso, UNIQUE'],
+            ['(1,1) / (1,1)', 'Una sola tabella; oppure FK NOT NULL, UNIQUE'],
+          ]} />
+        </div>
+      </div>
+    ),
+    note: ['Esempio inventato per mostrare il caso più comune: ogni laboratorio ha un docente responsabile, un docente è responsabile di al più un laboratorio.',
+           'Si mette la FK nella tabella con (1,1) perché lì non ci saranno mai NULL. Se la mettessimo in DOCENTE, quasi tutti i docenti avrebbero la colonna vuota.',
+           'UNIQUE serve a rendere la relazione 1:1 e non 1:N: due laboratori non possono avere lo stesso responsabile.',
+           'Il caso ricorsivo (0,1)-(0,1) è SEGUITO_DI della Biblioteca: LIBRO ha una colonna precedente, UNIQUE e ammessa a NULL.'] },
+
+  { sezione: 'Relazioni N:N', titolo: 'Relazione N:N: nasce una tabella nuova',
+    contenuto: () => (
+      <div className="tr-cols">
+        <div><ER model={M_MEMBRO} height={420} caption="MEMBRO_DI: un solista in più gruppi, un gruppo con più solisti" /></div>
+        <div className="stack">
+          <Rel tables={T('solista', 'gruppo', 'membro')} highlight={['membro', 'membro.dal', 'membro.al', 'membro.ruolo']} />
+          <div className="tr-regola">
+            <p>La tabella nuova contiene le chiavi di <b>entrambe</b> le entità: insieme formano la chiave primaria.</p>
+            <p>Gli attributi della relazione (dal, al, ruolo) diventano colonne della tabella nuova.</p>
+          </div>
+        </div>
+      </div>
+    ),
+    note: ['La chiave primaria è la coppia (id_solista, id_gruppo): ogni coppia compare al massimo una volta.',
+           'Le due colonne hanno nomi diversi dalla chiave originaria (id_artista) per far capire a quale tabella puntano.',
+           'Conseguenza da segnalare: con questa chiave un solista non può rientrare nello stesso gruppo in un secondo periodo. Se servisse, l\'anno di ingresso (dal) entrerebbe nella chiave.',
+           'Anche ASCOLTA e CONTIENE sono N:N con attributi e si traducono allo stesso modo; il caso ha una complicazione in più, la chiave composta di BRANO, che si vede nelle due slide seguenti.'] },
+
+  { sezione: 'Identificatore esterno', titolo: 'Identificatore esterno: la FK entra nella chiave',
+    contenuto: () => (
+      <div className="tr-cols">
+        <div><ER model={M_COMPRENDE} height={400} caption="BRANO è identificato dal numero dentro il suo album" /></div>
+        <div className="stack">
+          <Rel tables={[T('album')[0], tab('brano', ['id_album', 'numero', 'titolo', 'durata_sec'], ['id_album', 'numero'], [['id_album', 'album']])]} highlight={['brano.id_album', 'brano.numero']} />
+          <div className="tr-regola">
+            <p>La chiave esterna verso ALBUM diventa <b>parte della chiave primaria</b> di BRANO: <span className="mono hl">(id_album, numero)</span>.</p>
+          </div>
+          <DataTable caption="BRANO (estratto)" columns={['id_album', 'numero', 'titolo']} pk={['id_album', 'numero']} fk={['id_album']}
+            rows={[[3, 1, 'Settima vita'], [3, 2, 'Gatto nero'], [5, 1, 'Delta']]} />
+        </div>
+      </div>
+    ),
+    note: ['Il numero di traccia vale solo dentro un album: «traccia 1» esiste in ogni album. Da solo non identifica un brano.',
+           'Nel diagramma E/R l\'identificatore esterno è il segmento con il pallino pieno che parte da BRANO e attraversa COMPRENDE. Nel logico significa: la FK fa parte della PK.',
+           'Si fa notare che qui la colonna id_album è insieme chiave primaria (in parte) e chiave esterna: sottolineata e in corsivo.'] },
+
+  { sezione: 'Chiavi composte', titolo: 'La chiave di BRANO viaggia nelle tabelle che lo citano',
+    contenuto: () => (
+      <div className="stack">
+        <Rel tables={T('brano', 'contiene', 'ascolta')} highlight={['contiene.id_album', 'contiene.numero', 'ascolta.id_album', 'ascolta.numero']} />
+        <div className="tr-cols">
+          <DataTable caption="BRANO" columns={['id_album', 'numero', 'titolo']} pk={['id_album', 'numero']} highlightRows={[2]}
+            rows={[[2, 2, 'Deserto'], [10, 1, 'Corto circuito'], [10, 2, 'Fusibile']]} />
+          <DataTable caption="CONTIENE" columns={['id_playlist', 'id_album', 'numero', 'posizione']} pk={['id_playlist', 'id_album', 'numero']} fk={['id_album', 'numero']} highlightRows={[1]}
+            rows={[[1, 2, 2, 1], [1, 10, 2, 2]]} />
+        </div>
+        <p className="small muted">Una chiave esterna composta ha tante colonne quante ne ha la chiave riferita, nello stesso ordine: (id_album, numero) punta a (id_album, numero).</p>
+      </div>
+    ),
+    note: ['CONTIENE e ASCOLTA riferiscono BRANO, la cui chiave ha due colonne: quindi portano entrambe le colonne, e le due colonne insieme sono una sola chiave esterna.',
+           'Nelle tabelle di esempio la riga evidenziata mostra il collegamento: il brano (10, 2) è la «Fusibile» che compare in seconda posizione nella playlist 1.',
+           'Dall\'identificatore esterno deriva questo effetto a cascata: una scelta di progetto fatta su BRANO si trasmette a tutte le tabelle collegate.',
+           'In SQL la FK composta si scrive come vincolo di tabella: FOREIGN KEY (id_album, numero) REFERENCES brano (id_album, numero).'] },
+
+  { sezione: 'Ricorsive', titolo: 'Ricorsiva 1:N: una chiave esterna verso la stessa tabella',
+    contenuto: () => (
+      <div className="stack">
+        <div className="tr-cols">
+          <div><ER model={M_SOTTOGENERE} caption="SOTTOGENERE_DI: i generi formano un albero" /></div>
+          <div className="stack">
+            <Rel tables={T('genere')} highlight={['genere.genere_padre']} />
+            <div className="tr-regola"><p>La colonna prende il nome del <b>ruolo</b>: <span className="mono">genere_padre</span>. Cardinalità (0,1): NULL ammesso.</p></div>
+          </div>
+        </div>
+        <DataTable caption="GENERE" columns={['nome', 'genere_padre']} pk={['nome']} fk={['genere_padre']}
+          rows={[['Rock', null], ['Punk rock', 'Rock'], ['Pop punk', 'Punk rock']]} />
+      </div>
+    ),
+    note: ['È la stessa regola della 1:N, con una sola differenza: la tabella riferita è la tabella stessa. La freccia dello schema torna indietro.',
+           'Il ruolo del diagramma (figlio, padre) suggerisce il nome della colonna. Il genere «Rock» non ha padre: la colonna vale NULL, ed è corretto perché la cardinalità del figlio è (0,1).',
+           'La regola aziendale RV5 (nessun ciclo nell\'albero) resta fuori dallo schema: se ne parla tra poco.'] },
+
+  { sezione: 'Ricorsive', titolo: 'Ricorsiva N:N: due chiavi esterne con nomi diversi',
+    contenuto: () => (
+      <div className="stack">
+        <div className="tr-cols">
+          <div><ER model={M_SEGUE} caption="SEGUE: un utente segue altri utenti" /></div>
+          <div className="stack">
+            <Rel tables={[tab('utente', ['id_utente', 'username', 'email'], ['id_utente']), T('segue')[0]]} highlight={['segue.id_seguace', 'segue.id_seguito', 'segue.dal']} />
+          </div>
+        </div>
+        <div className="tr-cols">
+          <div className="tr-regola">
+            <p>Nasce una tabella con <b>due</b> chiavi esterne verso la stessa tabella.</p>
+            <p>I ruoli (seguace, seguito) danno i nomi delle colonne: senza, le due colonne si chiamerebbero entrambe id_utente.</p>
+          </div>
+          <DataTable caption="SEGUE (estratto)" columns={['id_seguace', 'id_seguito', 'dal']} pk={['id_seguace', 'id_seguito']} fk={['id_seguace', 'id_seguito']}
+            rows={[[1, 19, '2026-03-15'], [3, 7, '2026-11-03'], [3, 18, '2026-04-23']]} />
+        </div>
+      </div>
+    ),
+    note: ['Stessa regola della N:N tra due entità diverse: tabella nuova con le due chiavi. Qui le due chiavi riferiscono la stessa tabella, quindi i nomi devono essere diversi.',
+           'Leggere una riga: l\'utente 3 segue sia l\'utente 7 sia l\'utente 18, dal giorno indicato.',
+           'La coppia (id_seguace, id_seguito) è la chiave: nessuno può seguire due volte la stessa persona. Che un utente non segua sé stesso (RV1) è un vincolo a parte.'] },
+
+  { sezione: 'Relazioni ternarie', titolo: 'Relazione ternaria: una tabella con tre chiavi esterne',
+    contenuto: () => (
+      <div className="stack">
+        <div className="tr-cols">
+          <div><ER model={M_TERNARIA} caption="Esempio fuori da Suonami: un artista suona a un festival su un palco" /></div>
+          <div className="stack">
+            <Rel tables={[
+              tab('artista', ['id_artista', 'nome_arte'], ['id_artista']),
+              tab('festival', ['id_festival', 'nome'], ['id_festival']),
+              tab('palco', ['id_palco', 'nome'], ['id_palco']),
+              tab('esibizione', ['id_artista', 'id_festival', 'id_palco', 'orario'], ['id_artista', 'id_festival', 'id_palco'],
+                [['id_artista', 'artista'], ['id_festival', 'festival'], ['id_palco', 'palco']]),
+            ]} caption="Caso generale: la chiave è formata da tutte e tre le chiavi esterne" />
+          </div>
+        </div>
+        <Box type="info" title="Se vale una regola in più">
+          Se un artista si esibisce una sola volta per festival, la coppia <span className="mono">(id_artista, id_festival)</span> basta come chiave: <span className="mono">id_palco</span> resta una chiave esterna e non fa più parte della chiave primaria.
+        </Box>
+      </div>
+    ),
+    note: ['Una relazione tra tre entità si traduce come una N:N: tabella nuova con una chiave esterna per ogni entità coinvolta.',
+           'Nel caso generale la chiave primaria è l\'unione delle tre chiavi, perché la stessa terna non può comparire due volte ma ogni coppia può comparire con palchi diversi.',
+           'La regola «un artista suona una sola volta per festival» è una dipendenza funzionale: (artista, festival) determina il palco. Il modulo sulla normalizzazione spiega perché la chiave si accorcia.',
+           'Le ternarie vanno usate con cautela: spesso conviene chiedersi se non siano in realtà due relazioni binarie o un\'entità, come PRESTITO nella Biblioteca.'] },
+
+  { sezione: 'Opzionalità', titolo: 'Opzionalità e NULL: la cardinalità minima decide',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Nel diagramma E/R', 'Nello schema logico', 'Esempio in Suonami']} rows={[
+          [<span className="mono">attributo (1,1)</span>, <span>colonna <span className="mono">NOT NULL</span></span>, 'ALBUM.titolo'],
+          [<span className="mono">attributo (0,1)</span>, <span>colonna che ammette <span className="mono">NULL</span></span>, 'SOLISTA.data_nascita, MEMBRO.al'],
+          [<span className="mono">relazione, minimo 1 (1,1)</span>, <span>chiave esterna <span className="mono">NOT NULL</span></span>, 'ALBUM.id_artista, BRANO.genere'],
+          [<span className="mono">relazione, minimo 0 (0,1)</span>, <span>chiave esterna che ammette <span className="mono">NULL</span></span>, 'GENERE.genere_padre'],
+        ]} />
+        <DataTable caption="MEMBRO (estratto)" columns={['id_solista', 'id_gruppo', 'dal', 'al', 'ruolo']} pk={['id_solista', 'id_gruppo']} fk={['id_solista', 'id_gruppo']} highlightCols={['al']}
+          rows={[[14, 17, 2012, 2019, 'batteria'], [12, 17, 2019, null, 'batteria']]} />
+        <p className="small muted">Il NULL di <span className="mono">al</span> significa «ancora nel gruppo»: l'anno di uscita non esiste.</p>
+      </div>
+    ),
+    note: ['La cardinalità minima dice se il valore deve esserci sempre. Minimo 1: la colonna è obbligatoria. Minimo 0: la colonna può restare vuota.',
+           'Il NULL ha più significati possibili (sconosciuto, inesistente, non applicabile): conviene decidere e scrivere quale si intende, come qui per il campo «al».',
+           'Le chiavi primarie non ammettono mai NULL: vale anche per le colonne che sono insieme chiave primaria ed esterna.'] },
+
+  { sezione: 'Schema completo', titolo: 'Lo schema logico di Suonami',
+    contenuto: () => (
+      <div className="stack">
+        <Rel tables={SUONAMI.logico.tabelle.slice()} />
+        <p className="small muted">Dodici tabelle. Sottolineato: chiave primaria. Corsivo: chiave esterna, con la freccia verso la tabella riferita.</p>
+      </div>
+    ),
+    note: ['Tutte le regole viste finora in un colpo solo: tre tabelle per la generalizzazione, due ricorsive (GENERE, SEGUE), tre N:N con attributi (MEMBRO, CONTIENE, ASCOLTA), una chiave composta (BRANO).',
+           'Un buon esercizio in classe: far ritrovare nel diagramma E/R la riga di ogni tabella e dire quale regola l\'ha prodotta.',
+           'I vincoli di unicità (nome d\'arte, username, email, nome playlist per utente, posizione nella playlist) non compaiono nella notazione testuale: si vedono nel DDL.'] },
+
+  { sezione: 'Vincoli fuori schema', titolo: 'Vincoli che lo schema non esprime',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Regola', 'Come si garantisce', 'Dove']} rows={[
+          ['RV1 Un utente non segue sé stesso', <span className="mono">CHECK (id_seguace &lt;&gt; id_seguito)</span>, 'SEGUE'],
+          ['RV2 Due brani, stessa posizione nella playlist', <span className="mono">UNIQUE (id_playlist, posizione)</span>, 'CONTIENE'],
+          ['RV3 Uscita non prima dell\'ingresso', <span className="mono">CHECK (al IS NULL OR al &gt;= dal)</span>, 'MEMBRO'],
+          ['RV4 Nome playlist unico per utente', <span className="mono">UNIQUE (id_utente, nome)</span>, 'PLAYLIST'],
+          ['RV5 Nessun ciclo tra i generi', 'Trigger o controllo dell\'applicazione', 'GENERE'],
+          ['Artista: solista o gruppo, mai entrambi (t,e)', 'Trigger o controllo dell\'applicazione', 'SOLISTA, GRUPPO'],
+        ]} />
+        <p className="small muted">Un vincolo che coinvolge una sola tabella si scrive nel DDL. Uno che confronta righe diverse o tabelle diverse richiede un trigger.</p>
+      </div>
+    ),
+    note: ['Nella traccia d\'esame le regole di questo tipo si elencano a parte, dopo lo schema: «vincoli non esprimibili nello schema».',
+           'Quattro su cinque si scrivono direttamente nel DDL come CHECK o UNIQUE. RV5 e la totalità/esclusività della generalizzazione no: servono trigger, trattati nella dispensa SQL.',
+           'Attenzione a MySQL: un CHECK su una colonna con ON UPDATE CASCADE o ON DELETE SET NULL viene rifiutato (errore 3823). Per questo SEGUE ha solo ON DELETE CASCADE.'] },
+
+  { sezione: 'Esercizio guidato', titolo: 'Esercizio: il Torneo, casa e ospite',
+    contenuto: () => (
+      <div className="stack">
+        <div className="tr-cols">
+          <div><ER model={M_TORNEO} caption="Torneo: IN_CASA e IN_TRASFERTA collegano PARTITA a SQUADRA" /></div>
+          <Esercizio title="Due relazioni, la stessa coppia di entità"
+            text="PARTITA e SQUADRA sono collegate da due relazioni 1:N, IN_CASA e IN_TRASFERTA. Come si traducono? Che nomi hanno le colonne?"
+            hints={['Quale entità ha cardinalità massima 1 in entrambe le relazioni?', 'Una colonna sola non basta: la partita ha due squadre diverse.']}
+            steps={[
+              { title: 'Dove va la chiave esterna', content: <p>PARTITA ha (1,1) in entrambe: riceve <b>due</b> chiavi esterne verso SQUADRA.</p> },
+              { title: 'Come si chiamano', content: <p>Una colonna per relazione, con nomi che dicono il ruolo: <span className="mono hl">casa</span> e <span className="mono hl">ospite</span>. Tutte e due NOT NULL.</p> },
+              { title: 'Schema risultante', content: <Rel tables={[tab('squadra', ['nome', 'classe'], ['nome']), tab('partita', ['edizione', 'numero', 'data_ora', 'casa', 'ospite'], ['edizione', 'numero'], [['casa', 'squadra'], ['ospite', 'squadra']])]} highlight={['partita.casa', 'partita.ospite']} /> },
+              { title: 'Cosa resta fuori', content: <p>Le due squadre di una partita devono essere diverse: <span className="mono">CHECK (casa &lt;&gt; ospite)</span>.</p> },
+            ]} />
+        </div>
+      </div>
+    ),
+    note: ['Le due relazioni collegano le stesse entità: sembrano duplicate, ma hanno significati diversi e si traducono ciascuna con la propria chiave esterna.',
+           'I nomi delle colonne devono dire il ruolo (casa, ospite): chiamarle entrambe id_squadra è impossibile in una stessa tabella.',
+           'Lo schema mostrato nell\'ultimo passo viene dal caso Torneo: la chiave di PARTITA contiene edizione e numero, per l\'identificatore esterno rispetto a TORNEO.'] },
+
+  { sezione: 'Schemio', titolo: 'Il confronto con Schemio',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '✏️', label: 'Schema a mano', sub: 'tabelle e chiavi', color: 'var(--accent)' },
+          { icon: '🧩', label: 'Diagramma in Schemio', sub: 'importa il caso Suonami', color: 'var(--info)' },
+          { icon: '🔍', label: 'Confronto', sub: 'schema logico generato', color: 'var(--success)' },
+        ]} />
+        <ul>
+          <li>Chiavi primarie e chiavi esterne coincidono?</li>
+          <li>Le colonne opzionali ammettono NULL?</li>
+          <li>Le tabelle delle N:N hanno la chiave composta giusta?</li>
+        </ul>
+        <div className="row">
+          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in Schemio" icon="🧩" />
+        </div>
+      </div>
+    ),
+    note: ['Schemio genera lo schema logico dal diagramma con le stesse regole di questo modulo: è un buon modo per controllare il proprio lavoro.',
+           'Differenze tipiche da cercare: nomi delle colonne (Schemio non può indovinare i nomi dei ruoli), ordine delle colonne, chiavi primarie scelte.',
+           'Se il confronto non torna, quasi sempre la causa è una cardinalità letta al contrario nel diagramma.'] },
+
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione 1',
+    contenuto: () => (
+      <Quiz question="Tra ARTISTA (0,N) e ALBUM (1,1) c'è la relazione PUBBLICA. Dove va la chiave esterna?"
+          options={['Nella tabella ARTISTA', 'Nella tabella ALBUM, NOT NULL', 'In una tabella nuova', 'In entrambe le tabelle']} correct={1}
+          explanation="La chiave esterna sta dal lato con cardinalità massima 1 (ALBUM). Il minimo 1 la rende obbligatoria." />
+    ),
+    note: ['Dopo la risposta compare la spiegazione; il pulsante «Riprova» permette di rifare la domanda.', 'Altre domande sul modulo sono nel quiz di fine modulo.'] },
+
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione 2',
+    contenuto: () => (
+      <Quiz question="MEMBRO_DI è N:N con attributi dal, al, ruolo. Dove finiscono gli attributi?"
+          options={['Come colonne di SOLISTA', 'Come colonne di GRUPPO', 'Come colonne della tabella nuova MEMBRO', 'Non si traducono']} correct={2}
+          explanation="Gli attributi della relazione appartengono alla coppia (solista, gruppo): stanno nella tabella nuova." />
+    ),
+    note: ['Dopo la risposta compare la spiegazione; il pulsante «Riprova» permette di rifare la domanda.', 'Altre domande sul modulo sono nel quiz di fine modulo.'] },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Entità → tabella; attributo → colonna; identificatore → chiave primaria.</li>
+          <li>1:N → chiave esterna dal lato (·,1). N:N e ternarie → tabella nuova con le chiavi coinvolte. 1:1 → chiave esterna dove evita i NULL.</li>
+          <li>Identificatore esterno → la chiave esterna entra nella chiave primaria; le tabelle che citano la chiave la portano per intero.</li>
+          <li>Cardinalità minima 0 → NULL ammesso. Le regole aziendali restano fuori dallo schema.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Il quiz del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=10" label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Lo schema diventa script.</p><ActivityBadge href={LINK.sql.modulo('S04')} label="Lezione S04" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Normalizzazione.</p><ActivityBadge href="../modulo-11-normalizzazione/slide.html" stesso label="Modulo 11" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Quattro idee da ricordare. Chi le sa applicare traduce qualunque schema E/R, anche quello di una traccia d\'esame.',
+           'Il prossimo modulo controlla la qualità dello schema ottenuto: la normalizzazione.',
+           'Il quiz del modulo e la lezione S04 della dispensa SQL, che trasforma lo schema logico nello script di creazione, sono collegati qui sopra.'] },
+];
+
+Deck.mount(slides, { modulo: 10, nome: 'Progettazione logica: la traduzione', sottotitolo: 'Dallo schema E/R alle tabelle', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

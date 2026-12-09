@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esercizio 7 · Palestra · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .griglia-es { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  a.scheda-es { display: flex; flex-direction: column; gap: 4px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-height: 44px; color: var(--text); }
+  a.scheda-es:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
+  a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script src="esercizio.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, ActivityBadge, Code, Esercizio, DataTable, FD, Algebra, Steps, Rel } = UI;
+const { Meta, Req, Sfida, Naviga } = Es;
+const modello = Es.modello, tab = Es.tab;
+const MODELLI = {"palestra":{"entita":[["istruttore","ISTRUTTORE",120,150,["*id_istruttore","nome","cognome","telefono"]],["corso","CORSO",520,150,["*nome","livello","durata_min"]],["iscritto","ISCRITTO",520,440,["*codice_fiscale","nome","cognome","data_nascita","email?"]]],"relazioni":[["tiene","TIENE",320,150,[],["istruttore:0,N","corso:1,1"]],["iscrizione","ISCRIZIONE",520,300,["data_iscrizione","abbonamento"],["iscritto:0,N","corso:0,N"]]],"vincoli":["RV1 Un iscritto non si iscrive due volte allo stesso corso"]},"negozio":{"entita":[["categoria","CATEGORIA",440,440,["*nome"]],["prodotto","PRODOTTO",520,140,["*codice","nome","prezzo_listino","quantita_magazzino"]],["ordine","ORDINE",920,160,["*id_ordine","data","stato"]],["cliente","CLIENTE",920,500,["*id_cliente","email","nome","cognome","indirizzo{via,civico,cap,citta}","telefono+"]]],"relazioni":[["sottocategoria_di","SOTTOCATEGORIA_DI",150,440,[],["categoria:0,1/figlia","categoria:0,N/padre"]],["appartiene","APPARTIENE",480,300,[],["prodotto:1,1","categoria:0,N"]],["contiene","CONTIENE",720,160,["quantita","prezzo_applicato"],["ordine:1,N","prodotto:0,N"]],["effettua","EFFETTUA",920,330,[],["cliente:0,N","ordine:1,1"]]],"vincoli":["RV1 La quantità ordinata di un prodotto non supera la giacenza al momento dell'ordine"]}};
+const RIS = {"a":{"expr":"π titolo (σ esplicito = 1 ∧ durata_sec > 200 (BRANO))","sql":"SELECT DISTINCT titolo\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;","result":{"columns":["titolo"],"rows":[["Settima vita"],["Gatto nero"],["Faro spento"]],"caption":"Risultato"}},"b":{"expr":"π nome_arte (σ tipo = 'EP' (ALBUM) ⋈ ARTISTA)","sql":"SELECT DISTINCT ar.nome_arte\nFROM album al\nJOIN artista ar ON ar.id_artista = al.id_artista\nWHERE al.tipo = 'EP';","result":{"columns":["nome_arte"],"rows":[["Aurora Fiumi"],["Sara Onda"],["Polvere di Gesso"],["Yuki Moro"],["Giada Luce"]],"caption":"Risultato"}},"c":{"expr":"π username (UTENTE ⋈ (π id_utente (UTENTE) − π id_utente (ASCOLTA)))","sql":"SELECT username\nFROM utente\nWHERE id_utente NOT IN (SELECT id_utente FROM ascolta);","result":{"columns":["username"],"rows":[["alice.m"],["beatrice_z"],["emma_k"],["ginevra.s"],["marco.r"],["pietro.v"]],"caption":"Risultato"}},"d":{"expr":"π b.id_seguito (σ a.id_seguace = 3 (ρ a (SEGUE) ⋈ a.id_seguito = b.id_seguace ρ b (SEGUE)))","sql":"SELECT DISTINCT b.id_seguito\nFROM segue a\nJOIN segue b ON a.id_seguito = b.id_seguace\nWHERE a.id_seguace = 3;","result":{"columns":["id_seguito"],"rows":[[6],[15],[23],[2],[13]],"caption":"Risultato"}}};
+const M = modello(MODELLI.palestra);
+const T = [
+  tab('ISTRUTTORE', ['_id_istruttore', 'nome', 'cognome', 'telefono']),
+  tab('CORSO', ['_nome', 'livello', 'durata_min', 'id_istruttore>ISTRUTTORE']),
+  tab('ISCRITTO', ['_codice_fiscale', 'nome', 'cognome', 'data_nascita', 'email?']),
+  tab('ISCRIZIONE', ['_codice_fiscale>ISCRITTO', '_nome_corso>CORSO.nome', 'data_iscrizione', 'abbonamento']),
+];
+const DDL = `CREATE TABLE istruttore (
+  id_istruttore  INTEGER PRIMARY KEY,
+  nome           TEXT NOT NULL,
+  cognome        TEXT NOT NULL,
+  telefono       TEXT NOT NULL
+);
+
+CREATE TABLE corso (
+  nome           TEXT PRIMARY KEY,
+  livello        TEXT NOT NULL CHECK (livello IN ('base', 'intermedio', 'avanzato')),
+  durata_min     INTEGER NOT NULL CHECK (durata_min > 0),
+  id_istruttore  INTEGER NOT NULL REFERENCES istruttore(id_istruttore)
+);
+
+CREATE TABLE iscritto (
+  codice_fiscale  TEXT PRIMARY KEY CHECK (length(codice_fiscale) = 16),
+  nome            TEXT NOT NULL,
+  cognome         TEXT NOT NULL,
+  data_nascita    TEXT NOT NULL,
+  email           TEXT
+);
+
+CREATE TABLE iscrizione (
+  codice_fiscale   TEXT NOT NULL REFERENCES iscritto(codice_fiscale) ON DELETE CASCADE,
+  nome_corso       TEXT NOT NULL REFERENCES corso(nome) ON UPDATE CASCADE,
+  data_iscrizione  TEXT NOT NULL,
+  abbonamento      TEXT NOT NULL CHECK (abbonamento IN ('mensile', 'trimestrale')),
+  PRIMARY KEY (codice_fiscale, nome_corso)
+);`;
+
+function App() {
+  return (
+    <UI.Pagina titolo="Esercizio 7 · Palestra" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
+      <div className="stack-lg">
+        <Meta livello={1} tipo="Svolto" tempo="20 minuti" temi={['1:N', 'N:N con attributi', 'chiave naturale']} />
+        <Req>
+          <p>La palestra «Corpo in forma» organizza corsi collettivi. Di ogni corso si conoscono il nome (unico), il livello (base, intermedio o avanzato) e la durata in minuti.</p>
+          <p>Ogni corso è tenuto da un solo istruttore; un istruttore può tenere più corsi. Dell'istruttore si registrano nome, cognome e telefono.</p>
+          <p>Gli iscritti sono identificati dal codice fiscale; si registrano anche nome, cognome, data di nascita ed eventualmente l'e-mail. Un iscritto può frequentare più corsi e ogni corso ha più iscritti: per ogni iscrizione si registrano la data e il tipo di abbonamento (mensile o trimestrale).</p>
+        </Req>
+        <Steps mode="single" steps={[
+          { title: '1. Leggere il testo', content: (
+            <div className="stack">
+              <Table head={['Nel testo', 'Che cos\'è', 'Perché']} rows={[
+                ['corso, istruttore, iscritto', 'entità', 'hanno esistenza autonoma e più istanze'],
+                ['nome, livello, durata, telefono…', 'attributi', 'descrivono una sola entità'],
+                ['è tenuto da', 'relazione TIENE', 'lega corso e istruttore'],
+                ['si iscrive a', 'relazione ISCRIZIONE', 'lega iscritto e corso'],
+                ['data, abbonamento', 'attributi di ISCRIZIONE', 'valgono per la coppia iscritto-corso, non per uno solo dei due'],
+              ]} />
+            </div>) },
+          { title: '2. Entità e relazioni', content: (
+            <div className="stack">
+              <ER model={M} showAttributes={false} showCardinality={false} caption="Tre entità e due relazioni" />
+              <Box type="tip" title="Un passo alla volta">Prima lo scheletro, senza attributi e cardinalità: se le relazioni sono giuste, il resto è dettaglio.</Box>
+            </div>) },
+          { title: '3. Cardinalità', content: (
+            <div className="stack">
+              <ER model={M} showAttributes={false} caption="Cardinalità minime e massime" />
+              <ul>
+                <li><b>TIENE</b>: ogni corso ha un solo istruttore (1,1); un istruttore può non tenere ancora nessun corso, oppure molti (0,N).</li>
+                <li><b>ISCRIZIONE</b>: un iscritto può non frequentare nessun corso (0,N); un corso può non avere ancora iscritti (0,N).</li>
+              </ul>
+            </div>) },
+          { title: '4. Attributi e identificatori', content: (
+            <div className="stack">
+              <ER model={M} caption="Schema E/R completo" />
+              <ul>
+                <li>CORSO è identificato dal <b>nome</b>, che il testo dichiara unico.</li>
+                <li>ISCRITTO dal <b>codice fiscale</b>; l'e-mail è opzionale (0,1).</li>
+                <li><b>data_iscrizione</b> e <b>abbonamento</b> stanno sulla relazione.</li>
+                <li>Regola non esprimibile nel diagramma: un iscritto non si iscrive due volte allo stesso corso (RV1).</li>
+              </ul>
+            </div>) },
+          { title: '5. Schema logico', content: (
+            <div className="stack">
+              <Rel tables={T} />
+              <ul>
+                <li><b>1:N</b>: la chiave dell'istruttore diventa chiave esterna nel lato N, cioè in CORSO.</li>
+                <li><b>N:N</b>: ISCRIZIONE diventa una tabella con le due chiavi; insieme formano la chiave primaria, e così il vincolo RV1 è garantito dallo schema.</li>
+                <li>L'e-mail è l'unica colonna che ammette NULL.</li>
+              </ul>
+            </div>) },
+          { title: '6. DDL (SQLite)', content: <Code title="palestra-sqlite.sql" lang="sql" code={DDL} /> },
+          { title: '7. Controllo finale', content: (
+            <Box type="success" title="Lista di controllo">
+              Ogni entità ha un identificatore · ogni frase del testo è coperta · ogni 1:N ha la chiave esterna dal lato N · ogni N:N è una tabella · ogni vincolo del testo è nello schema o dichiarato a parte.
+            </Box>) },
+        ]} />
+        <Naviga succ={['01-biblioteca-er.html', 'Biblioteca: schema E/R']} />
+      </div>
+    </UI.Pagina>
+  );
+}
+
+Deck.imposta({ corso: 'dbms' });
+UI.render(<App />);
+</script>
+</body>
+</html>

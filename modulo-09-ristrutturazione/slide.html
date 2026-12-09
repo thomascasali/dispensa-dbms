@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 9 · Progettazione logica: la ristrutturazione · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<style>
+  .viste-area { min-height: 34vh; display: flex; align-items: center; justify-content: center; }
+  .viste-area > * { width: 100%; }
+  .passi-testo { min-height: 4.6em; }
+  .tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+</style>
+<script id="modelli">
+/* Modelli E/R piccoli del modulo, nel formato del piano (§E.2), parte "concettuale".
+   Script semplice: lo legge anche il controllo da Node. */
+(function () {
+  function A(o, s) {
+    var card = '1,1', idi = false;
+    if (/\*$/.test(s)) { idi = true; s = s.slice(0, -1); } else if (/\?$/.test(s)) { card = '0,1'; s = s.slice(0, -1); } else if (/\+$/.test(s)) { card = '1,N'; s = s.slice(0, -1); }
+    var a = { id: o + '.' + s, nome: s, card: card }; if (idi) a.id_interno = true; return a;
+  }
+  function E(id, nome, x, y, attrs, extra) {
+    var e = { id: id, nome: nome, x: x, y: y, attributi: (attrs || []).map(function (s) { return A(id, s); }) };
+    var ids = e.attributi.filter(function (a) { return a.id_interno; }).map(function (a) { return a.id; });
+    if (ids.length) e.identificatore = { attributi: ids };
+    return Object.assign(e, extra || {});
+  }
+  function R(id, nome, x, y, rami, attrs, extra) {
+    return Object.assign({ id: id, nome: nome, x: x, y: y, attributi: (attrs || []).map(function (s) { return A(id, s); }),
+      rami: rami.map(function (r) { var b = { entita: r[0], min: r[1], max: r[2] }; if (r[3]) b.ruolo = r[3]; return b; }) }, extra || {});
+  }
+  var ALBUM = function (x, y) { return E('album', 'ALBUM', x, y, ['id_album*', 'titolo']); };
+  var M = {};
+
+  /* Suonami, zona artisti, prima della ristrutturazione */
+  M.prima = {
+    entita: [ALBUM(90, 230), E('artista', 'ARTISTA', 520, 230, ['id_artista*', 'nome_arte', 'paese'], { lato: 'n' }),
+             E('solista', 'SOLISTA', 330, 440, ['nome', 'cognome', 'data_nascita?'], { lato: 'w' }),
+             E('gruppo', 'GRUPPO', 710, 440, ['anno_formazione'], { lato: 'e' })],
+    relazioni: [R('pubblica', 'PUBBLICA', 300, 230, [['artista', 0, 'N'], ['album', 1, 1]]),
+                R('membro_di', 'MEMBRO_DI', 520, 440, [['solista', 0, 'N'], ['gruppo', 1, 'N']], ['dal', 'al?', 'ruolo'], { lato: 's' })],
+    generalizzazioni: [{ id: 'g_artista', padre: 'artista', figlie: ['solista', 'gruppo'], totale: true, esclusiva: true }]
+  };
+
+  /* Accorpamento nel padre */
+  M.padre = {
+    entita: [ALBUM(90, 230), E('artista', 'ARTISTA', 520, 230, ['id_artista*', 'nome_arte', 'paese', 'tipo', 'nome?', 'cognome?', 'data_nascita?', 'anno_formazione?'], { lato: 'n' })],
+    relazioni: [R('pubblica', 'PUBBLICA', 300, 230, [['artista', 0, 'N'], ['album', 1, 1]]),
+                R('membro_di', 'MEMBRO_DI', 800, 230, [['artista', 0, 'N', 'solista'], ['artista', 1, 'N', 'gruppo']], ['dal', 'al?', 'ruolo'], { lato: 's' })],
+    generalizzazioni: []
+  };
+
+  /* Accorpamento nelle figlie */
+  M.figlie = {
+    entita: [E('solista', 'SOLISTA', 160, 200, ['id_artista*', 'nome_arte', 'paese', 'nome', 'cognome', 'data_nascita?'], { lato: 'w' }),
+             E('gruppo', 'GRUPPO', 740, 200, ['id_artista*', 'nome_arte', 'paese', 'anno_formazione'], { lato: 'e' }),
+             E('album', 'ALBUM', 450, 470, ['id_album*', 'titolo'], { lato: 's' })],
+    relazioni: [R('membro_di', 'MEMBRO_DI', 450, 200, [['solista', 0, 'N'], ['gruppo', 1, 'N']], ['dal', 'al?', 'ruolo'], { lato: 'n' }),
+                R('pubblica_s', 'PUBBLICA_SOLISTA', 250, 350, [['solista', 0, 'N'], ['album', 0, 1]]),
+                R('pubblica_g', 'PUBBLICA_GRUPPO', 650, 350, [['gruppo', 0, 'N'], ['album', 0, 1]])],
+    generalizzazioni: []
+  };
+
+  /* Sostituzione con relazioni */
+  M.rel = {
+    entita: [ALBUM(90, 230), E('artista', 'ARTISTA', 520, 230, ['id_artista*', 'nome_arte', 'paese'], { lato: 'n' }),
+             E('solista', 'SOLISTA', 330, 510, ['nome', 'cognome', 'data_nascita?'], { lato: 'w', identificatore: { attributi: [], esterni: ['e_solista'] } }),
+             E('gruppo', 'GRUPPO', 710, 510, ['anno_formazione'], { lato: 'e', identificatore: { attributi: [], esterni: ['e_gruppo'] } })],
+    relazioni: [R('pubblica', 'PUBBLICA', 300, 230, [['artista', 0, 'N'], ['album', 1, 1]]),
+                R('e_solista', 'È_SOLISTA', 330, 370, [['artista', 0, 1], ['solista', 1, 1]]),
+                R('e_gruppo', 'È_GRUPPO', 710, 370, [['artista', 0, 1], ['gruppo', 1, 1]]),
+                R('membro_di', 'MEMBRO_DI', 520, 510, [['solista', 0, 'N'], ['gruppo', 1, 'N']], ['dal', 'al?', 'ruolo'], { lato: 's' })],
+    generalizzazioni: []
+  };
+
+  /* Attributi multivalore */
+  M.multi_prima = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome', 'telefono+'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
+  M.multi_dopo = {
+    entita: [E('persona', 'PERSONA', 130, 160, ['codice_fiscale*', 'nome'], { lato: 'n' }), E('telefono', 'TELEFONO', 520, 160, ['numero*'], { lato: 'n' })],
+    relazioni: [R('possiede', 'POSSIEDE', 325, 160, [['persona', 1, 'N'], ['telefono', 1, 1]])], generalizzazioni: []
+  };
+
+  /* Attributi composti */
+  M.comp_prima = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
+  M.comp_prima.entita[0].attributi.push({ id: 'persona.indirizzo', nome: 'indirizzo', card: '1,1', componenti: [
+    { id: 'persona.indirizzo.via', nome: 'via', card: '1,1' }, { id: 'persona.indirizzo.civico', nome: 'civico', card: '1,1' }, { id: 'persona.indirizzo.cap', nome: 'cap', card: '1,1' }] });
+  M.comp_piatto = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome', 'via', 'civico', 'cap'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
+  M.comp_gruppo = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome', 'indirizzo'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
+
+  /* Le tre strategie, su un caso più semplice: la biblioteca */
+  M.bib_prima = {
+    entita: [E('persona', 'PERSONA', 400, 110, ['id_persona*', 'nome', 'cognome', 'email'], { lato: 'n' }),
+             E('studente', 'STUDENTE', 180, 330, ['classe'], { lato: 'w' }), E('docente', 'DOCENTE', 620, 330, ['materia'], { lato: 'e' })],
+    relazioni: [],
+    generalizzazioni: [{ id: 'g_persona', padre: 'persona', figlie: ['studente', 'docente'], totale: false, esclusiva: true }]
+  };
+
+  /* Esercizio: il torneo, la generalizzazione (p,s) */
+  M.tor_prima = {
+    entita: [E('persona', 'PERSONA', 360, 110, ['id_persona*', 'nome', 'cognome', 'data_nascita'], { lato: 'n' }),
+             E('giocatore', 'GIOCATORE', 140, 310, ['nickname'], { lato: 'w' }), E('arbitro', 'ARBITRO', 580, 310, ['livello'], { lato: 'e' }),
+             E('squadra', 'SQUADRA', 140, 570, ['nome*', 'classe'], { lato: 'e' })],
+    relazioni: [R('fa_parte', 'FA_PARTE', 140, 440, [['giocatore', 0, 1], ['squadra', 3, 6]], ['ruolo'], { lato: 'e' })],
+    generalizzazioni: [{ id: 'g_persona', padre: 'persona', figlie: ['giocatore', 'arbitro'], totale: false, esclusiva: false }]
+  };
+  M.tor_dopo = {
+    entita: [E('persona', 'PERSONA', 360, 110, ['id_persona*', 'nome', 'cognome', 'data_nascita'], { lato: 'n' }),
+             E('giocatore', 'GIOCATORE', 140, 370, ['nickname'], { lato: 'w', identificatore: { attributi: [], esterni: ['e_giocatore'] } }),
+             E('arbitro', 'ARBITRO', 580, 370, ['livello'], { lato: 'e', identificatore: { attributi: [], esterni: ['e_arbitro'] } })],
+    relazioni: [R('e_giocatore', 'È_GIOCATORE', 140, 240, [['persona', 0, 1], ['giocatore', 1, 1]]), R('e_arbitro', 'È_ARBITRO', 580, 240, [['persona', 0, 1], ['arbitro', 1, 1]])],
+    generalizzazioni: []
+  };
+  (typeof window !== 'undefined' ? window : globalThis).MOD9 = M;
+})();
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef } = React;
+const { Box, Glow, Chip, Grid, Card, Btn, Table, Flow, CompareTwo, ActivityBadge, Steps, Quiz, Esercizio, ER, Rel, Code } = UI;
+const MOD = window.MOD9;
+const tab = (...nomi) => CASO.suonami.logico.tabelle.filter(t => nomi.includes(t.nome));
+/* T('nome', ['colonna', 'colonna_opzionale?'], ['pk'], [[['colonna'], 'TABELLA', ['rif']]]) */
+const T = (nome, cols, pk, fk = []) => ({
+  nome,
+  colonne: cols.map(c => c.endsWith('?') ? { nome: c.slice(0, -1), tipo: 'testo', null: true } : { nome: c, tipo: 'testo', null: false }),
+  pk, fk: fk.map(([colonne, tabella, rif]) => ({ colonne, tabella, rif, onDelete: 'NO ACTION', onUpdate: 'NO ACTION' })),
+});
+
+/* Viste: stati successivi di una stessa idea (prima, dopo, tabelle). Frecce e spazio avanzano lo stato. */
+const Viste = ({ viste }) => {
+  const [k, setK] = useState(0);
+  const ref = useRef({});
+  ref.current.avanti = () => { if (k >= viste.length - 1) return false; setK(k + 1); return true; };
+  ref.current.indietro = () => { if (k <= 0) return false; setK(k - 1); return true; };
+  Deck.usaPassi(ref.current);
+  const v = viste[k];
+  return (
+    <div className="stack">
+      <div className="viste-area">{v.render()}</div>
+      <div className="row-between">
+        <div className="passi-testo grow"><p><b className="t-warn">{v.titolo}.</b> {v.testo}</p></div>
+        <div className="tabs" role="group" aria-label="Vista">
+          {viste.map((x, i) => <Btn key={i} small variant={i === k ? 'primary' : 'ghost'} onClick={() => setK(i)}>{x.etichetta}</Btn>)}
+        </div>
+      </div>
+    </div>
+  );
+};
+const er = (model, h = '46vh', extra = {}) => () => <ER model={model} height={h} {...extra} />;
+const rel = (tables, extra = {}) => () => <Rel tables={tables} {...extra} />;
+
+const SQL_TRIGGER = `-- Esclusività: un artista non può essere anche un gruppo
+CREATE TRIGGER solista_non_gruppo
+BEFORE INSERT ON solista
+WHEN EXISTS (SELECT 1 FROM gruppo WHERE id_artista = NEW.id_artista)
+BEGIN
+  SELECT RAISE(ABORT, 'Un artista non può essere anche un gruppo');
+END;
+-- ...e il simmetrico su gruppo`;
+const SQL_TOTALITA = `-- Totalità: artisti che non sono né solisti né gruppi
+SELECT id_artista
+FROM artista
+WHERE id_artista NOT IN (SELECT id_artista FROM solista)
+  AND id_artista NOT IN (SELECT id_artista FROM gruppo);`;
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'La ristrutturazione dello schema',
+    sottotitolo: 'Prima di tradurre in tabelle, lo schema E/R si prepara: si tolgono i costrutti che il modello relazionale non ha.',
+    note: ['Primo passo della progettazione logica. Lo schema E/R è fatto per descrivere bene la realtà; il modello relazionale ha meno costrutti. La ristrutturazione colma la distanza.',
+           'Il modulo mostra ogni trasformazione con il diagramma prima e dopo, sempre su Suonami; dove un esempio più semplice aiuta, su un altro caso.'] },
+
+  { sezione: 'Perché', titolo: 'Perché ristrutturare',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '🧩', label: 'Schema E/R', sub: 'progettazione concettuale', color: 'var(--info)' },
+          { icon: '🔧', label: 'Ristrutturazione', sub: 'questo modulo', color: 'var(--accent)' },
+          { icon: '🗂️', label: 'Schema ristrutturato', sub: 'solo costrutti traducibili' },
+          { icon: '📋', label: 'Schema logico', sub: 'modulo 10', color: 'var(--success)' },
+        ]} />
+        <Grid cols={3} stretch>
+          <Card tone="danger"><h3>Non esistono</h3><p className="small">Generalizzazioni, attributi composti, attributi multivalore: il modello relazionale ha solo tabelle con valori semplici.</p></Card>
+          <Card tone="warn"><h3>Da valutare</h3><p className="small">Ridondanze: un dato derivato conviene tenerlo? Dipende da quante volte lo si legge e lo si scrive.</p></Card>
+          <Card tone="info"><h3>Da scegliere</h3><p className="small">Identificatori primari: quale degli identificatori diventa chiave primaria di ogni tabella.</p></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Quattro compiti della ristrutturazione: analizzare le ridondanze, eliminare le generalizzazioni, eliminare gli attributi multivalore e composti, scegliere gli identificatori principali.',
+           'Dopo questo passo, ogni costrutto ha un corrispondente diretto in una tabella: la traduzione, nel modulo 10, è quasi meccanica.'] },
+
+  { sezione: 'Ridondanze', titolo: 'Analisi delle ridondanze: i dati del problema',
+    contenuto: () => (
+      <div className="stack">
+        <p>Si vuole tenere in ALBUM un attributo derivato <span className="mono hl">numero_brani</span>, uguale al numero dei brani dell'album. Conviene?</p>
+        <Grid cols={2} stretch>
+          <div className="stack">
+            <h3>Tavola dei volumi</h3>
+            <Table head={['Tabella', 'Righe']} rows={[['ALBUM', '100.000'], ['BRANO', '1.200.000 (12 per album)']]} />
+          </div>
+          <div className="stack">
+            <h3>Tavola delle operazioni</h3>
+            <Table head={['Operazione', 'Al giorno']} rows={[['O1: inserire un brano in un album', '2.000'], ['O2: elenco degli album con il numero di brani', '300']]} />
+          </div>
+        </Grid>
+        <Box type="info" title="Come si conta">Leggere una riga costa 1, scriverla costa 2. I volumi sono ipotesi di un servizio reale, non quelli del database di esempio.</Box>
+      </div>
+    ),
+    note: ['L\'analisi delle ridondanze confronta due versioni dello stesso schema, con e senza il dato derivato, sul costo delle operazioni principali.',
+           'Servono tre ingredienti: i volumi dei dati, le operazioni con le loro frequenze, una regola di conto. Quella dei libri di testo conta le scritture doppie.'] },
+
+  { sezione: 'Ridondanze', titolo: 'Con o senza numero_brani',
+    contenuto: () => (
+      <Steps mode="cumulative" steps={[
+        { title: 'Con numero_brani in ALBUM', content: <p>O1: scrivo il brano (2), leggo l'album (1), riscrivo l'album (2) = 5 accessi, per 2.000 al giorno: <b>10.000</b>. O2: leggo una riga di ALBUM = 1, per 300: <b>300</b>. Totale <b>10.300</b>.</p> },
+        { title: 'Senza numero_brani', content: <p>O1: scrivo solo il brano = 2, per 2.000: <b>4.000</b>. O2: leggo l'album (1) e i suoi 12 brani = 13, per 300: <b>3.900</b>. Totale <b>7.900</b>.</p> },
+        { title: 'Decisione', content: <p>7.900 contro 10.300: non conviene tenere l'attributo. In Suonami il numero di brani si calcola con <span className="mono">COUNT(*)</span> quando serve.</p> },
+        { title: 'Se i volumi cambiano', content: <p>Con O2 a 3.000 al giorno i totali diventano 13.000 con l'attributo e 43.000 senza: allora conviene. La risposta dipende dai numeri.</p> },
+      ]} />
+    ),
+    note: ['Si calcola il costo giornaliero di ogni versione. La differenza non è enorme e basta cambiare la frequenza di O2 per capovolgere il risultato: per questo la decisione si scrive con i volumi dichiarati.',
+           'Collegamento con il modulo 11: tenere un dato derivato per velocizzare le letture è una forma di denormalizzazione.'] },
+
+  { sezione: 'Generalizzazioni', titolo: 'Generalizzazioni: tre strategie',
+    contenuto: () => (
+      <Viste viste={[
+        { etichetta: 'Prima', titolo: 'Prima', testo: 'PERSONA con due figlie, STUDENTE e DOCENTE: generalizzazione parziale ed esclusiva. Nel modello relazionale non esiste.',
+          render: er(MOD.bib_prima, '46vh') },
+        { etichetta: 'Nel padre', titolo: 'Accorpamento nel padre', testo: 'Le figlie spariscono dentro PERSONA: un attributo tipo e colonne che possono essere NULL per ciò che non vale per tutti.',
+          render: rel([T('persona', ['id_persona', 'nome', 'cognome', 'email', 'tipo', 'classe?', 'materia?'], ['id_persona'])], { arrows: false }) },
+        { etichetta: 'Nelle figlie', titolo: 'Accorpamento nelle figlie', testo: 'Il padre sparisce e i suoi attributi si ripetono in ogni figlia. Chi non è né studente né docente non troverebbe posto: qui non va bene.',
+          render: rel([T('studente', ['id_persona', 'nome', 'cognome', 'email', 'classe'], ['id_persona']), T('docente', ['id_persona', 'nome', 'cognome', 'email', 'materia'], ['id_persona'])], { arrows: false }) },
+        { etichetta: 'Con relazioni', titolo: 'Sostituzione con relazioni', testo: 'Tre tabelle: le figlie hanno come chiave primaria una chiave esterna verso il padre. Nessuna perdita, nessun NULL in più.',
+          render: rel([T('persona', ['id_persona', 'nome', 'cognome', 'email'], ['id_persona']), T('studente', ['id_persona', 'classe'], ['id_persona'], [[['id_persona'], 'persona', ['id_persona']]]), T('docente', ['id_persona', 'materia'], ['id_persona'], [[['id_persona'], 'persona', ['id_persona']]])]) },
+      ]} />
+    ),
+    note: ['Tre strade per togliere una generalizzazione. Qui sulla biblioteca, per cambiare caso: PERSONA ha figlie STUDENTE e DOCENTE, e il personale ATA non è né l\'uno né l\'altro.',
+           'Le frecce avanzano tra Prima e le tre soluzioni. Dire alla classe che non c\'è una strategia migliore in assoluto: si sceglie guardando le relazioni che coinvolgono le figlie e la totalità della generalizzazione.',
+           'Le colonne che nell\'accorpamento nel padre ammettono NULL sono classe e materia: per uno studente la materia è NULL.'] },
+
+  { sezione: 'Generalizzazioni', titolo: 'Suonami: accorpamento nel padre',
+    contenuto: () => (
+      <Viste viste={[
+        { etichetta: 'Prima', titolo: 'Prima', testo: 'Il punto di partenza: ARTISTA con SOLISTA e GRUPPO, e MEMBRO_DI che collega le due figlie.', render: er(MOD.prima, '46vh') },
+        { etichetta: 'Dopo', titolo: 'Dopo', testo: 'Un solo ARTISTA con attributo tipo e quattro attributi opzionali. MEMBRO_DI diventa una ricorsiva su ARTISTA.', render: er(MOD.padre, '40vh') },
+        { etichetta: 'Tabelle', titolo: 'Perché qui no', testo: 'Nulla impedisce che id_solista punti a un gruppo, o che un solista abbia un anno di formazione: servirebbero molti controlli in più. Le colonne opzionali sono quattro.',
+          render: rel([T('artista', ['id_artista', 'nome_arte', 'paese', 'tipo', 'nome?', 'cognome?', 'data_nascita?', 'anno_formazione?'], ['id_artista']),
+                       T('membro', ['id_solista', 'id_gruppo', 'dal', 'al?', 'ruolo'], ['id_solista', 'id_gruppo'], [[['id_solista'], 'artista', ['id_artista']], [['id_gruppo'], 'artista', ['id_artista']]]),
+                       T('album', ['id_album', 'titolo', 'id_artista'], ['id_album'], [[['id_artista'], 'artista', ['id_artista']]])]) },
+      ]} />
+    ),
+    note: ['Prima strategia applicata a Suonami. Il vantaggio è una tabella sola e nessun join per conoscere un artista; il costo sono le colonne a NULL e i controlli che nessuno fa più.',
+           'MEMBRO_DI collegava solo solisti e gruppi. Dopo l\'accorpamento collega ARTISTA con ARTISTA: il database non sa più che il primo deve essere un solista e il secondo un gruppo.',
+           'Conclusione per Suonami: non si accorpa nel padre.'] },
+
+  { sezione: 'Generalizzazioni', titolo: 'Suonami: accorpamento nelle figlie',
+    contenuto: () => (
+      <Viste viste={[
+        { etichetta: 'Prima', titolo: 'Prima', testo: 'Ogni artista pubblica album tramite PUBBLICA, che parte dal padre ARTISTA.', render: er(MOD.prima, '46vh') },
+        { etichetta: 'Dopo', titolo: 'Dopo', testo: 'Il padre sparisce e i suoi attributi si ripetono in SOLISTA e GRUPPO. PUBBLICA si sdoppia, e la cardinalità (1,1) di ALBUM diventa (0,1) su ciascuna.', render: er(MOD.figlie, '46vh') },
+        { etichetta: 'Tabelle', titolo: 'Perché qui no', testo: 'ALBUM ha due chiavi esterne e una è sempre NULL. Il nome d\'arte, che deve essere univoco, sta in due tabelle: l\'unicità tra le due non si controlla.',
+          render: rel([T('solista', ['id_artista', 'nome_arte', 'paese', 'nome', 'cognome', 'data_nascita?'], ['id_artista']), T('gruppo', ['id_artista', 'nome_arte', 'paese', 'anno_formazione'], ['id_artista']),
+                       T('membro', ['id_solista', 'id_gruppo', 'dal', 'al?', 'ruolo'], ['id_solista', 'id_gruppo'], [[['id_solista'], 'solista', ['id_artista']], [['id_gruppo'], 'gruppo', ['id_artista']]]),
+                       T('album', ['id_album', 'titolo', 'id_solista?', 'id_gruppo?'], ['id_album'], [[['id_solista'], 'solista', ['id_artista']], [['id_gruppo'], 'gruppo', ['id_artista']]])]) },
+      ]} />
+    ),
+    note: ['Seconda strategia. Qui la generalizzazione è totale ed esclusiva, quindi l\'accorpamento nelle figlie sarebbe possibile. Ma le relazioni del padre, in questo caso PUBBLICA, vanno duplicate su ogni figlia.',
+           'L\'obbligo «ogni album ha esattamente un artista» si perde: per verificarlo servirebbe un controllo sul fatto che una delle due chiavi esterne sia NULL e l\'altra no.'] },
+
+  { sezione: 'Generalizzazioni', titolo: 'Suonami: sostituzione con relazioni',
+    contenuto: () => (
+      <Viste viste={[
+        { etichetta: 'Prima', titolo: 'Prima', testo: 'Lo stesso schema di partenza, con la generalizzazione (t,e).', render: er(MOD.prima, '46vh') },
+        { etichetta: 'Dopo', titolo: 'Dopo', testo: 'La generalizzazione diventa due relazioni 1:1, È_SOLISTA e È_GRUPPO. SOLISTA e GRUPPO si identificano tramite ARTISTA. PUBBLICA e MEMBRO_DI restano come prima.', render: er(MOD.rel, '52vh') },
+        { etichetta: 'Tabelle', titolo: 'La scelta di Suonami', testo: 'Cinque tabelle con chiavi esterne pulite. Restano da controllare a parte la totalità e l\'esclusività: nel DBMS non c\'è un vincolo per queste due regole.',
+          render: rel(tab('artista', 'solista', 'gruppo', 'membro', 'album')) },
+      ]} />
+    ),
+    note: ['Terza strategia, quella scelta. MEMBRO_DI collega SOLISTA e GRUPPO, PUBBLICA collega ARTISTA ad ALBUM: ogni relazione sta dove aveva senso nello schema concettuale.',
+           'Il prezzo: per conoscere nome e cognome di un artista serve un join tra ARTISTA e SOLISTA. In compenso gli attributi non sono mai NULL senza motivo.',
+           'Nella tabella la chiave primaria di SOLISTA è anche chiave esterna verso ARTISTA: è l\'identificatore esterno del modello E/R.'] },
+
+  { sezione: 'Generalizzazioni', titolo: 'Come si garantisce (t,e)',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <Code title="Esclusività (SQLite)" lang="sql" code={SQL_TRIGGER} />
+          <Code title="Totalità: query di controllo" lang="sql" code={SQL_TOTALITA} />
+        </Grid>
+        <Box type="info" title="Chi lo controlla">L'esclusività si impone con un trigger su SOLISTA e GRUPPO. La totalità si garantisce inserendo l'artista e la sua riga figlia nella stessa transazione, e si verifica con una query che deve restare vuota.</Box>
+        <div className="row"><ActivityBadge href={LINK.sql.modulo('S12')} label="Trigger: lezione S12" icon="🧪" /></div>
+      </div>
+    ),
+    note: ['Il vincolo «ogni artista è solista oppure gruppo» non si scrive con PRIMARY KEY o FOREIGN KEY. Si controlla con un trigger e con un\'applicazione che inserisce le due righe insieme.',
+           'Il codice è SQLite e funziona così com\'è sui dati di Suonami: la query di controllo restituisce zero righe. I trigger si studiano nella dispensa SQL.'] },
+
+  { sezione: 'Multivalore e composti', titolo: 'Attributi multivalore',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <ER model={MOD.multi_prima} caption="Prima: telefono (1,N) è un attributo multivalore" />
+          <ER model={MOD.multi_dopo} caption="Dopo: ogni numero è una riga di TELEFONO" />
+        </Grid>
+        <Rel tables={[T('persona', ['codice_fiscale', 'nome'], ['codice_fiscale']), T('telefono', ['numero', 'codice_fiscale'], ['numero'], [[['codice_fiscale'], 'persona', ['codice_fiscale']]])]} />
+      </div>
+    ),
+    note: ['Una cella non può contenere una lista di numeri. Il multivalore diventa un\'entità collegata con una relazione 1:N: ogni telefono è una riga.',
+           'La cardinalità (1,N) dell\'attributo diventa il minimo lato PERSONA: ogni persona ha almeno un telefono. L\'esempio non è di Suonami, che non ha attributi multivalore: il suo «piano» ha valori fissi.'] },
+
+  { sezione: 'Multivalore e composti', titolo: 'Attributi composti',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={3} stretch>
+          <ER model={MOD.comp_prima} caption="Prima: indirizzo composto" />
+          <ER model={MOD.comp_piatto} caption="Appiattito: una colonna per componente" />
+          <ER model={MOD.comp_gruppo} caption="Raggruppato: una sola colonna di testo" />
+        </Grid>
+        <Table head={['Scelta', 'Quando']} rows={[
+          ['Appiattire', 'Si cerca o si ordina per componente, per esempio per CAP'],
+          ['Raggruppare', 'L\'indirizzo si usa sempre per intero, come in una spedizione'],
+        ]} />
+      </div>
+    ),
+    note: ['Per un attributo composto ci sono due strade. Si appiattisce quando i componenti hanno vita propria nelle query, si raggruppa quando conta solo il valore intero.',
+           'Suonami non ha attributi composti; l\'esempio dell\'indirizzo si incontra spesso nelle tracce d\'esame.'] },
+
+  { sezione: 'Identificatori', titolo: 'Scelta degli identificatori primari',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Tabella', 'Chiave primaria', 'Tipo', 'Motivo']} rows={[
+          ['ARTISTA', 'id_artista', 'surrogato', 'Il nome d\'arte è univoco ma può cambiare'],
+          ['ALBUM', 'id_album', 'surrogato', 'I titoli si ripetono; BRANO lo richiama in ogni riga'],
+          ['UTENTE', 'id_utente', 'surrogato', 'Username ed email possono cambiare'],
+          ['PLAYLIST', 'id_playlist', 'surrogato', 'Il nome è unico solo per utente: resta UNIQUE'],
+          ['GENERE', 'nome', 'naturale', 'Breve, stabile; ON UPDATE CASCADE se si rinomina'],
+          ['BRANO', '(id_album, numero)', 'composto', 'Viene dall\'identificatore esterno'],
+        ]} />
+        <Box type="info" title="Criteri">Una chiave primaria è stabile, mai NULL e compatta. Le candidate non scelte restano UNIQUE.</Box>
+      </div>
+    ),
+    note: ['Un surrogato è un codice senza significato, generato dal sistema. Un identificatore naturale esiste già nei dati.',
+           'GENERE usa il nome perché è corto, stabile e BRANO lo richiama direttamente: si evita un join per leggere il genere. Per questo ON UPDATE CASCADE: se un genere si rinomina, il cambio arriva ai brani.'] },
+
+  { sezione: 'Esercizio', titolo: 'Esercizio svolto: la generalizzazione (p,s) del torneo',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <ER model={MOD.tor_prima} height="56vh" caption="Torneo (estratto): PERSONA con GIOCATORE e ARBITRO" />
+        <Esercizio title="Ristruttura PERSONA" text="La generalizzazione è parziale e sovrapposta, e FA_PARTE riguarda una figlia, GIOCATORE. Quale strategia scegli?"
+          hints={['Esistono persone che non sono né giocatori né arbitri.', 'Un giocatore può anche arbitrare.']}
+          steps={[
+            { title: 'Nelle figlie', content: <p>No: non è totale, e sarebbe duplicata ogni persona che è sia giocatore sia arbitro.</p> },
+            { title: 'Nel padre', content: <p>Possibile con due colonne opzionali, ma FA_PARTE (3,6) finirebbe su PERSONA e perderebbe il significato: le persone che non giocano non c'entrano.</p> },
+            { title: 'Con relazioni', content: <p>È la scelta giusta: nessun vincolo di totalità o esclusività da controllare. Soluzione alla slide seguente.</p> },
+          ]} />
+      </Grid>
+    ),
+    note: ['Esercizio svolto, non una sfida: la soluzione è pubblica perché il ragionamento è guidato. Prima si ragiona sulle tre strategie, poi si passa alla soluzione. Il torneo si presta perché la generalizzazione non è né totale né esclusiva, quindi due strategie su tre sono scartate in partenza.',
+           'Invitare gli studenti a scrivere le tabelle sul quaderno prima di passare alla slide con la soluzione.'] },
+
+  { sezione: 'Esercizio', titolo: 'Esercizio svolto: la soluzione del torneo',
+    contenuto: () => (
+      <Viste viste={[
+        { etichetta: 'Prima', titolo: 'Prima', testo: 'La generalizzazione (p,s): freccia vuota, due figlie che possono sovrapporsi.', render: er(MOD.tor_prima, '52vh') },
+        { etichetta: 'Dopo', titolo: 'Dopo', testo: 'PERSONA resta com\'è. GIOCATORE e ARBITRO si collegano con due relazioni 1:1 e si identificano tramite PERSONA.', render: er(MOD.tor_dopo, '52vh') },
+        { etichetta: 'Tabelle', titolo: 'Schema logico', testo: 'Una persona può avere una riga in GIOCATORE, in ARBITRO, in entrambe o in nessuna.', render: rel(CASO.torneo.logico.tabelle.filter(t => ['persona', 'giocatore', 'arbitro'].includes(t.nome))) },
+      ]} />
+    ),
+    note: ['Soluzione dell\'esercizio svolto. Lo schema logico è quello del caso Torneo della dispensa: giocatore e arbitro hanno come chiave primaria l\'id della persona.',
+           'Il caso mostra anche che la sostituzione con relazioni è la strategia più flessibile: funziona con qualsiasi combinazione di totalità ed esclusività.'] },
+
+  { sezione: 'Verifica', titolo: 'Due domande di verifica',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Quiz question="In Suonami MEMBRO_DI collega solisti e gruppi. Perché non si accorpano le figlie nel padre?"
+          options={['Perché ARTISTA ha troppi attributi', 'Perché MEMBRO_DI diventerebbe una relazione tra artisti qualsiasi, senza controllo', 'Perché le figlie sono tre', 'Perché il padre non ha identificatore']} correct={1}
+          explanation="Dopo l'accorpamento nulla impedisce che id_solista punti a un gruppo: il vincolo si perde." />
+        <Quiz question="Con O1 = 2.000 e O2 = 300 al giorno, conviene tenere numero_brani in ALBUM?"
+          options={['Sì, sempre', 'Sì, perché i brani sono tanti', 'No, costa 10.300 contro 7.900', 'Non si può calcolare']} correct={2}
+          explanation="Con l'attributo si paga ogni inserimento (5 accessi); senza, si paga la lettura dei 12 brani solo 300 volte al giorno." />
+      </Grid>
+    ),
+    note: ['Due domande di verifica, sulla scelta della strategia e sull\'analisi delle ridondanze. Il quiz completo è nella pagina dedicata.',
+           'Se sbagliano la seconda, rifare il conto alla lavagna con O2 a 300 e poi a 3.000.'] },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Un dato derivato si tiene solo se i costi lo giustificano: si contano accessi con e senza.</li>
+          <li>La generalizzazione si toglie in tre modi; Suonami usa le relazioni perché MEMBRO_DI e PUBBLICA si appoggiano alle figlie e al padre.</li>
+          <li>Multivalore e composti diventano entità o colonne; la chiave primaria è stabile, compatta e mai NULL.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Le domande del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=9" label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Dalle tabelle al CREATE TABLE.</p><ActivityBadge href={LINK.sql.modulo('S02')} label="Lezione S02" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">La traduzione in tabelle.</p><ActivityBadge href="../modulo-10-traduzione/slide.html" stesso label="Modulo 10" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: 'Lo schema ristrutturato non ha più generalizzazioni, multivalore e composti, e ogni entità ha una chiave primaria scelta. Nel modulo 10 ogni entità e relazione diventa una tabella.' },
+];
+
+Deck.mount(slides, { modulo: 9, nome: 'La ristrutturazione dello schema', sottotitolo: 'Progettazione logica: dallo schema E/R a uno schema traducibile', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

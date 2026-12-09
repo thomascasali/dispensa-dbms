@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 1 · Sistemi informativi e dati · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<style>
+  /* tre tabelle affiancate: carattere ridotto per non tagliare le colonne */
+  .tre-file .dtable td, .tre-file .dtable th { font-size: .8rem; padding: .25em .45em; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Glow, Chip, Grid, Card, Table, Flow, CompareTwo, ActivityBadge, Steps, Quiz, Esercizio, DataTable } = UI;
+
+/* Stili degli schemi SVG: solo token di style.css */
+const S = {
+  riempi: (c) => ({ fill: c }),
+  testo: { fill: 'var(--text)', fontFamily: 'var(--f-text)', fontSize: 15, fontWeight: 600 },
+  dim: { fill: 'var(--text-dim)', fontFamily: 'var(--f-text)', fontSize: 13 },
+  mono: { fill: 'var(--text)', fontFamily: 'var(--f-mono)', fontSize: 13 },
+};
+
+/* Cerchi concentrici: organizzazione, sistema informativo, sistema informatico */
+const Cerchi = () => (
+  <svg viewBox="0 0 350 350" role="img" aria-label="Tre cerchi concentrici: organizzazione, sistema informativo, sistema informatico" style={{ width: '100%', maxHeight: '23rem' }}>
+    <circle cx="175" cy="175" r="170" style={{ fill: 'var(--bg-card)', stroke: 'var(--border)', strokeWidth: 2 }} />
+    <circle cx="175" cy="175" r="130" style={{ fill: 'var(--bg-light)', stroke: 'var(--info-t)', strokeWidth: 2.5 }} />
+    <circle cx="175" cy="175" r="66" style={{ fill: 'var(--bg)', stroke: 'var(--accent)', strokeWidth: 3 }} />
+    <text x="175" y="24" textAnchor="middle" style={{ ...S.testo, fontSize: 14 }}>ORGANIZZAZIONE</text>
+    <text x="175" y="39" textAnchor="middle" style={{ ...S.dim, fontSize: 12 }}>Suonami</text>
+    <text x="175" y="268" textAnchor="middle" style={{ ...S.testo, fontSize: 14, fill: 'var(--info-t)' }}>SISTEMA INFORMATIVO</text>
+    <text x="175" y="286" textAnchor="middle" style={{ ...S.dim, fontSize: 12 }}>persone, regole, dati</text>
+    <text x="175" y="170" textAnchor="middle" style={{ ...S.testo, fontSize: 14, fill: 'var(--accent)' }}>SISTEMA</text>
+    <text x="175" y="188" textAnchor="middle" style={{ ...S.testo, fontSize: 14, fill: 'var(--accent)' }}>INFORMATICO</text>
+    <text x="175" y="208" textAnchor="middle" style={{ ...S.dim, fontSize: 12 }}>app, server, DB</text>
+  </svg>
+);
+
+/* Un archivio per applicazione */
+const Archivi = () => {
+  const app = (x, nome, file, campi) => (
+    <g key={nome}>
+      <rect x={x} y="20" width="210" height="64" rx="10" style={{ fill: 'var(--bg-light)', stroke: 'var(--info-t)', strokeWidth: 2 }} />
+      <text x={x + 105} y="48" textAnchor="middle" style={S.testo}>{nome}</text>
+      <text x={x + 105} y="68" textAnchor="middle" style={S.dim}>programma a sé</text>
+      <line x1={x + 105} y1="84" x2={x + 105} y2="118" style={{ stroke: 'var(--text-dim)', strokeWidth: 2 }} />
+      <polygon points={`${x + 98},114 ${x + 112},114 ${x + 105},126`} style={{ fill: 'var(--text-dim)' }} />
+      <rect x={x} y="128" width="210" height="84" rx="10" style={{ fill: 'var(--bg-card)', stroke: 'var(--accent)', strokeWidth: 2 }} />
+      <text x={x + 105} y="154" textAnchor="middle" style={{ ...S.mono, fill: 'var(--accent)', fontWeight: 600 }}>{file}</text>
+      <text x={x + 105} y="176" textAnchor="middle" style={S.dim}>{campi[0]}</text>
+      <text x={x + 105} y="196" textAnchor="middle" style={S.dim}>{campi[1]}</text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 740 232" role="img" aria-label="Tre programmi, ognuno con il proprio file" style={{ width: '100%', maxHeight: '18rem' }}>
+      {app(10, 'Abbonamenti', 'abbonati.csv', ['username, email, piano', 'data di iscrizione'])}
+      {app(265, 'Catalogo', 'catalogo.csv', ['artista, album, brano', 'durata, genere'])}
+      {app(520, 'Statistiche', 'ascolti.csv', ['username, email', 'brano, n. ascolti'])}
+    </svg>
+  );
+};
+
+/* Dopo: tutti i programmi usano lo stesso database tramite il DBMS */
+const ConDbms = () => {
+  const app = (x, nome) => (
+    <g key={nome}>
+      <rect x={x} y="12" width="150" height="46" rx="10" style={{ fill: 'var(--bg-light)', stroke: 'var(--info-t)', strokeWidth: 2 }} />
+      <text x={x + 75} y="41" textAnchor="middle" style={S.testo}>{nome}</text>
+      <line x1={x + 75} y1="58" x2="285" y2="108" style={{ stroke: 'var(--text-dim)', strokeWidth: 2 }} />
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 570 280" role="img" aria-label="Tre programmi usano un unico database attraverso il DBMS" style={{ width: '100%', maxHeight: '17rem' }}>
+      {app(15, 'Abbonamenti')}{app(210, 'Catalogo')}{app(405, 'Statistiche')}
+      <rect x="170" y="108" width="230" height="52" rx="10" style={{ fill: 'var(--bg-light)', stroke: 'var(--accent)', strokeWidth: 3 }} />
+      <text x="285" y="140" textAnchor="middle" style={{ ...S.testo, fill: 'var(--accent)' }}>DBMS</text>
+      <line x1="285" y1="160" x2="285" y2="190" style={{ stroke: 'var(--text-dim)', strokeWidth: 2 }} />
+      <ellipse cx="285" cy="200" rx="115" ry="16" style={{ fill: 'var(--bg-card)', stroke: 'var(--success-t)', strokeWidth: 2.5 }} />
+      <path d="M170 200 v48 c0 9 51 16 115 16 s115 -7 115 -16 v-48" style={{ fill: 'var(--bg-card)', stroke: 'var(--success-t)', strokeWidth: 2.5 }} />
+      <ellipse cx="285" cy="200" rx="115" ry="16" style={{ fill: 'var(--bg-card)', stroke: 'var(--success-t)', strokeWidth: 2.5 }} />
+      <text x="285" y="240" textAnchor="middle" style={S.testo}>Base di dati di Suonami</text>
+    </svg>
+  );
+};
+
+const abbonati = { caption: 'abbonati.csv', columns: ['username', 'email', 'piano'], rows: [
+  ['giulia_b', 'giulia_b@example.org', 'premium'],
+  ['marco.r', 'marco_r@example.org', 'studenti'],
+  ['sofia04', 'sofia04@example.org', 'free'] ] };
+const ascolti = { caption: 'ascolti.csv', columns: ['username', 'email', 'ascolti'], rows: [
+  ['giulia_b', 'giulia_b@example.com', 36],
+  ['sofia04', 'sofia04@example.org', 33],
+  ['marco_r', 'marco_r@example.org', 0] ] };
+const newsletter = { caption: 'newsletter.csv', columns: ['nome', 'email', 'piano'], rows: [
+  ['Giulia B.', 'giulia_b@example.org', 'Premium'],
+  ['Marco R.', 'marco.r@example.org', 'studente'],
+  ['Sofia', 'sofia04@example.org', 'gratuito'] ] };
+
+const slides = [
+  /* 1 */
+  { copertina: true, sezione: 'Apertura', titolo: 'Sistemi informativi e dati',
+    sottotitolo: 'Dati, informazioni, sistemi: perché servono le basi di dati.',
+    note: ['Il modulo parte da zero: nessuna conoscenza di basi di dati richiesta.',
+           'Il filo conduttore è Suonami, una piattaforma di streaming musicale con artisti, album, brani, utenti e playlist. Tornerà in tutti i moduli.',
+           'Obiettivo del modulo: capire quali problemi risolve una base di dati prima di vedere come è fatta.'] },
+
+  /* 2 */
+  { sezione: 'Dato e informazione', titolo: 'Dato e informazione non sono la stessa cosa',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Glow><p>Il <span className="hl">dato</span> è un valore grezzo, da solo non dice niente. L'<span className="hl">informazione</span> è il dato letto dentro un contesto, e a quel punto ha un significato.</p></Glow>
+        <Table head={['Dato', 'Contesto', 'Informazione']} rows={[
+          [<span className="mono">412</span>, 'durata_sec del brano «Blue Rimini»', 'Il brano più lungo del catalogo: 6 minuti e 52 secondi'],
+          [<span className="mono">120</span>, 'ascolti di «Settima vita» fatti da prof_rossi', 'Un solo utente l\'ha ascoltata 120 volte: è la sua preferita'],
+          [<span className="mono">premium</span>, 'piano di giulia_b', 'giulia_b paga l\'abbonamento completo'],
+        ]} />
+        <Box type="tip" title="Una prova rapida">Se togli il contesto, il dato torna muto: «412» può essere un peso, un prezzo o un numero di maglia.</Box>
+      </div>
+    ),
+    note: ['Atzeni e gli altri manuali distinguono così: il dato è una rappresentazione grezza, l\'informazione è il dato interpretato in un contesto.',
+           'I tre esempi vengono dai dati di Suonami: 412 secondi è la durata di «Blue Rimini», 120 gli ascolti di prof_rossi su «Settima vita».',
+           'Chiedere in classe: quale contesto manca al numero 412 per diventare informazione?'] },
+
+  /* 3 */
+  { sezione: 'Sistemi', titolo: 'Sistema informativo e sistema informatico',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Cerchi />
+        <div className="stack">
+          <Card tone="info">
+            <h3>Sistema informativo</h3>
+            <p className="small">L'insieme di persone, regole, dati e strumenti con cui un'organizzazione raccoglie, conserva, elabora e scambia informazioni. Esiste anche senza computer: il foglio degli appunti del supporto clienti, la riunione del lunedì.</p>
+          </Card>
+          <Card tone="accent">
+            <h3>Sistema informatico</h3>
+            <p className="small">La parte del sistema informativo che è automatizzata: programmi, server, database. È dentro il sistema informativo, non coincide con esso.</p>
+          </Card>
+        </div>
+      </Grid>
+    ),
+    note: ['I cerchi concentrici sono il modo più semplice per ricordare l\'inclusione: il sistema informatico è un sottoinsieme del sistema informativo, che a sua volta serve l\'organizzazione.',
+           'In Suonami il sistema informatico è l\'app, il server e il database. Il sistema informativo comprende anche le regole sui contratti con le etichette e le comunicazioni con gli artisti.',
+           'Una base di dati vive nel sistema informatico, ma deve rispecchiare il sistema informativo.'] },
+
+  /* 4 */
+  { sezione: 'Risorse', titolo: 'Le risorse di un\'organizzazione',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Grid cols={4} stretch>
+          <Card tone="info"><h3>Persone</h3><p className="small">Chi lavora e chi usa il servizio: redazione, supporto, ascoltatori.</p></Card>
+          <Card tone="success"><h3>Procedure</h3><p className="small">Le regole del lavoro: come si pubblica un album, come si rimborsa un abbonamento.</p></Card>
+          <Card tone="accent"><h3>Dati</h3><p className="small">Artisti, brani, utenti, ascolti: ciò che il servizio sa di sé e dei clienti.</p></Card>
+          <Card tone="purple"><h3>Tecnologie</h3><p className="small">Server, rete, programmi: gli strumenti per trattare i dati.</p></Card>
+        </Grid>
+        <Box type="info" title="I dati sono una risorsa strategica">
+          Senza gli ascolti Suonami non saprebbe cosa consigliare a un utente. I dati valgono quanto il servizio che ci costruisci sopra, e perderli o sbagliarli costa.
+        </Box>
+      </div>
+    ),
+    note: ['Quattro risorse, non una: un\'organizzazione funziona se persone, procedure, dati e tecnologie sono coordinati.',
+           'I dati hanno una caratteristica che le altre risorse non hanno: non si consumano usandoli. Anzi, più si usano, più valgono.',
+           'Per questo conviene gestirli con strumenti seri e non con fogli sparsi: è il tema delle slide successive.'] },
+
+  /* 5 */
+  { sezione: 'Ciclo di vita', titolo: 'Il ciclo di vita dei dati',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '📥', label: 'Raccolta', sub: 'l\'utente si iscrive, ascolta un brano', color: 'var(--info)' },
+          { icon: '🗄️', label: 'Archiviazione', sub: 'si salva nel database', color: 'var(--accent)' },
+          { icon: '⚙️', label: 'Elaborazione', sub: 'si contano gli ascolti, si calcola la classifica', color: 'var(--success)' },
+          { icon: '📤', label: 'Distribuzione', sub: 'la classifica arriva sullo schermo', color: 'var(--purple)' },
+          { icon: '🧹', label: 'Cancellazione', sub: 'si elimina ciò che non serve più', color: 'var(--danger)' },
+        ]} />
+        <Grid cols={2}>
+          <Box type="info" title="Dove lavora il database">Archiviazione ed elaborazione sono il suo mestiere, ma le altre fasi dipendono da lui: cosa si raccoglie, cosa si può cancellare.</Box>
+          <Box type="warn" title="La cancellazione è una fase">I dati personali non si tengono per sempre. Un utente che chiude l'account deve poter sparire dal sistema.</Box>
+        </Grid>
+      </div>
+    ),
+    note: ['Cinque fasi, ognuna con un esempio di Suonami. La raccolta può essere un modulo, un sensore o un clic.',
+           'L\'ultima fase si dimentica spesso: cancellare è una scelta di progetto, non un incidente. Ci torneremo nel modulo su web e sicurezza, parlando di dati personali.',
+           'Le frecce dello schema indicano un ordine tipico, non obbligatorio: i dati possono essere rielaborati più volte prima di essere cancellati.'] },
+
+  /* 6 */
+  { sezione: 'Archivi', titolo: 'Archivi tradizionali: un file per applicazione',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Archivi />
+        <ul>
+          <li>Ogni programma crea e legge il <span className="hl">proprio</span> file, nel formato che ha scelto.</li>
+          <li>Per leggere il file serve conoscere la struttura: quale colonna è l'email, che separatore c'è.</li>
+          <li>Cercare un dato significa scrivere codice che scorre il file riga per riga.</li>
+        </ul>
+      </div>
+    ),
+    note: ['Così si lavorava prima dei DBMS, e così lavora ancora chi fa tutto con i fogli di calcolo: ogni programma ha i suoi file.',
+           'I file hanno una forma, ma la conosce solo il programma che li ha scritti. È la radice dei problemi della slide seguente.',
+           'I nomi dei file qui sono inventati: servono a mostrare tre applicazioni di Suonami che non si parlano.'] },
+
+  /* 7 */
+  { sezione: 'Archivi', titolo: 'Che cosa va storto con gli archivi separati',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Grid cols={3} stretch>
+          <Card tone="warn"><h3>Ridondanza</h3><p className="small">Lo stesso dato è ripetuto in più file. L'email di giulia_b sta in tre posti: spazio sprecato e tre aggiornamenti da fare.</p></Card>
+          <Card tone="danger"><h3>Incoerenza</h3><p className="small">Dopo un aggiornamento in un solo file, le copie dicono cose diverse. Quale email è quella giusta?</p></Card>
+          <Card tone="info"><h3>Dipendenza programmi-dati</h3><p className="small">Il formato del file è dentro il programma. Aggiungi una colonna e devi riscrivere tutti i programmi che leggono quel file.</p></Card>
+        </Grid>
+        <Box type="warn" title="Altri limiti">Difficile far lavorare più persone sullo stesso file insieme, nessun controllo su chi legge cosa, nessun recupero dopo un guasto a metà scrittura.</Box>
+      </div>
+    ),
+    note: ['I tre problemi classici: ridondanza, incoerenza, dipendenza dei programmi dai dati. Tutti nascono dallo stesso fatto: i dati non sono un patrimonio comune ma una proprietà di ogni programma.',
+           'La ridondanza è la causa, l\'incoerenza è la conseguenza: se i dati si ripetono, prima o poi qualche copia resta indietro.',
+           'Nella slide seguente si vedono i problemi su dati veri.'] },
+
+  /* 8 */
+  { sezione: 'Esempio guidato', titolo: 'Esempio guidato: tre file di Suonami',
+    contenuto: () => (
+      <Esercizio title="Ridondanze e incoerenze"
+        text={
+          <div className="stack">
+            <p className="small">Tre file CSV gestiti da tre persone. Trova cosa si ripete e cosa non torna.</p>
+            <Grid cols={3} className="tre-file">
+              <DataTable {...abbonati} legend={false} />
+              <DataTable {...ascolti} legend={false} />
+              <DataTable {...newsletter} legend={false} />
+            </Grid>
+          </div>
+        }
+        hints={['Scegli una persona, per esempio giulia_b, e confronta le sue righe nei tre file.', 'Guarda anche come è scritto il piano di abbonamento in ogni file.']}
+        steps={[
+          { title: 'Ridondanza', content: <p>Username, email e piano compaiono in più file per le stesse tre persone: ogni dato è memorizzato più volte.</p> },
+          { title: 'Incoerenza', content: <ul className="small"><li>giulia_b: email <span className="mono">…@example.org</span> in due file e <span className="mono">…@example.com</span> nel terzo.</li><li>Marco: <span className="mono">marco.r</span> o <span className="mono">marco_r</span>? Cambiano username ed email.</li><li>Lo stesso piano si scrive <span className="mono">studenti</span>, <span className="mono">studente</span>, <span className="mono">free</span>, <span className="mono">gratuito</span>, <span className="mono">premium</span> e <span className="mono">Premium</span>.</li></ul> },
+          { title: 'Come lo risolve un database', content: <p>Una sola riga per utente nella tabella UTENTE. Gli altri programmi la richiamano con l'identificatore e non ricopiano i dati: nessuna copia, nessuna incoerenza.</p> },
+        ]} />
+    ),
+    note: ['Attività da fare in coppia: due minuti per individuare i problemi, poi si apre la soluzione passo per passo.',
+           'I dati sono ricavati da tre utenti di Suonami (giulia_b, marco.r, sofia04) con piano, email e numero di ascolti come nel caso di studio; gli errori sono stati inseriti apposta nei file.',
+           'Insistere sul punto tre della soluzione: la cura non è «stare più attenti», è avere un solo posto in cui il dato esiste.'] },
+
+  /* 9 */
+  { sezione: 'La base di dati', titolo: 'La base di dati',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <Glow><p>Una <span className="hl">base di dati</span> è una collezione di dati organizzata e gestita da un software, il DBMS, che la mette a disposizione di molti programmi.</p></Glow>
+          <ul className="small">
+            <li><b>Integrata</b>: ogni dato è memorizzato una volta.</li>
+            <li><b>Condivisa</b>: più programmi e persone la usano insieme.</li>
+            <li><b>Persistente</b>: i dati restano dopo lo spegnimento dei programmi.</li>
+            <li><b>Gestita da un DBMS</b>: i programmi non toccano i file direttamente.</li>
+          </ul>
+        </div>
+        <ConDbms />
+      </Grid>
+    ),
+    note: ['Definizione di base di dati: collezione di dati integrata, condivisa, persistente, gestita da un DBMS. Le quattro parole sono il contenuto della slide.',
+           'Lo schema a destra è il rovescio di quello degli archivi separati: i programmi parlano con il DBMS, non con i file.',
+           'Il DBMS è l\'argomento del modulo seguente.'] },
+
+  /* 10 */
+  { sezione: 'Valutare', titolo: 'Vantaggi e costi di una base di dati',
+    contenuto: () => (
+      <CompareTwo
+        left={{ icon: '✅', title: 'Vantaggi', color: 'var(--success)', points: [
+          'Integrazione: ogni dato esiste una volta sola',
+          'Condivisione: tutti i programmi vedono lo stesso dato aggiornato',
+          'Controllo centralizzato di accessi, vincoli e copie di sicurezza',
+          'I programmi non dipendono dal formato fisico dei file',
+        ] }}
+        right={{ icon: '⚖️', title: 'Costi', color: 'var(--danger)', points: [
+          'Un DBMS da installare, configurare e mantenere',
+          'Più complessità: serve progettare lo schema prima di usarlo',
+          'Prestazioni da curare (indici, query) su grandi quantità di dati',
+          'Un guasto o un errore tocca tutti i programmi insieme',
+        ] }} />
+    ),
+    note: ['Non è vero che il database sia sempre la risposta: per un elenco di venti righe un file va benissimo. Si adotta un DBMS quando i dati sono tanti, condivisi e importanti.',
+           'I costi sono reali: servono competenze, tempo di progettazione e un po\' di hardware. Il resto del corso insegna a ridurre il costo della progettazione.',
+           'Per l\'esame conta saper elencare vantaggi e costi con un esempio.'] },
+
+  /* 11 */
+  { sezione: 'Verifica rapida', titolo: 'Verifica rapida',
+    contenuto: () => (
+      <Steps steps={[
+        { title: 'Domanda 1 di 3', content: <Quiz question="«Il brano dura 412» è un dato o un'informazione?"
+            options={['Un\'informazione, perché c\'è un numero', 'Un dato: manca il contesto che ne dà il significato', 'Né l\'uno né l\'altro', 'Dipende dal DBMS']} correct={1}
+            explanation="Senza sapere che 412 sono i secondi di «Blue Rimini», il numero non informa." /> },
+        { title: 'Domanda 2 di 3', content: <Quiz question="Lo stesso utente ha tre email diverse in tre file. Quale problema è?"
+            options={['Dipendenza dai programmi', 'Incoerenza, conseguenza della ridondanza', 'Persistenza insufficiente', 'Nessun problema']} correct={1}
+            explanation="La ridondanza porta a più copie dello stesso dato, e le copie non restano allineate: è l'incoerenza." /> },
+        { title: 'Domanda 3 di 3', content: <Quiz question="Quale proprietà NON descrive una base di dati?"
+            options={['Persistente', 'Condivisa', 'Integrata', 'Con un file per ogni programma']} correct={3}
+            explanation="Un file per programma è proprio l'archivio tradizionale: l'opposto dell'integrazione." /> },
+      ]} />
+    ),
+    note: ['Tre domande, una per volta. Lasciare qualche secondo per rispondere prima di rivelare il perché.',
+           'Altre domande sull\'intero modulo sono nel quiz del modulo, raggiungibile dal riepilogo.'] },
+
+  /* 12 */
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Il dato è grezzo, l'informazione è il dato dentro un contesto.</li>
+          <li>Il sistema informatico è la parte automatizzata del sistema informativo.</li>
+          <li>Gli archivi separati portano a ridondanza, incoerenza e dipendenza dai programmi.</li>
+          <li>Una base di dati è integrata, condivisa, persistente e gestita da un DBMS.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Verifica il modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=1" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Dove si comincia a usare un database.</p><ActivityBadge href={LINK.sql.modulo('S01')} label="Lezione S01" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Il DBMS: funzioni e architettura.</p><ActivityBadge href="../modulo-02-dbms/slide.html" stesso label="Modulo 2" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Quattro idee da portare via. Se qualcuna non è chiara, riaprire la slide corrispondente dall\'elenco (tasto I).',
+           'Il modulo seguente risponde alla domanda lasciata aperta: che cos\'è e che cosa fa il software che gestisce una base di dati.'] },
+];
+
+Deck.mount(slides, { modulo: 1, nome: 'Sistemi informativi e dati', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

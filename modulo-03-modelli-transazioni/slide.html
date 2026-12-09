@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 3 · Modelli dei dati e transazioni · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Glow, Chip, Grid, Card, Table, Flow, CompareTwo, ActivityBadge, Steps, Code, Quiz, Esercizio } = UI;
+
+const S = {
+  testo: { fill: 'var(--text)', fontFamily: 'var(--f-text)', fontSize: 14, fontWeight: 600 },
+  dim: { fill: 'var(--text-dim)', fontFamily: 'var(--f-text)', fontSize: 12 },
+  mono: { fill: 'var(--text)', fontFamily: 'var(--f-mono)', fontSize: 12 },
+};
+const nodo = { fill: 'var(--bg-light)', stroke: 'var(--info-t)', strokeWidth: 2 };
+const linea = { stroke: 'var(--text-dim)', strokeWidth: 2, fill: 'none' };
+
+/* Quattro figure dei modelli logici (SVG semplici, solo token del tema) */
+const Gerarchico = () => (
+  <svg viewBox="0 0 240 120" role="img" aria-label="Albero: ogni nodo ha un solo padre" style={{ width: '100%', maxHeight: '8rem' }}>
+    <path d="M120 30 L55 52 M120 30 L185 52 M55 74 L28 94 M55 74 L88 94 M185 74 L158 94 M185 74 L212 94" style={linea} />
+    <rect x="80" y="6" width="80" height="24" rx="5" style={nodo} /><text x="120" y="23" textAnchor="middle" style={S.testo}>ARTISTA</text>
+    <rect x="20" y="52" width="70" height="22" rx="5" style={nodo} /><text x="55" y="68" textAnchor="middle" style={S.testo}>ALBUM</text>
+    <rect x="150" y="52" width="70" height="22" rx="5" style={nodo} /><text x="185" y="68" textAnchor="middle" style={S.testo}>ALBUM</text>
+    {[28, 88, 158, 212].map(x => (<g key={x}><rect x={x - 25} y="94" width="50" height="20" rx="5" style={nodo} /><text x={x} y="108" textAnchor="middle" style={{ ...S.dim, fontSize: 13 }}>BRANO</text></g>))}
+  </svg>
+);
+const Reticolare = () => (
+  <svg viewBox="0 0 240 120" role="img" aria-label="Grafo: un nodo può avere più padri" style={{ width: '100%', maxHeight: '8rem' }}>
+    <path d="M50 32 L50 86 M50 32 L190 86 M190 32 L190 86 M190 32 L50 86" style={linea} />
+    <rect x="10" y="8" width="80" height="24" rx="5" style={nodo} /><text x="50" y="25" textAnchor="middle" style={S.testo}>PLAYLIST</text>
+    <rect x="150" y="8" width="80" height="24" rx="5" style={nodo} /><text x="190" y="25" textAnchor="middle" style={S.testo}>PLAYLIST</text>
+    <rect x="10" y="86" width="80" height="24" rx="5" style={nodo} /><text x="50" y="103" textAnchor="middle" style={S.testo}>BRANO</text>
+    <rect x="150" y="86" width="80" height="24" rx="5" style={nodo} /><text x="190" y="103" textAnchor="middle" style={S.testo}>BRANO</text>
+  </svg>
+);
+const Relazionale = () => (
+  <svg viewBox="0 0 240 120" role="img" aria-label="Una tabella di valori" style={{ width: '100%', maxHeight: '8rem' }}>
+    <rect x="25" y="8" width="190" height="104" rx="6" style={{ fill: 'var(--bg-card)', stroke: 'var(--accent)', strokeWidth: 2 }} />
+    <rect x="25" y="8" width="190" height="24" rx="6" style={{ fill: 'var(--bg-light)' }} />
+    <path d="M25 32 H215 M25 58 H215 M25 84 H215 M82 8 V112 M120 8 V112" style={{ stroke: 'var(--border)', strokeWidth: 1.5, fill: 'none' }} />
+    <text x="53" y="25" textAnchor="middle" style={{ ...S.mono, fill: 'var(--accent)' }}>album</text>
+    <text x="101" y="25" textAnchor="middle" style={{ ...S.mono, fill: 'var(--accent)' }}>n.</text>
+    <text x="168" y="25" textAnchor="middle" style={{ ...S.mono, fill: 'var(--accent)' }}>titolo</text>
+    {[['1', '1', 'Controvento'], ['1', '2', 'Aquiloni'], ['2', '1', 'Clessidra']].map((r, i) => (
+      <g key={i}><text x="53" y={50 + i * 26} textAnchor="middle" style={S.mono}>{r[0]}</text><text x="101" y={50 + i * 26} textAnchor="middle" style={S.mono}>{r[1]}</text><text x="168" y={50 + i * 26} textAnchor="middle" style={S.mono}>{r[2]}</text></g>))}
+  </svg>
+);
+const AOggetti = () => (
+  <svg viewBox="0 0 240 120" role="img" aria-label="Un oggetto con attributi e metodi" style={{ width: '100%', maxHeight: '8rem' }}>
+    <rect x="45" y="6" width="150" height="108" rx="6" style={{ fill: 'var(--bg-card)', stroke: 'var(--purple-t)', strokeWidth: 2 }} />
+    <path d="M45 30 H195 M45 70 H195" style={{ stroke: 'var(--border)', strokeWidth: 1.5, fill: 'none' }} />
+    <text x="120" y="24" textAnchor="middle" style={{ ...S.testo, fill: 'var(--purple-t)' }}>Brano</text>
+    <text x="55" y="48" style={S.mono}>titolo</text><text x="55" y="64" style={S.mono}>durata_sec</text>
+    <text x="55" y="88" style={S.mono}>durata_minuti()</text><text x="55" y="104" style={S.mono}>riproduci()</text>
+  </svg>
+);
+
+/* Deadlock: due transazioni, due risorse, un ciclo */
+const S1 = { ...S.dim, fontSize: 15 };
+const Stallo = () => (
+  <svg viewBox="0 0 520 200" role="img" aria-label="Stallo: T1 ha il lock sulla playlist 1 e attende la 2, T2 ha la 2 e attende la 1" style={{ width: '100%', maxHeight: '14rem' }}>
+    <defs>
+      <marker id="pt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style={{ fill: 'var(--text-dim)' }} /></marker>
+      <marker id="pr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style={{ fill: 'var(--danger-t)' }} /></marker>
+    </defs>
+    <path d="M205 28 L125 82" style={{ ...linea, strokeWidth: 2.5 }} markerEnd="url(#pt)" />
+    <path d="M105 120 L205 172" style={{ stroke: 'var(--danger-t)', strokeWidth: 2.5, fill: 'none', strokeDasharray: '7 5' }} markerEnd="url(#pr)" />
+    <path d="M315 172 L415 120" style={{ ...linea, strokeWidth: 2.5 }} markerEnd="url(#pt)" />
+    <path d="M435 82 L315 28" style={{ stroke: 'var(--danger-t)', strokeWidth: 2.5, fill: 'none', strokeDasharray: '7 5' }} markerEnd="url(#pr)" />
+    <rect x="195" y="8" width="130" height="36" rx="8" style={{ fill: 'var(--bg-card)', stroke: 'var(--accent)', strokeWidth: 2 }} /><text x="260" y="31" textAnchor="middle" style={S.testo}>playlist 1</text>
+    <rect x="195" y="156" width="130" height="36" rx="8" style={{ fill: 'var(--bg-card)', stroke: 'var(--accent)', strokeWidth: 2 }} /><text x="260" y="179" textAnchor="middle" style={S.testo}>playlist 2</text>
+    <rect x="20" y="82" width="110" height="38" rx="8" style={nodo} /><text x="75" y="106" textAnchor="middle" style={S.testo}>T1</text>
+    <rect x="390" y="82" width="110" height="38" rx="8" style={nodo} /><text x="445" y="106" textAnchor="middle" style={S.testo}>T2</text>
+    <text x="150" y="50" textAnchor="end" style={S1}>ha il lock</text>
+    <text x="135" y="158" textAnchor="end" style={{ ...S1, fill: 'var(--danger-t)' }}>attende</text>
+    <text x="385" y="158" style={S1}>ha il lock</text>
+    <text x="385" y="50" style={{ ...S1, fill: 'var(--danger-t)' }}>attende</text>
+  </svg>
+);
+
+const tabAnomalia = (righe) => (
+  <Table mono head={['Tempo', 'T1', 'T2']} rows={righe} />
+);
+
+const slides = [
+  /* 1 */
+  { copertina: true, sezione: 'Apertura', titolo: 'Modelli dei dati e transazioni',
+    sottotitolo: 'Come si organizzano i dati e come si proteggono quando molti li usano insieme.',
+    note: ['Due parti. Prima i modelli: gerarchico, reticolare, relazionale, a oggetti, e uno sguardo al NoSQL. Poi le transazioni: proprietà ACID, concorrenza, lock, livelli di isolamento.',
+           'La seconda parte è la più ricorrente nei quesiti della seconda prova.',
+           'Esempio guida: la creazione e il riordino delle playlist di Suonami.'] },
+
+  /* 2 */
+  { sezione: 'Modelli logici', titolo: 'I modelli logici dei dati',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Card tone="info"><h3>Gerarchico</h3><Gerarchico /><p className="small">Alberi: ogni record ha un solo padre. Una playlist non può condividere un brano.</p></Card>
+        <Card tone="success"><h3>Reticolare</h3><Reticolare /><p className="small">Grafi con puntatori: un record può avere più padri, ma si naviga a mano.</p></Card>
+        <Card tone="accent"><h3>Relazionale</h3><Relazionale /><p className="small">Tabelle di valori: i legami sono valori uguali in colonne diverse.</p></Card>
+        <Card tone="purple"><h3>A oggetti</h3><AOggetti /><p className="small">Oggetti con attributi e metodi, come nella programmazione a oggetti.</p></Card>
+      </Grid>
+    ),
+    note: ['Un modello logico è il «linguaggio» con cui un DBMS descrive i dati. Quattro famiglie, in ordine di comparsa.',
+           'Gerarchico e reticolare lavorano con puntatori: il programmatore sa dove sono i record e li naviga. Il relazionale elimina la navigazione e usa solo valori.',
+           'Il modello a oggetti ha influenzato SQL (tipi strutturati), ma non ha scalzato il relazionale.'] },
+
+  /* 3 */
+  { sezione: 'Modelli logici', titolo: 'Perché ha vinto il relazionale',
+    contenuto: () => (
+      <div className="stack-lg">
+        <CompareTwo
+          left={{ icon: '🧭', title: 'Con i puntatori', color: 'var(--warn)', points: [
+            'Il programma dice come arrivare ai record',
+            'Cambia la struttura e il codice va riscritto',
+            'Ogni interrogazione nuova è un programma nuovo',
+          ] }}
+          right={{ icon: '📋', title: 'Relazionale', color: 'var(--success)', points: [
+            'Si dichiara cosa si vuole, non come trovarlo',
+            'Solo valori: la struttura può cambiare',
+            'Un linguaggio standard, SQL, per ogni DBMS',
+          ] }} />
+        <Box type="info" title="Un esempio di «cosa, non come»">
+          <span className="mono">SELECT titolo FROM brano WHERE durata_sec &gt; 240;</span> basta a ottenere i brani lunghi, senza dire al sistema da quale pagina cominciare a leggere.
+        </Box>
+      </div>
+    ),
+    note: ['Il modello relazionale fu proposto da E. F. Codd nel 1970. Ha tre punti di forza: una teoria solida (algebra relazionale), l\'indipendenza dai puntatori e un linguaggio standard.',
+           'Collegarsi al modulo precedente: l\'indipendenza fisica nasce proprio da qui, perché il programma non conosce dove sono i dati.',
+           'Il resto del corso è relazionale: E/R per progettare, tabelle per realizzare.'] },
+
+  /* 4 */
+  { sezione: 'NoSQL', titolo: 'NoSQL in una slide',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Grid cols={3} stretch>
+          <Card tone="info"><h3>Documenti</h3>
+            <pre className="out small">{'{ "titolo": "Nove vite",\n  "anno": 2024,\n  "brani": [\n   "Settima vita",\n   "Gatto nero" ] }'}</pre>
+            <p className="small">Un documento JSON contiene tutto l'album. Esempio: MongoDB.</p></Card>
+          <Card tone="accent"><h3>Chiave-valore</h3>
+            <pre className="out small">{'ultimo_brano:giulia_b\n  → "Piadina e sushi"'}</pre>
+            <p className="small">Una chiave, un valore, accessi velocissimi. Esempio: Redis.</p></Card>
+          <Card tone="purple"><h3>Grafi</h3>
+            <pre className="out small">{'(giulia_b)-[:SEGUE]->(nicole_b)'}</pre>
+            <p className="small">Nodi e archi: ottimi per reti di relazioni, come i follower. Esempio: Neo4j.</p></Card>
+        </Grid>
+        <Box type="tip" title="Quando servono">Quando i dati non hanno uno schema fisso, o sono così tanti e distribuiti da non entrare in un solo server. Per tutto il resto, il relazionale rimane la scelta più sicura, ed è quello di questo corso.</Box>
+      </div>
+    ),
+    note: ['NoSQL significa «non solo SQL»: una famiglia di sistemi che rinuncia a qualche garanzia relazionale per scalare o per adattarsi a dati senza schema.',
+           'I tre esempi sono rappresentazioni di dati di Suonami: l\'album «Nove vite» come documento, l\'ultimo brano ascoltato da giulia_b come coppia chiave-valore, il fatto che giulia_b segue nicole_b come arco di un grafo.',
+           'Non va presentato come la moda che sostituisce il relazionale: sono strumenti diversi per problemi diversi.'] },
+
+  /* 5 */
+  { sezione: 'Modelli concettuali', titolo: 'Modelli concettuali e modelli logici',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '🌍', label: 'Realtà', sub: 'requisiti in italiano' },
+          { icon: '🧩', label: 'Schema concettuale', sub: 'modello E/R', color: 'var(--info)' },
+          { icon: '🗂️', label: 'Schema logico', sub: 'modello relazionale', color: 'var(--accent)' },
+          { icon: '💾', label: 'Schema fisico', sub: 'DDL del DBMS scelto', color: 'var(--success)' },
+        ]} />
+        <Table head={['Livello', 'Che cosa descrive', 'Su Suonami', 'Dipende dal DBMS?']} rows={[
+          ['Concettuale', 'entità e relazioni, a parole e figure', 'ARTISTA pubblica ALBUM', 'No'],
+          ['Logico', 'tabelle, chiavi, vincoli', <span className="mono small">ALBUM(id_album, titolo, anno, tipo, id_artista)</span>, 'Dal modello, non dal prodotto'],
+          ['Fisico', 'tipi, indici, file del prodotto', <span className="mono small">CREATE TABLE album (…) + idx_album_artista</span>, 'Sì'],
+        ]} />
+      </div>
+    ),
+    note: ['Il modello E/R è concettuale: descrive il mondo senza pensare al DBMS. Il modello relazionale è logico: descrive i dati con le tabelle. Il fisico è il DDL del prodotto scelto.',
+           'La progettazione (moduli 4-13) percorre questi livelli uno alla volta. Ogni passo lascia da parte i dettagli del successivo.',
+           'Ricordare la distinzione: all\'esame si consegna uno schema E/R, uno schema logico e poi il DDL.'] },
+
+  /* 6 */
+  { sezione: 'Transazioni', titolo: 'La transazione: tutto o niente',
+    contenuto: () => (
+      <Grid cols={2}>
+        <div className="stack">
+          <Glow><p>Una <span className="hl">transazione</span> è un insieme di operazioni da eseguire come un blocco unico: o riescono tutte, o non ne resta traccia.</p></Glow>
+          <Box type="warn" title="Perché serve">Aggiungere un brano in cima alla playlist richiede tre comandi. Se il sistema si ferma a metà, la playlist resta con un buco o senza il brano.</Box>
+        </div>
+        <Code title="Aggiungi «Neon» in posizione 1 della playlist 1" lang="sql" reveal
+          code={"BEGIN;\nUPDATE contiene SET posizione = 3\n WHERE id_playlist = 1 AND posizione = 2;\nUPDATE contiene SET posizione = 2\n WHERE id_playlist = 1 AND posizione = 1;\nINSERT INTO contiene\nVALUES (1, 9, 1, 1, '2026-11-30');\nCOMMIT;"}
+          explain={['Inizia la transazione.', 'Il brano in posizione 2 passa alla 3...', '...solo per la playlist 1.', 'Il brano in posizione 1 passa alla 2...', '...sempre nella playlist 1.', 'Si inserisce il nuovo brano...', '...in posizione 1, con la data di aggiunta.', 'Conferma: da qui le modifiche sono definitive.']} />
+      </Grid>
+    ),
+    note: ['Il blocco BEGIN ... COMMIT è la transazione. Prima del COMMIT nulla è definitivo.',
+           'Le posizioni si spostano in ordine decrescente perché la tabella contiene ha un vincolo UNIQUE su (id_playlist, posizione): spostando prima la 2 e poi la 1 non si creano mai due righe nella stessa posizione.',
+           'Il brano «Neon» è il primo dell\'album «Laguna al neon» (id_album 9). La playlist 1, «Studio matto», ha due brani.'] },
+
+  /* 7 */
+  { sezione: 'ACID', titolo: 'Le proprietà ACID',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Card tone="info"><h3><Chip>A</Chip> Atomicità</h3><p className="small">Tutte le operazioni o nessuna. Se un guasto interrompe il riordino, la playlist torna com'era.</p></Card>
+        <Card tone="success"><h3><Chip color="success">C</Chip> Consistenza</h3><p className="small">Si passa da uno stato valido a uno stato valido. Due brani nella stessa posizione violerebbero l'UNIQUE e la transazione verrebbe rifiutata.</p></Card>
+        <Card tone="warn"><h3><Chip color="warn">I</Chip> Isolamento</h3><p className="small">Una transazione non vede i passaggi intermedi delle altre. Chi ascolta la playlist non la vede a metà del riordino.</p></Card>
+        <Card tone="purple"><h3><Chip color="purple">D</Chip> Durabilità</h3><p className="small">Dopo il COMMIT le modifiche resistono anche a un'interruzione di corrente.</p></Card>
+      </Grid>
+    ),
+    note: ['ACID: Atomicity, Consistency, Isolation, Durability. Sono le garanzie che un DBMS relazionale dà a ogni transazione.',
+           'Atomicità e durabilità sono garantite dal log (slide successiva). L\'isolamento dal controllo della concorrenza (lock). La consistenza è la somma: i vincoli dichiarati nello schema vengono controllati.',
+           'Chiedere alla classe di collegare una proprietà a un guasto concreto: spegnimento a metà (A), spegnimento dopo il COMMIT (D), due utenti insieme (I).'] },
+
+  /* 8 */
+  { sezione: 'Commit e rollback', titolo: 'Commit, rollback e il log',
+    contenuto: () => (
+      <Steps steps={[
+        { title: '1. BEGIN', content: <p>La transazione comincia. Il DBMS scrive nel <span className="hl">log</span> (un registro su disco) che è iniziata.</p> },
+        { title: '2. Le operazioni', content: <p>Ogni modifica viene prima annotata nel log, con il valore vecchio e quello nuovo, poi applicata ai dati. Finché non c'è il COMMIT, resta provvisoria.</p> },
+        { title: '3. COMMIT o ROLLBACK', content: (
+          <Grid cols={2} stretch>
+            <Box type="success" title="COMMIT">Il log viene scritto su disco: la transazione è <b>durevole</b>. Le sue modifiche diventano visibili agli altri.</Box>
+            <Box type="danger" title="ROLLBACK">Il DBMS usa il log per annullare (undo) le modifiche e tornare allo stato di prima.</Box>
+          </Grid>) },
+        { title: '4. Dopo un guasto', content: (
+          <Table head={['Quando si ferma il sistema', 'Che cosa fa al riavvio']} rows={[
+            ['Prima del COMMIT', 'Annulla le modifiche della transazione (undo)'],
+            ['Dopo il COMMIT, prima che i dati siano sul disco', 'Le rifà leggendo il log (redo)'],
+            ['Dopo che tutto è stato scritto', 'Nulla da fare'],
+          ]} />) },
+      ]} />
+    ),
+    note: ['Il punto chiave è che il log si scrive prima dei dati (write-ahead logging). Così il DBMS può sempre annullare ciò che non è confermato e rifare ciò che lo è.',
+           'Ogni DBMS usa nomi suoi: SQLite parla di journal o WAL, MySQL con InnoDB di redo log e undo log. L\'idea è la stessa.',
+           'Con la modalità a passi, scorrere con le frecce: i quattro momenti sono la sequenza di vita di una transazione.'] },
+
+  /* 9 */
+  { sezione: 'Concorrenza', titolo: 'Concorrenza: le anomalie',
+    contenuto: () => (
+      <Steps steps={[
+        { title: 'Perdita di aggiornamento', content: (
+          <div className="stack">
+            {tabAnomalia([
+              ['t1', 'legge n_ascolti → 10', ''],
+              ['t2', '', 'legge n_ascolti → 10'],
+              ['t3', 'scrive 11 (10 + 1)', ''],
+              ['t4', '', 'scrive 11 (10 + 1)'],
+            ])}
+            <p className="small">Due ascolti contemporanei dello stesso brano da parte dello stesso utente, ma il contatore sale di uno solo: il secondo risultato cancella il primo.</p>
+          </div>) },
+        { title: 'Lettura sporca', content: (
+          <div className="stack">
+            {tabAnomalia([
+              ['t1', 'imposta mi_piace = 1 (senza COMMIT)', ''],
+              ['t2', '', 'legge mi_piace → 1'],
+              ['t3', 'ROLLBACK: mi_piace torna 0', ''],
+            ])}
+            <p className="small">T2 ha usato un valore che non è mai esistito davvero: era di una transazione poi annullata.</p>
+          </div>) },
+        { title: 'Lettura non ripetibile', content: (
+          <div className="stack">
+            {tabAnomalia([
+              ['t1', 'legge n_ascolti → 10', ''],
+              ['t2', '', 'imposta n_ascolti = 11, COMMIT'],
+              ['t3', 'rilegge n_ascolti → 11', ''],
+            ])}
+            <p className="small">T1 legge due volte lo stesso dato nella stessa transazione e ottiene valori diversi.</p>
+          </div>) },
+      ]} />
+    ),
+    note: ['I valori vengono dal brano «Neon» (album 9, traccia 1) per l\'utente giulia_b, che nel caso di studio ha 10 ascolti e nessun mi piace.',
+           'Una quarta anomalia, la lettura fantasma, compare nei livelli di isolamento: stessa query due volte, ma nel mezzo qualcuno ha inserito righe nuove.',
+           'Tutte nascono da due transazioni che accedono agli stessi dati in parallelo; con una transazione alla volta non succederebbe nulla di tutto questo.'] },
+
+  /* 10 */
+  { sezione: 'Concorrenza', titolo: 'Lock e serializzabilità',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <p>Un <span className="hl">lock</span> è un permesso temporaneo su un dato. Ce ne sono due tipi.</p>
+          <Table center head={['Richiesto \\ già presente', 'S (lettura)', 'X (scrittura)']} rows={[
+            ['S (lettura)', <span className="t-success">concesso</span>, <span className="t-danger">attesa</span>],
+            ['X (scrittura)', <span className="t-danger">attesa</span>, <span className="t-danger">attesa</span>],
+          ]} />
+          <p className="small">Molti lettori insieme vanno bene, uno scrittore vuole il dato tutto per sé.</p>
+        </div>
+        <div className="stack">
+          <Card tone="accent"><h3>Blocco a due fasi (2PL)</h3>
+            <p className="small">Una transazione prima <b>acquisisce</b> i lock, poi li <b>rilascia</b>, e dopo il primo rilascio non può più acquisirne. Nella versione stretta li rilascia tutti al COMMIT.</p></Card>
+          <Card tone="success"><h3>Serializzabilità</h3>
+            <p className="small">Il risultato è uguale a quello di un'esecuzione una transazione dopo l'altra. Il 2PL la garantisce.</p></Card>
+        </div>
+      </Grid>
+    ),
+    note: ['Il lock condiviso (S, shared) serve per leggere, quello esclusivo (X, exclusive) per scrivere. La tabella di compatibilità si legge per righe: «se voglio S e c\'è già X, devo attendere».',
+           'Il 2PL non è l\'unico modo per ottenere la serializzabilità, ma è quello che i manuali usano come modello. Le versioni usate nei prodotti (MVCC in InnoDB) sono più sofisticate e fanno attendere meno i lettori.',
+           'La serializzabilità è il criterio di correttezza: una concorrenza è corretta se equivale a un ordine seriale.'] },
+
+  /* 11 */
+  { sezione: 'Concorrenza', titolo: 'Lo stallo (deadlock)',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Stallo />
+        <div className="stack">
+          <p className="small">T1 tiene la playlist 1 e vuole la 2. T2 tiene la 2 e vuole la 1. Nessuna delle due può proseguire: è un <span className="hl">ciclo di attese</span>.</p>
+          <Box type="info" title="Che cosa fa il DBMS">Scopre il ciclo, sceglie una vittima, la annulla con ROLLBACK e lascia proseguire l'altra. L'applicazione riceve un errore e può ritentare.</Box>
+          <Box type="tip" title="Come si previene">Prendere le risorse sempre nello stesso ordine, e tenere le transazioni brevi.</Box>
+        </div>
+      </Grid>
+    ),
+    note: ['Lo stallo è un effetto collaterale dei lock: due transazioni si aspettano a vicenda per sempre. Il disegno mostra il grafo di attesa: un ciclo T1 → playlist 2 → T2 → playlist 1 → T1.',
+           'MySQL InnoDB rileva da solo gli stalli e annulla la transazione più economica. SQLite, con un solo scrittore per volta, risponde con l\'errore «database is locked» dopo un tempo di attesa.',
+           'In classe: come potrebbe succedere in Suonami? Due utenti riordinano contemporaneamente due playlist condividendo un brano.'] },
+
+  /* 12 */
+  { sezione: 'Isolamento', titolo: 'I livelli di isolamento',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Livello (SQL standard)', 'Lettura sporca', 'Non ripetibile', 'Fantasma']} rows={[
+          [<b className="mono">READ UNCOMMITTED</b>, <span className="t-danger">può accadere</span>, <span className="t-danger">può accadere</span>, <span className="t-danger">può accadere</span>],
+          [<b className="mono">READ COMMITTED</b>, <span className="t-success">evitata</span>, <span className="t-danger">può accadere</span>, <span className="t-danger">può accadere</span>],
+          [<b className="mono">REPEATABLE READ</b>, <span className="t-success">evitata</span>, <span className="t-success">evitata</span>, <span className="t-danger">può accadere</span>],
+          [<b className="mono">SERIALIZABLE</b>, <span className="t-success">evitata</span>, <span className="t-success">evitata</span>, <span className="t-success">evitata</span>],
+        ]} />
+        <Grid cols={2}>
+          <Box type="info" title="Default">MySQL (InnoDB): <span className="mono">REPEATABLE READ</span>. SQLite: serializzabile, perché scrive una transazione per volta.</Box>
+          <Box type="warn" title="La perdita di aggiornamento">Non è nella tabella: si evita con un lock sul dato, oppure con <span className="mono">SET n_ascolti = n_ascolti + 1</span>, che legge e scrive in un solo passo.</Box>
+        </Grid>
+      </div>
+    ),
+    note: ['Più alto è il livello, meno anomalie ma più attese. Il compromesso è la scelta del progettista.',
+           'Lo standard SQL definisce i quattro livelli come in tabella. I prodotti si comportano in modo un po\' diverso: InnoDB con REPEATABLE READ evita di fatto anche molti fantasmi; PostgreSQL ha come default READ COMMITTED.',
+           'In MySQL il livello si cambia con SET TRANSACTION ISOLATION LEVEL. In SQLite non si sceglie: le transazioni sono serializzabili, con un solo scrittore alla volta.'] },
+
+  /* 13 */
+  { sezione: 'Esercizio guidato', titolo: 'Esercizio: riconosci l\'anomalia',
+    contenuto: () => (
+      <Esercizio title="Tre sequenze, tre anomalie"
+        text={
+          <div className="stack">
+            <p className="small">Per ogni sequenza di due transazioni, di' quale anomalia si verifica.</p>
+            <Table head={['Caso', 'Sequenza (dati di Suonami)']} rows={[
+              ['A', <span className="small">T1 legge mi_piace = 1 (utente 3, brano «Estuario»). T2 imposta mi_piace = 0 e fa COMMIT. T1 rilegge e trova 0.</span>],
+              ['B', <span className="small">T1 conta i brani della playlist 1: 2. T2 aggiunge un brano alla playlist 1 e fa COMMIT. T1 conta di nuovo: 3.</span>],
+              ['C', <span className="small">T1 e T2 leggono n_ascolti = 51 (utente 17, brano «Mareggio»). T2 scrive 52 e fa COMMIT. T1 scrive 52.</span>],
+            ]} />
+          </div>
+        }
+        hints={['In quale caso una transazione rilegge lo stesso dato? In quale conta righe?', 'Nel caso C, quanti ascolti dovrebbe esserci alla fine?']}
+        steps={[
+          { title: 'Caso A', content: <p>Lettura non ripetibile: lo stesso dato letto due volte nella stessa transazione cambia perché T2 lo ha modificato e confermato. Si evita da REPEATABLE READ in su.</p> },
+          { title: 'Caso B', content: <p>Lettura fantasma: nella stessa query compaiono righe nuove inserite da T2. Si evita solo con SERIALIZABLE.</p> },
+          { title: 'Caso C', content: <p>Perdita di aggiornamento: T1 scrive 52 sulla base di un valore ormai vecchio, e l'ascolto di T2 sparisce (il totale dovrebbe essere 53). Si evita con un lock sul dato o con un aggiornamento in un solo passo.</p> },
+        ]} />
+    ),
+    note: ['Attività a coppie, tre minuti. Poi si apre la soluzione un caso alla volta.',
+           'I dati sono quelli di Suonami: utente 3 con mi piace su «Estuario», utente 17 con 51 ascolti su «Mareggio», la playlist 1 con due brani.',
+           'Per ogni caso chiedere anche quale livello di isolamento lo evita: è la domanda tipica dei quesiti.'] },
+
+  /* 14 */
+  { sezione: 'Verifica rapida', titolo: 'Verifica rapida',
+    contenuto: () => (
+      <Steps steps={[
+        { title: 'Domanda 1 di 3', content: <Quiz question="Quale proprietà ACID si riassume con «tutto o niente»?"
+            options={['Consistenza', 'Atomicità', 'Isolamento', 'Durabilità']} correct={1}
+            explanation="L'atomicità: o tutte le operazioni della transazione vengono applicate, o nessuna." /> },
+        { title: 'Domanda 2 di 3', content: <Quiz question="T2 legge un valore scritto da T1, poi T1 fa ROLLBACK. Che anomalia è?"
+            options={['Perdita di aggiornamento', 'Lettura sporca', 'Lettura fantasma', 'Stallo']} correct={1}
+            explanation="T2 ha letto un dato non confermato, poi annullato: lettura sporca." /> },
+        { title: 'Domanda 3 di 3', content: <Quiz question="Due transazioni attendono ciascuna il lock tenuto dall'altra. Che cosa si è creato?"
+            options={['Un commit distribuito', 'Un livello di isolamento', 'Uno stallo (deadlock)', 'Una vista']} correct={2}
+            explanation="Un ciclo di attese: nessuna delle due può proseguire senza l'intervento del DBMS." /> },
+      ]} />
+    ),
+    note: ['Tre domande su ACID e concorrenza. Altre nel quiz del modulo.'] },
+
+  /* 15 */
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Il modello relazionale ha sostituito gerarchico e reticolare: tabelle di valori e SQL.</li>
+          <li>Una transazione è un blocco di operazioni con proprietà ACID.</li>
+          <li>Le anomalie della concorrenza sono: perdita di aggiornamento, lettura sporca, non ripetibile, fantasma.</li>
+          <li>Lock, 2PL e livelli di isolamento governano il compromesso tra correttezza e prestazioni.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Verifica il modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=3" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">BEGIN, COMMIT, ROLLBACK in pratica.</p><ActivityBadge href={LINK.sql.modulo('S05')} label="Lezione S05" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Progettare una base di dati.</p><ActivityBadge href="../modulo-04-metodologia/slide.html" stesso label="Modulo 4" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Chiusura della parte teorica sui DBMS. Dal modulo 4 si passa alla progettazione, che occupa la maggior parte del corso e della seconda prova.'] },
+];
+
+Deck.mount(slides, { modulo: 3, nome: 'Modelli dei dati e transazioni', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

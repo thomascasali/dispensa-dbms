@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 14 · Basi di dati nel web e sicurezza · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<style>
+  /* Codice a sinistra, spiegazioni a destra: colonna del codice più larga (solo token di style.css) */
+  .colcode { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: .9rem; align-items: start; }
+  .colcode > * { min-width: 0; }
+  @media (max-width: 900px) { .colcode { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+const { Box, Glow, Chip, Grid, Card, Btn, Field, Table, ActivityBadge, Code, Quiz, CommandBox, DataTable } = UI;
+
+const S = {
+  testo: { fill: 'var(--text)', fontFamily: 'var(--f-text)', fontSize: 16, fontWeight: 700 },
+  dim: { fill: 'var(--text-dim)', fontFamily: 'var(--f-text)', fontSize: 13.5 },
+  mono: { fill: 'var(--accent)', fontFamily: 'var(--f-mono)', fontSize: 13 },
+};
+
+/* Architettura a tre livelli: browser, server web con PHP, DBMS */
+const TreLivelli = () => {
+  const box = (x, titolo, righe, col) => (
+    <g key={titolo} transform={`translate(${x}, 50)`}>
+      <rect width="200" height="130" rx="12" style={{ fill: 'var(--bg-card)', stroke: col, strokeWidth: 3 }} />
+      <text x="100" y="32" textAnchor="middle" style={{ ...S.testo, fill: col }}>{titolo}</text>
+      {righe.map((r, i) => <text key={i} x="100" y={62 + i * 22} textAnchor="middle" style={S.dim}>{r}</text>)}
+    </g>
+  );
+  const freccia = (x1, x2, y, su, giu) => (
+    <g>
+      <line x1={x1} y1={y - 14} x2={x2 - 8} y2={y - 14} style={{ stroke: 'var(--text-dim)', strokeWidth: 2.5 }} />
+      <polygon points={`${x2},${y - 14} ${x2 - 11},${y - 20} ${x2 - 11},${y - 8}`} style={{ fill: 'var(--text-dim)' }} />
+      <text x={(x1 + x2) / 2} y={y - 24} textAnchor="middle" style={S.mono}>{su}</text>
+      <line x1={x2} y1={y + 24} x2={x1 + 8} y2={y + 24} style={{ stroke: 'var(--text-dim)', strokeWidth: 2.5 }} />
+      <polygon points={`${x1},${y + 24} ${x1 + 11},${y + 18} ${x1 + 11},${y + 30}`} style={{ fill: 'var(--text-dim)' }} />
+      <text x={(x1 + x2) / 2} y={y + 46} textAnchor="middle" style={S.dim}>{giu}</text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 860 230" role="img" aria-label="Tre livelli: il browser invia una richiesta HTTP al server web con PHP, che invia query SQL al DBMS e riceve le righe del risultato" style={{ width: '100%', maxHeight: '19rem' }}>
+      {box(10, 'Browser', ['HTML, CSS, JavaScript', 'mostra la pagina', 'raccoglie i dati dei form'], 'var(--info-t)')}
+      {box(330, 'Server web + PHP', ['Apache o Nginx con PHP', 'regole dell\'applicazione', 'controlla l\'input'], 'var(--accent)')}
+      {box(650, 'DBMS', ['MySQL', 'tabelle, vincoli, permessi', 'protetto dalla rete'], 'var(--success-t)')}
+      {freccia(210, 330, 115, 'richiesta HTTP', 'pagina HTML')}
+      {freccia(530, 650, 115, 'query SQL', 'righe risultato')}
+    </svg>
+  );
+};
+
+/* Simulatore: la stessa input, query concatenata e query con parametro */
+const PRESET = [
+  { v: 'giulia_b', etichetta: 'username normale' },
+  { v: "x' OR '1'='1", etichetta: 'condizione sempre vera' },
+  { v: "x'; DROP TABLE utente; --", etichetta: 'seconda istruzione' },
+];
+const Iniezione = () => {
+  const [v, setV] = useState('giulia_b');
+  const prefisso = "SELECT * FROM utente WHERE username = '";
+  const rompe = v.indexOf("'") >= 0;
+  let esito;
+  if (!rompe) esito = 'L\'apice finale chiude la stringa dove previsto: il testo è un valore e la query cerca quell\'username.';
+  else if (/or\s+'?1'?\s*=\s*'?1/i.test(v)) esito = 'L\'apice chiude la stringa e il resto diventa SQL: la condizione è sempre vera e la query restituisce tutte le righe di UTENTE (25 nei dati di Suonami).';
+  else if (v.indexOf(';') >= 0) esito = 'L\'apice chiude la stringa e dopo il punto e virgola comincia un\'altra istruzione. Alcuni driver accettano più istruzioni in una sola chiamata: in quel caso la tabella sarebbe cancellata.';
+  else esito = 'L\'apice chiude la stringa: quello che segue viene letto come SQL e la query si rompe o cambia significato.';
+  return (
+    <div className="stack">
+      <div className="row">
+        {PRESET.map(p => <Btn key={p.v} small variant={v === p.v ? 'primary' : 'ghost'} onClick={() => setV(p.v)}>{p.etichetta}</Btn>)}
+      </div>
+      <Field label="Testo scritto dall'utente nel campo «username»" htmlFor="inj-in">
+        <input id="inj-in" className="input mono" value={v} onChange={e => setV(e.target.value)} spellCheck="false" autoComplete="off" />
+      </Field>
+      <Grid cols={2} stretch>
+        <Card tone="danger">
+          <h3>Concatenata: da non fare</h3>
+          <p className="small muted">La query è costruita unendo i testi. Quello che il DBMS riceve:</p>
+          <pre className="code-body" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0, fontFamily: 'var(--f-mono)', fontSize: 'var(--fs-sm)' }}>
+            <span>{prefisso}</span><span className="hl">{v}</span><span>'</span>
+          </pre>
+          <p className="small">{esito}</p>
+        </Card>
+        <Card tone="success">
+          <h3>Con parametro: corretto</h3>
+          <p className="small muted">Il testo della query non cambia mai. Il valore viaggia a parte:</p>
+          <pre className="code-body" style={{ whiteSpace: 'pre-wrap', margin: 0, fontFamily: 'var(--f-mono)', fontSize: 'var(--fs-sm)' }}>
+            <span>SELECT * FROM utente WHERE username = :u</span>{'\n'}<span className="t-info">:u = </span><span className="hl">{JSON.stringify(v)}</span>
+          </pre>
+          <p className="small">Il DBMS cerca un utente il cui username è <em>esattamente</em> questo testo, apici compresi. Non è codice: non può cambiare la query.</p>
+        </Card>
+      </Grid>
+    </div>
+  );
+};
+
+const CODICE_PDO = `<?php
+$cfg = require __DIR__ . '/../config/db.php';
+$dsn = "mysql:host={$cfg['host']};dbname={$cfg['db']}"
+     . ';charset=utf8mb4';
+$opzioni = [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES   => false,
+];
+try {
+    $pdo = new PDO($dsn, $cfg['utente'],
+                   $cfg['password'], $opzioni);
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    http_response_code(500);
+    exit('Servizio non disponibile.');
+}`;
+const SPIEGA_PDO = [
+  'Apre il codice PHP.',
+  'I dati di accesso stanno in un file di configurazione fuori dalla cartella pubblica del sito: mai nel codice, mai nel repository.',
+  'Il DSN dice a PDO a quale database collegarsi: driver, host e nome del database...',
+  '...più la codifica dei caratteri, utf8mb4.',
+  'Le opzioni della connessione.',
+  'Gli errori SQL diventano eccezioni: non passano inosservati.',
+  'Le righe arrivano come array associativi: nome della colonna e valore.',
+  'Niente emulazione dei prepared statement: la query e i parametri restano separati fino al DBMS.',
+  'Fine delle opzioni.',
+  'Si prova a collegarsi: può fallire.',
+  'La connessione usa l\'account del programma, che ha solo i privilegi che servono (slide 10).',
+  '...con la password letta dalla configurazione.',
+  'Se la connessione fallisce...',
+  '...il dettaglio dell\'errore va nel registro del server...',
+  '...il visitatore riceve il codice 500...',
+  '...e un messaggio generico: mai mostrare host, utente o query nel browser.',
+  'Fine del blocco.',
+];
+
+const CODICE_QUERY = `<?php
+$st = $pdo->prepare(
+    'SELECT numero, titolo, durata_sec
+       FROM brano
+      WHERE id_album = :id
+      ORDER BY numero'
+);
+$st->execute(['id' => (int) $_GET['id']]);
+$brani = $st->fetchAll();`;
+const SPIEGA_QUERY = [
+  'Apre il codice PHP.',
+  'prepare() invia al DBMS il testo della query, con un segnaposto al posto del valore.',
+  'Il testo della query è fisso.',
+  'Il segnaposto :id sta dove andrebbe il valore.',
+  'Il testo non contiene mai dati dell\'utente.',
+  'Fine del testo.',
+  'execute() invia il valore a parte, come dato. Il cast a intero è un controllo in più, ma la protezione la dà il parametro.',
+  'fetchAll() raccoglie tutte le righe in un array.',
+];
+
+const CODICE_HTML = `<h1>Brani dell'album</h1>
+<table>
+<?php foreach ($brani as $b): ?>
+  <tr>
+    <td><?= (int) $b['numero'] ?></td>
+    <td><?= htmlspecialchars($b['titolo']) ?></td>
+    <td><?= (int) $b['durata_sec'] ?> s</td>
+  </tr>
+<?php endforeach; ?>
+</table>`;
+
+const CODICE_WHITELIST = `<?php
+$ordinabili = [
+    'titolo' => 'titolo',
+    'durata' => 'durata_sec',
+    'numero' => 'numero',
+];
+$colonna = $ordinabili[$_GET['ordina'] ?? ''] ?? 'numero';
+$sql = "SELECT numero, titolo, durata_sec
+          FROM brano WHERE id_album = :id
+         ORDER BY $colonna";
+$st = $pdo->prepare($sql);`;
+
+const CODICE_FORM = `$nome = trim($_POST['nome'] ?? '');
+if ($nome === '' || mb_strlen($nome) > 60) {
+    exit('Il nome deve avere da 1 a 60 caratteri.');
+}
+$st = $pdo->prepare(
+    'INSERT INTO playlist
+       (nome, pubblica, data_creazione, id_utente)
+     VALUES (:nome, :pub, CURDATE(), :utente)'
+);
+try {
+    $st->execute([
+        'nome' => $nome,
+        'pub' => isset($_POST['pubblica']) ? 1 : 0,
+        'utente' => $_SESSION['id_utente'],
+    ]);
+} catch (PDOException $e) {
+    if ($e->errorInfo[1] !== 1062) throw $e;
+    exit('Hai già una playlist con questo nome.');
+}`;
+
+const CODICE_PASSWORD = `<?php
+$password = $_POST['password'] ?? '';
+
+// registrazione: si salva solo l'hash
+$hash = password_hash($password, PASSWORD_DEFAULT);
+
+// accesso: si confronta con l'hash salvato
+$st = $pdo->prepare('SELECT id_utente, password_hash
+                       FROM utente WHERE username = :u');
+$st->execute(['u' => $_POST['username'] ?? '']);
+$r = $st->fetch();
+$ok = $r && password_verify($password, $r['password_hash']);
+if ($ok) {
+    session_regenerate_id(true);
+    $_SESSION['id_utente'] = $r['id_utente'];
+} else {
+    $errore = 'Username o password errati.';
+}`;
+
+const slides = [
+  /* 1 */
+  { copertina: true, sezione: 'Apertura', titolo: 'Basi di dati nel web e sicurezza',
+    sottotitolo: 'Come un sito usa un database senza regalarlo al primo visitatore.',
+    note: ['Il modulo porta il database dentro un\'applicazione web, che è lo scenario della parte pratica della seconda prova: pagine PHP che leggono e scrivono dati in MySQL.',
+           'La sicurezza è trattata in chiave difensiva: si impara a scrivere codice che non si lascia rompere. Gli attacchi si mostrano solo per capire perché la difesa funziona.',
+           'Il filo conduttore resta Suonami: elenco dei brani di un album, creazione di una playlist, accesso di un utente.'] },
+
+  /* 2 */
+  { sezione: 'Architettura', titolo: 'Tre livelli: browser, server web, DBMS',
+    contenuto: () => (
+      <div className="stack">
+        <TreLivelli />
+        <Grid cols={3} stretch>
+          <Card tone="info"><h3 className="small">Presentazione</h3><p className="small">Il browser non è affidabile: ciò che invia può essere qualsiasi cosa.</p></Card>
+          <Card tone="accent"><h3 className="small">Logica</h3><p className="small">PHP controlla l'input, applica le regole e costruisce le query.</p></Card>
+          <Card tone="success"><h3 className="small">Dati</h3><p className="small">Il DBMS custodisce i dati e fa rispettare vincoli e permessi.</p></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['La pagina album.php?id=1 attraversa tre livelli: il browser invia la richiesta HTTP, il server web esegue PHP, PHP interroga MySQL e restituisce una pagina HTML con i brani.',
+           'Ogni livello ha una responsabilità. Il punto di sicurezza è questo: il browser dell\'utente è fuori dal nostro controllo, quindi tutto ciò che arriva da lì si verifica di nuovo sul server.',
+           'Il DBMS non dovrebbe essere raggiungibile da Internet: ci parla solo il server web, dalla stessa macchina o da una rete privata.'] },
+
+  /* 3 */
+  { sezione: 'PDO', titolo: 'Collegarsi a MySQL con PDO',
+    contenuto: () => (
+      <div className="colcode">
+        <Code title="connessione.php" lang="php" code={CODICE_PDO} reveal explain={SPIEGA_PDO} />
+        <div className="stack">
+          <Box type="info" title="Perché PDO">
+            Un'unica interfaccia per molti DBMS: cambiando il DSN lo stesso codice parla con MySQL o con SQLite.
+          </Box>
+          <Box type="tip" title="Con SQLite">
+            Il DSN è <code>sqlite:/percorso/suonami.db</code>. Subito dopo la connessione serve <code>PRAGMA foreign_keys = ON</code>, a ogni connessione.
+          </Box>
+        </div>
+      </div>
+    ),
+    note: ['Tre scelte da ricordare: errori come eccezioni, charset utf8mb4 nel DSN, nessun messaggio di errore tecnico mostrato all\'utente.',
+           'Le credenziali non stanno nel codice della pagina: il file db.php sta fuori dalla cartella servita dal web server, e non entra nel repository.',
+           'La riga con ATTR_EMULATE_PREPARES a false chiede al driver di usare i veri prepared statement del DBMS.'] },
+
+  /* 4 */
+  { sezione: 'Query con parametri', titolo: 'Query con parametri: il valore viaggia a parte',
+    contenuto: () => (
+      <div className="colcode">
+        <Code title="album.php" lang="php" code={CODICE_QUERY} reveal explain={SPIEGA_QUERY} />
+        <div className="stack">
+          <DataTable caption="Risultato con id = 1" columns={['numero', 'titolo', 'durata_sec']}
+            rows={[[1, 'Controvento', 157], [2, 'Aquiloni', 248], [3, 'Bora', 150]]} />
+          <Box type="success" title="Regola">
+            Il testo della query è scritto dal programmatore. I dati dell'utente arrivano solo come parametri.
+          </Box>
+        </div>
+      </div>
+    ),
+    note: ['Un prepared statement ha due fasi: prepare() manda al DBMS la query con i segnaposto, execute() manda i valori. Il DBMS non scambia mai un valore per codice.',
+           'Si possono usare segnaposto con nome (:id) o posizionali (?): sono equivalenti. I segnaposto con nome rendono il codice più leggibile.',
+           'Il risultato è quello del primo album di Suonami, «Venti contrari», con tre brani.'] },
+
+  /* 5 */
+  { sezione: 'Dal risultato alla pagina', titolo: 'Dal risultato alla pagina HTML: si protegge anche l\'uscita',
+    contenuto: () => (
+      <div className="colcode">
+        <Code title="album.php (parte HTML)" lang="php" code={CODICE_HTML} highlight={[6]} />
+        <div className="stack">
+          <Box type="warn" title="Due contesti, due protezioni">
+            I parametri proteggono il <b>database</b>. <code>htmlspecialchars</code> protegge la <b>pagina</b>: un titolo contenente <code>&lt;script&gt;</code> verrebbe eseguito dal browser di chi la apre.
+          </Box>
+          <Box type="info" title="Regola">
+            Si protegge ogni dato al momento di passarlo a un altro linguaggio: SQL con i parametri, HTML con l'escape.
+          </Box>
+        </div>
+      </div>
+    ),
+    note: ['Un\'altra classe di attacchi, il cross-site scripting (XSS), nasce quando un testo inserito da un utente viene stampato nella pagina senza protezione. Qui basta capire la regola: ogni volta che un dato entra in HTML, passa da htmlspecialchars.',
+           'I campi numerici si convertono con (int): non possono contenere codice. Da PHP 8.1 i valori predefiniti di htmlspecialchars proteggono apici e codifica UTF-8; nelle versioni precedenti si indicano ENT_QUOTES e \'UTF-8\'.',
+           'La sintassi <?= ... ?> stampa il valore dell\'espressione.'] },
+
+  /* 6 */
+  { sezione: 'SQL injection', titolo: 'SQL injection: quando il testo diventa codice',
+    contenuto: () => <Iniezione />,
+    note: ['Provare in classe i tre testi. Nel primo caso il programma funziona; negli altri l\'apice chiude la stringa e ciò che segue è interpretato come SQL.',
+           'Con la condizione sempre vera la query restituisce tutte le righe di UTENTE: sono 25 nei dati di Suonami. Con la query concatenata, chi non conosce nessuna password potrebbe entrare nell\'account di un altro.',
+           'La correzione non è «filtrare gli apici»: i filtri si dimenticano o si aggirano. La correzione è non mescolare mai dati e istruzioni: i parametri.',
+           'Il simulatore non esegue nulla: mostra il testo che il DBMS riceverebbe.'] },
+
+  /* 7 */
+  { sezione: 'SQL injection', titolo: 'Ciò che i parametri non coprono: la lista ammessa',
+    contenuto: () => (
+      <div className="colcode">
+        <Code title="album.php (ordinamento)" lang="php" code={CODICE_WHITELIST} highlight={[2, 3, 4, 5, 6, 7]} />
+        <div className="stack">
+          <Box type="warn" title="Nomi di colonna e di tabella">
+            Un segnaposto sostituisce un <em>valore</em>, non un nome. Per scegliere la colonna di ordinamento il testo della query va composto.
+          </Box>
+          <Box type="success" title="Lista ammessa">
+            L'utente sceglie una chiave (<code>titolo</code>, <code>durata</code>, <code>numero</code>). Il programma traduce la chiave in un nome di colonna scritto da lui. Tutto il resto cade nel valore predefinito.
+          </Box>
+        </div>
+      </div>
+    ),
+    note: ['Il caso classico: «ordina per titolo, per durata, per numero». ORDER BY non accetta parametri, quindi il nome della colonna entra nella stringa.',
+           'La difesa è una lista ammessa (whitelist): un array che associa le scelte consentite ai nomi veri. Un valore che non è nella lista non entra mai nella query.',
+           'Lo stesso vale per i nomi di tabella e per il verso dell\'ordinamento (ASC o DESC).'] },
+
+  /* 8 */
+  { sezione: 'Inserimento', titolo: 'Inserire dati da un form: nuova playlist',
+    contenuto: () => (
+      <div className="colcode">
+        <Code title="nuova-playlist.php" lang="php" code={CODICE_FORM} highlight={[1, 2]} />
+        <div className="stack">
+          <Card tone="accent"><h3 className="small">1. Controllo sul server</h3><p className="small">La verifica nel browser si aggira: il server ricontrolla lunghezza e formato.</p></Card>
+          <Card tone="info"><h3 className="small">2. L'utente viene dalla sessione</h3><p className="small">Chi sei lo decide il server, non un campo nascosto del form.</p></Card>
+          <Card tone="success"><h3 className="small">3. Il vincolo ferma i doppioni</h3><p className="small">Il UNIQUE (id_utente, nome) del DDL rifiuta il duplicato; l'errore 1062 diventa un messaggio chiaro.</p></Card>
+        </div>
+      </div>
+    ),
+    note: ['L\'inserimento usa un prepared statement come la lettura. I valori sono tre: il nome dal form, il flag pubblica e l\'utente dalla sessione.',
+           'La data di creazione la mette il DBMS con CURDATE(): non si chiede al browser.',
+           'Il vincolo UNIQUE composto è quello del DDL di Suonami: il codice non controlla in anticipo se il nome esiste (due richieste insieme potrebbero passare entrambe), si affida al vincolo e gestisce l\'errore.',
+           'Nei form con operazioni che modificano dati serve anche un token anti-CSRF: qui è solo un cenno.'] },
+
+  /* 9 */
+  { sezione: 'Password', titolo: 'Le password: si salva l\'hash, mai il testo',
+    contenuto: () => (
+      <div className="colcode">
+        <Code title="accesso.php" lang="php" code={CODICE_PASSWORD} />
+        <div className="stack">
+          <Table head={['Come si salva', 'Giudizio']} rows={[
+            ['Testo in chiaro', 'Mai: chi legge la tabella le ha tutte'],
+            ['MD5 o SHA-1 semplice', 'No: troppo veloci da provare'],
+            ['password_hash()', 'Sì: lento di proposito, con sale casuale'],
+          ]} />
+          <Box type="info" title="Com'è fatto l'hash">
+            60 caratteri: <code>$2y$</code> (algoritmo bcrypt), il costo, 22 caratteri di sale e 31 di hash. Per questo la colonna è <code>VARCHAR(255)</code>: l'algoritmo predefinito può cambiare.
+          </Box>
+        </div>
+      </div>
+    ),
+    note: ['La tabella UTENTE del caso di studio non ha il campo della password: nel modello serviva solo per i dati dell\'utente. In un\'applicazione vera si aggiunge, per esempio con ALTER TABLE utente ADD password_hash VARCHAR(255) NOT NULL.',
+           'password_hash genera da solo un sale casuale e lo scrive dentro l\'hash: due utenti con la stessa password hanno hash diversi. password_verify legge sale e costo dall\'hash salvato.',
+           'Messaggio di errore unico per username e password sbagliati: non dice a chi prova quale dei due esiste.',
+           'Dopo l\'accesso si rigenera l\'identificatore di sessione. La lunghezza di 60 caratteri è stata verificata con PHP 8.3.'] },
+
+  /* 10 */
+  { sezione: 'Privilegi', titolo: 'Ruoli e minimo privilegio',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Account', 'Chi lo usa', 'Privilegi']} rows={[
+          [<code>suonami_app</code>, 'il sito', 'SELECT, INSERT, UPDATE sulle tabelle; DELETE solo su playlist, contiene, segue, utente'],
+          [<code>suonami_report</code>, 'le statistiche', 'solo SELECT, meglio sulle viste'],
+          [<code>suonami_admin</code>, 'chi cambia lo schema', 'tutti sul database suonami; mai usato dal sito'],
+        ]} />
+        <Box type="danger" title="Se il sito viene violato">
+          Con una SQL injection l'attaccante ha i privilegi dell'account del sito, non di più. Con <code>suonami_app</code> non può cancellare tabelle né creare altri utenti. Con l'account di amministrazione sì.
+        </Box>
+      </div>
+    ),
+    note: ['Il principio del minimo privilegio: ogni account riceve solo ciò che gli serve. La difesa non sostituisce i parametri: limita il danno quando qualcosa va storto.',
+           'Il sito cancella solo playlist, contenuti di playlist, relazioni di «segue» e account. Le cancellazioni a cascata che ne derivano (per esempio gli ascolti di un utente cancellato) le fa il DBMS secondo le chiavi esterne.',
+           'Altre misure: il DBMS ascolta solo sull\'indirizzo locale o su una rete privata, l\'account di amministrazione non si usa dai programmi, le password degli account sono lunghe e fuori dal repository.',
+           'I comandi GRANT e REVOKE sono nel modulo 13.'] },
+
+  /* 11 */
+  { sezione: 'Backup', titolo: 'Backup e ripristino',
+    contenuto: () => (
+      <Grid cols={2}>
+        <div className="stack">
+          <CommandBox label="MySQL: copia dei dati e dello schema" cmd="mysqldump -u suonami_admin -p --single-transaction suonami > suonami-backup.sql" />
+          <CommandBox label="MySQL: ripristino in un database esistente" cmd="mysql -u suonami_admin -p suonami < suonami-backup.sql" />
+          <CommandBox label="SQLite: copia coerente del file" cmd='sqlite3 suonami.db ".backup suonami-backup.db"' />
+        </div>
+        <div className="stack">
+          <Card tone="accent"><h3 className="small">3-2-1</h3><p className="small">Tre copie, su due supporti diversi, una fuori sede.</p></Card>
+          <Card tone="danger"><h3 className="small">Un backup mai provato non esiste</h3><p className="small">Ripristinalo in un database di prova e conta le righe.</p></Card>
+          <Card tone="info"><h3 className="small">Frequenza</h3><p className="small">Decide quanto lavoro si può perdere: una copia a notte significa fino a un giorno di dati.</p></Card>
+        </div>
+      </Grid>
+    ),
+    note: ['Il backup protegge da guasti, errori umani e attacchi (un ransomware cifra anche le copie raggiungibili dal server). Il comando mysqldump produce un file di istruzioni SQL che ricrea tabelle e dati.',
+           'Con --single-transaction la copia è coerente anche mentre il sito scrive, per le tabelle InnoDB. Il parametro -p chiede la password: non si scrive nel comando.',
+           'In SQLite copiare il file mentre un programma scrive può dare una copia danneggiata: il comando .backup lavora in modo coerente.',
+           'Le copie contengono dati personali: vanno protette come il database, per esempio cifrate e con accesso limitato.'] },
+
+  /* 12 */
+  { sezione: 'Dati personali', titolo: 'Dati personali: tenere solo ciò che serve',
+    contenuto: () => (
+      <Grid cols={2}>
+        <Table head={['Dato di Suonami', 'Scelta']} rows={[
+          ['username, email', 'servono per l\'account: si conservano'],
+          ['data_nascita', 'serve a verificare l\'età: si valuta se tenere solo l\'anno'],
+          ['ascolti', 'profilano l\'utente: informativa e tempo di conservazione'],
+          ['password', 'solo l\'hash'],
+        ]} />
+        <div className="stack">
+          <Box type="info" title="Regolamento europeo (GDPR)">
+            Minimizzazione dei dati, conservazione limitata nel tempo, misure di sicurezza adeguate. L'utente può chiedere accesso, correzione, cancellazione e portabilità dei suoi dati.
+          </Box>
+          <Box type="success" title="Cancellare un utente nello schema">
+            Le chiavi esterne con <code>ON DELETE CASCADE</code> fanno sparire in un colpo playlist, relazioni di «segue» e ascolti dell'utente.
+          </Box>
+        </div>
+      </Grid>
+    ),
+    note: ['Qui bastano i principi, al livello che una traccia d\'esame può richiedere: raccogliere solo i dati che servono (minimizzazione), tenerli solo per il tempo necessario, proteggerli (accesso limitato, hash delle password, backup protetti), permettere all\'utente di esercitare i suoi diritti.',
+           'Il diritto alla cancellazione ha un riflesso diretto sullo schema: in Suonami le tabelle PLAYLIST, SEGUE e ASCOLTA hanno ON DELETE CASCADE verso UTENTE, e una DELETE sull\'utente toglie tutto.',
+           'In caso di violazione dei dati personali il titolare deve notificarla al Garante entro 72 ore, quando possibile. Non è materia di questo corso, ma si cita.',
+           'Il testo di questa slide non è consulenza legale.'] },
+
+  /* 13 */
+  { sezione: 'Verifica', titolo: 'Domanda di comprensione',
+    contenuto: () => (
+      <Quiz question="Quale misura impedisce davvero a un testo scritto da un utente di cambiare il significato di una query?"
+        options={['Togliere gli apici dal testo', 'Usare un parametro in un prepared statement', 'Controllare il testo nel browser con JavaScript', 'Scrivere la query tutta in maiuscolo']} correct={1}
+        explanation={['Il filtro sugli apici si aggira in molti modi e rompe i dati legittimi, come un cognome con apostrofo.', 'Esatto: il valore viaggia separato dal testo della query e non può essere interpretato come SQL.', 'Il browser è fuori dal nostro controllo: chi attacca non lo usa.', 'Le maiuscole non cambiano nulla.']} />
+    ),
+    note: ['Una sola domanda in slide. Le altre sono nel quiz del modulo.',
+           'Nel feedback della prima risposta c\'è un esempio utile: un filtro che toglie gli apici rovina anche i nomi come D\'Angelo.'] },
+
+  /* 14 */
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Un'applicazione web ha tre livelli e il server ricontrolla tutto ciò che arriva dal browser.</li>
+          <li>I parametri nei prepared statement fermano la SQL injection; nomi di colonna e di tabella si scelgono da una lista ammessa.</li>
+          <li>Le password si salvano con <code>password_hash</code>; ogni account del DBMS ha solo i privilegi che servono.</li>
+          <li>Backup provati e dati personali ridotti al minimo completano la difesa.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Verifica il modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=14" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Trigger, permessi e sicurezza in SQL.</p><ActivityBadge href={LINK.sql.modulo('S12')} label="Lezione S12" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">La seconda prova.</p><ActivityBadge href="../modulo-15-seconda-prova/slide.html" stesso label="Modulo 15" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Quattro idee da portare via. Se qualcuna non è chiara, riaprire la slide corrispondente dall\'elenco (tasto I).',
+           'Il modulo 15 mette insieme tutto il corso nel metodo per affrontare la seconda prova, con simulazioni su tracce ministeriali.'] },
+];
+
+Deck.mount(slides, { modulo: 14, nome: 'Basi di dati nel web e sicurezza', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

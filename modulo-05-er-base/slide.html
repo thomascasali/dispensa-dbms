@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 5 · Il modello E/R: i costrutti base · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<style>
+/* Stili del modulo: solo token di style.css */
+.n { color: var(--info-t); border-bottom: 2px solid var(--info-t); font-weight: 600; }
+.v { color: var(--accent); border-bottom: 2px dashed var(--accent); font-weight: 600; }
+.lettura { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.lettura .lt-txt h3 { font-family: var(--f-title); color: var(--accent); margin: 0 0 .4em; }
+.lettura .lt-nav { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+@media (max-width: 900px) { .lettura { grid-template-columns: minmax(0, 1fr); } }
+.prova { margin: 0; padding: .55em .9em; border-left: 4px solid var(--accent); background: var(--bg-card); border-radius: 6px; }
+.prova b { color: var(--accent-t, var(--accent)); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Glow, Chip, Grid, Card, Btn, Table, CompareTwo, ActivityBadge, Quiz, Esercizio, DataTable } = UI;
+/* Aiuti per modelli E/R piccoli (formato §E.2) e per la lettura a passi */
+const att = (own, s) => {
+  const idn = s[0] === '*'; let n = s.replace(/^\*/, ''), card = '1,1';
+  if (n.endsWith('?')) { card = '0,1'; n = n.slice(0, -1); } else if (n.endsWith('+')) { card = '1,N'; n = n.slice(0, -1); }
+  return { id: own + '.' + n, nome: n, card, ...(idn ? { id_interno: true } : {}) };
+};
+const ent = (id, nome, x, y, attrs = [], extra = {}) => {
+  if (!attrs.length) attrs = ['*codice'];
+  const a = attrs.map(s => typeof s === 'string' ? att(id, s)
+    : { id: id + '.' + s.nome, nome: s.nome, card: '1,1', componenti: s.componenti.map(c => att(id + '.' + s.nome, c)) });
+  const ids = a.filter(q => q.id_interno).map(q => q.id);
+  return { id, nome, x, y, attributi: a, ...(ids.length ? { identificatore: { attributi: ids } } : {}), ...extra };
+};
+const rel = (id, nome, x, y, rami, attrs = []) => ({ id, nome, x, y, attributi: attrs.map(s => att(id, s)),
+  rami: rami.map(([entita, min, max, ruolo]) => ({ entita, min, max, ...(ruolo ? { ruolo } : {}) })) });
+const mod = (entita, relazioni = [], generalizzazioni = []) => ({ entita, relazioni, generalizzazioni });
+/* Due entità collegate da una relazione, in orizzontale */
+const coppia = (n1, r, n2, c1, c2, a1 = [], a2 = [], ar = []) => {
+  const i1 = n1.toLowerCase(), i2 = n2.toLowerCase(), ir = r.toLowerCase();
+  return mod([ent(i1, n1, 120, 80, a1), ent(i2, n2, 580, 80, a2)], [rel(ir, r, 350, 80, [[i1, ...c1], [i2, ...c2]], ar)]);
+};
+const controlla = (nome, m) => { ER.valida(m).forEach(e => console.error('Modello ' + nome + ' non valido: ' + e)); return m; };
+
+/* Lettura a passi: un diagramma a sinistra, il testo del passo a destra; frecce e spazio avanzano i passi */
+function Lettura({ er, passi, altezza }) {
+  const [n, setN] = React.useState(0);
+  const ultimo = passi.length - 1;
+  const rif = React.useRef({ n, ultimo }); rif.current = { n, ultimo };
+  const g = React.useMemo(() => ({
+    avanti: () => { if (rif.current.n >= rif.current.ultimo) return false; setN(rif.current.n + 1); return true; },
+    indietro: () => { if (rif.current.n <= 0) return false; setN(rif.current.n - 1); return true; },
+  }), []);
+  Deck.usaPassi(g);
+  const p = passi[n];
+  const props = { height: altezza || 'min(54vh, 470px)', ...er, ...(p.er || {}) };
+  if (props.steps) props.step = n;
+  return (
+    <div className="lettura">
+      <ER key={p.chiave || (props.steps ? 'u' : n)} {...props} />
+      <div className="lt-txt">
+        <h3>{p.titolo}</h3>
+        <div className="stack">{p.testo}</div>
+        <div className="lt-nav">
+          <Btn small variant="ghost" disabled={n === 0} onClick={() => setN(n - 1)}>← Indietro</Btn>
+          <span className="small muted" aria-live="polite">Passo {n + 1} di {passi.length}</span>
+          <Btn small disabled={n === ultimo} onClick={() => setN(n + 1)}>Avanti →</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* Modelli dei diagrammi del modulo */
+const M = {
+  tre: controlla('tre', mod([ent('artista', 'ARTISTA', 110, 60), ent('album', 'ALBUM', 330, 60), ent('utente', 'UTENTE', 550, 60)])),
+  artista: controlla('artista', mod([ent('artista', 'ARTISTA', 280, 150, ['*id_artista', 'nome_arte', 'paese'], { lato: 'e' })])),
+  persona: controlla('persona', mod([ent('persona', 'PERSONA', 260, 190, ['*codice_fiscale', 'nome', 'email?', 'telefono+',
+    { nome: 'indirizzo', componenti: ['via', 'civico', 'cap'] }], { lato: 'e' })])),
+  prenotazione: controlla('prenotazione', mod([ent('prenotazione', 'PRENOTAZIONE', 250, 150, ['sala', 'data', 'ora', 'referente?'],
+    { identificatore: { attributi: ['prenotazione.sala', 'prenotazione.data', 'prenotazione.ora'] } })])),
+  pubblica: controlla('pubblica', coppia('ARTISTA', 'PUBBLICA', 'ALBUM', [0, 'N'], [1, 1])),
+  capitano: controlla('capitano', coppia('SQUADRA', 'CAPITANO', 'GIOCATORE', [1, 1], [0, 1])),
+  ascolta: controlla('ascolta', coppia('UTENTE', 'ASCOLTA', 'BRANO', [0, 'N'], [0, 'N'])),
+  crea: controlla('crea', coppia('UTENTE', 'CREA', 'PLAYLIST', [0, 'N'], [1, 1],
+    ['*id_utente', 'username', 'email'], ['*id_playlist', 'nome', 'pubblica', 'data_creazione'])),
+  comprende: controlla('comprende', coppia('ALBUM', 'COMPRENDE', 'BRANO', [1, 'N'], [1, 1])),
+  sbagliata: controlla('sbagliata', coppia('ARTISTA', 'PUBBLICA', 'ALBUM', [1, 1], [0, 'N'])),
+};
+/* La vista stretta serve a leggere i diagrammi senza attributi */
+const VISTA = { x: 50, y: 35, w: 600, h: 90 };
+const PROVA = ({ children }) => <p className="prova"><b>Prova tu.</b> {children}</p>;
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'Il modello E/R: i costrutti base',
+    sottotitolo: 'Entità, attributi, identificatori, relazioni e cardinalità: il linguaggio con cui si disegna lo schema concettuale.',
+    note: ['In questo modulo si impara l\'alfabeto del modello Entità-Relazione. Ogni costrutto ha una definizione, un disegno, un errore tipico e una domanda da risolvere.',
+           'La notazione è quella dei testi italiani: rettangolo per l\'entità, rombo per la relazione, pallino pieno per l\'identificatore. È la stessa che usa l\'editor Schemio e che troverete alla seconda prova.'] },
+
+  { sezione: 'Entità', titolo: 'Entità: oggetti con vita propria',
+    contenuto: () => (
+      <div className="stack">
+        <Glow><p><b>Entità</b>: classe di oggetti del mondo reale che hanno esistenza autonoma e proprietà comuni. Si disegna come rettangolo, con il nome <span className="hl">al singolare, in maiuscolo</span>.</p></Glow>
+        <Grid cols={2} stretch>
+          <ER model={M.tre} view={{ x: 10, y: 20, w: 640, h: 80 }} showAttributes={false} height="7.5rem" caption="Tre entità di Suonami" />
+          <DataTable caption="Istanze di ARTISTA" columns={['id_artista', 'nome_arte', 'paese']} pk={['id_artista']}
+            rows={[[1, 'Lara Vento', 'IT'], [2, 'Nico Sabbia', 'IT'], [3, 'Kappa Nove', 'IT']]} />
+        </Grid>
+        <Box type="danger" title="Errore tipico">Chiamare l'entità «ARTISTI» (plurale) o «Lara Vento» (un'istanza). L'entità è la classe, non un suo elemento.</Box>
+        <PROVA>Nel testo: «Un utente crea playlist». Quali sono le entità?</PROVA>
+      </div>
+    ),
+    note: ['Un\'entità è una classe; le righe di una tabella (istanze) sono i suoi elementi. In ER si disegna la classe, mai le istanze.',
+           'Il criterio per riconoscerla: ha proprietà proprie e può esistere senza che sia presente altro. «Lara Vento» è un\'istanza; «ARTISTA» la classe.',
+           'Risposta alla domanda: UTENTE e PLAYLIST; «crea» è la relazione.'] },
+
+  { sezione: 'Attributi', titolo: 'Attributi: le proprietà dell\'entità',
+    contenuto: () => (
+      <Grid cols={2}>
+        <div className="stack">
+          <Glow><p><b>Attributo</b>: proprietà elementare di un'entità (o di una relazione), con un <b>dominio</b> di valori ammessi.</p></Glow>
+          <ER model={M.artista} height="15rem" caption="ARTISTA: tre attributi, il primo è l'identificatore" />
+        </div>
+        <div className="stack">
+          <Table head={['Attributo', 'Dominio', 'Esempio']} rows={[
+            ['id_artista', 'intero positivo', '1'],
+            ['nome_arte', 'testo', 'Lara Vento'],
+            ['paese', 'codice di due lettere', 'IT'],
+          ]} />
+          <Box type="danger" title="Errore tipico">Mettere in un attributo un oggetto che ha proprietà proprie, come «album» dentro ARTISTA: è un'entità.</Box>
+          <PROVA>Elenca tre attributi di UTENTE leggendo il testo e dà un dominio a ciascuno.</PROVA>
+        </div>
+      </Grid>
+    ),
+    note: ['Ogni attributo è un cerchietto collegato all\'entità con un segmento. Il dominio non si disegna: si scrive nel dizionario dei dati, dove si indica il tipo e i valori ammessi.',
+           'Se una proprietà ha a sua volta proprietà (un album ha titolo e anno) non è un attributo ma un\'entità collegata.',
+           'Per UTENTE: username (testo), email (testo), data di nascita (data), data di iscrizione (data), piano (free, premium, studenti).'] },
+
+  { sezione: 'Attributi', titolo: 'Opzionali, multivalore, composti',
+    contenuto: () => (
+      <Grid cols={2}>
+        <ER model={M.persona} height="min(56vh, 480px)" caption="Un esempio fuori Suonami: PERSONA" />
+        <div className="stack">
+          <p><Chip color="warn">(0,1)</Chip> <b>opzionale</b>: può mancare. <span className="muted">email</span></p>
+          <p><Chip color="info">(1,N)</Chip> <b>multivalore</b>: più valori per istanza. <span className="muted">telefono</span></p>
+          <p><Chip color="purple">ovale</Chip> <b>composto</b>: ha parti. <span className="muted">indirizzo</span></p>
+          <p className="small">In Suonami: <span className="mono">data_nascita (0,1)</span> di SOLISTA.</p>
+          <Box type="danger" title="Errore tipico">Telefono1, telefono2, telefono3: sono un attributo multivalore, non tre attributi.</Box>
+          <PROVA>Un solista non vuole dare la data di nascita: che cosa cambia nello schema?</PROVA>
+        </div>
+      </Grid>
+    ),
+    note: ['Senza indicazione, un attributo è (1,1): obbligatorio e con un solo valore. Per gli altri casi la cardinalità si scrive accanto al pallino.',
+           'Multivalore e composti non esistono come tali nel modello relazionale: nella ristrutturazione (modulo 9) si trasformano in altre tabelle o in più colonne.',
+           'Risposta alla domanda: nulla nello schema, perché data_nascita è già (0,1). Cambia solo che per quel solista il valore manca.'] },
+
+  { sezione: 'Identificatore', titolo: 'Identificatore interno',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2}>
+          <ER model={M.artista} height="13rem" caption="Un attributo: pallino pieno" />
+          <ER model={M.prenotazione} height="13rem" caption="Più attributi: segmento con pallino pieno" />
+        </Grid>
+        <Glow><p><b>Identificatore</b>: attributo (o gruppo di attributi) che distingue ogni istanza dalle altre. Valori diversi per ogni istanza, mai assenti, e il gruppo è minimo.</p></Glow>
+        <Box type="danger" title="Errore tipico">Scegliere come identificatore un attributo che può ripetersi, come nome o cognome, oppure che può mancare.</Box>
+        <PROVA>In UTENTE sono univoci sia username sia email. Quale identificatore sceglieresti e perché?</PROVA>
+      </div>
+    ),
+    note: ['Il pallino pieno distingue l\'identificatore dall\'attributo normale (pallino vuoto). Quando l\'identificatore ha più attributi, un segmento ne taglia i collegamenti e termina in un pallino pieno.',
+           'Nell\'esempio di PRENOTAZIONE la sala può essere prenotata più volte: solo l\'insieme sala, data e ora è unico.',
+           'Risposta: sono due candidati. In Suonami si usa un codice numerico (id_utente) perché non cambia mai; username ed email restano univoci ma modificabili.'] },
+
+  { sezione: 'Relazioni', titolo: 'Relazioni: legami tra entità',
+    contenuto: () => (
+      <div className="stack">
+        <Glow><p><b>Relazione</b>: legame logico tra due o più entità. Una <b>istanza</b> di relazione è una coppia di istanze, una per entità. Rombo con il nome in maiuscolo.</p></Glow>
+        <Grid cols={2} stretch>
+          <ER model={M.pubblica} view={VISTA} showAttributes={false} showCardinality={false} height="7.5rem" caption="PUBBLICA collega ARTISTA e ALBUM" />
+          <DataTable caption="Istanze di PUBBLICA" columns={['artista', 'album']}
+            rows={[['Lara Vento', 'Venti contrari'], ['Nico Sabbia', 'Sabbie mobili'], ['Kappa Nove', 'Nove vite']]} />
+        </Grid>
+        <Box type="danger" title="Errore tipico">Scrivere «id_artista» dentro ALBUM al posto della relazione. Le chiavi esterne nascono nel modello logico, non nell'E/R.</Box>
+        <PROVA>Lara Vento ha pubblicato tre album. Quante istanze di PUBBLICA la riguardano?</PROVA>
+      </div>
+    ),
+    note: ['La relazione è un insieme di coppie. Ogni riga della tabella a destra è un\'istanza di PUBBLICA. Una coppia non può comparire due volte: lo stesso artista e lo stesso album sono collegati una sola volta.',
+           'Risposta: tre. Una per ogni album pubblicato.'] },
+
+  { sezione: 'Cardinalità', titolo: 'Cardinalità: da quante a quante',
+    contenuto: () => (
+      <Lettura er={{ model: M.pubblica, view: VISTA, showAttributes: false, dim: true, height: '8.5rem' }} passi={[
+        { titolo: 'Si legge un lato alla volta',
+          testo: <p>La cardinalità <span className="mono">(min,max)</span> sta accanto all'entità e risponde a una domanda: <b>in quante istanze di relazione compare un'istanza di questa entità?</b></p> },
+        { titolo: 'Lato ARTISTA: (0,N)', er: { highlight: ['pubblica:artista'] },
+          testo: <p>Ogni artista pubblica da zero a molti album. Un artista appena iscritto può non avere ancora album.</p> },
+        { titolo: 'Lato ALBUM: (1,1)', er: { highlight: ['pubblica:album'] },
+          testo: <p>Ogni album è pubblicato da uno e un solo artista. Non esistono album senza artista, né album con due artisti.</p> },
+        { titolo: 'Conclusione',
+          testo: <div className="stack"><p>I due massimi, N e 1, dicono che è una relazione uno-a-molti.</p><Box type="danger" title="Errore tipico">Leggere la cardinalità dal lato opposto: (0,N) accanto ad ARTISTA non vuol dire che un album ha molti artisti.</Box></div> },
+      ]} />
+    ),
+    note: ['Premete la freccia destra per scorrere i passi. La regola: la cardinalità accanto a un\'entità descrive quante volte quell\'entità partecipa alla relazione.',
+           'Un modo sicuro di leggerla: «ogni ARTISTA partecipa a PUBBLICA da 0 a N volte; ogni ALBUM partecipa a PUBBLICA esattamente 1 volta».',
+           'Mini-esercizio: coprite un lato e fate dire agli studenti la frase dell\'altro.'] },
+
+  { sezione: 'Cardinalità', titolo: 'Partecipazione opzionale e obbligatoria',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2}>
+          <ER model={M.crea} view={VISTA} showAttributes={false} highlight={['crea:utente']} height="8.5rem" caption="CREA: utente (0,N), playlist (1,1)" />
+          <Table head={['Minimo', 'Si chiama', 'Significa']} rows={[
+            ['0', 'Opzionale', 'L\'istanza può non partecipare'],
+            ['1', 'Obbligatoria', 'Partecipa almeno una volta'],
+          ]} />
+        </Grid>
+        <Box type="info" title="In Suonami">Un utente può non aver creato nessuna playlist: nei dati sono 14 su 25. Una playlist esiste sempre perché qualcuno l'ha creata.</Box>
+        <Box type="danger" title="Errore tipico">Mettere (1,N) per «sicurezza»: obbliga ogni utente ad avere una playlist.</Box>
+        <PROVA>Una playlist può esistere senza utente? Che cardinalità ha dal lato PLAYLIST?</PROVA>
+      </div>
+    ),
+    note: ['Il minimo 0 o 1 è la scelta che gli studenti sbagliano più spesso. Il minimo 1 è un obbligo: esprime una regola del dominio e vale per tutte le istanze.',
+           'Risposta: no, (1,1): ogni playlist ha un creatore e uno solo.'] },
+
+  { sezione: 'Cardinalità', titolo: 'Tre tipi di relazione',
+    contenuto: () => (
+      <Lettura er={{ view: VISTA, showAttributes: false, height: '8.5rem' }} passi={[
+        { titolo: 'Uno a uno (1:1)', er: { model: M.capitano },
+          testo: <div className="stack"><p>CAPITANO, dal torneo: ogni squadra ha un capitano e un giocatore capitana al più una squadra.</p><p className="small muted">Massimi: 1 e 1.</p></div> },
+        { titolo: 'Uno a molti (1:N)', er: { model: M.pubblica },
+          testo: <div className="stack"><p>PUBBLICA: un artista pubblica molti album, un album ha un solo artista.</p><p className="small muted">Massimi: N e 1.</p></div> },
+        { titolo: 'Molti a molti (N:N)', er: { model: M.ascolta },
+          testo: <div className="stack"><p>ASCOLTA: un utente ascolta molti brani, un brano è ascoltato da molti utenti.</p><p className="small muted">Massimi: N e N.</p></div> },
+      ]} />
+    ),
+    note: ['Il tipo di una relazione si ricava dai due massimi, ignorando i minimi. È una classificazione utile soprattutto nella traduzione in tabelle: le tre relazioni diventano in modo diverso nello schema logico (modulo 10).',
+           'Errore tipico: dichiarare N:N una relazione che nel testo è 1:N perché «sembra più generale». Il testo decide.',
+           'Domanda per la classe: se un brano potesse avere più generi, APPARTIENE cambierebbe tipo? Sì, diventerebbe N:N.'] },
+
+  { sezione: 'Esercizio', titolo: 'Esercizio: UTENTE, PLAYLIST e CREA',
+    contenuto: () => (
+      <div className="stack">
+        <Esercizio title="Disegna e metti le cardinalità"
+          text={<div className="stack"><p>«Ogni utente ha username ed email univoci. Un utente può creare quante playlist vuole, anche nessuna. Ogni playlist ha un nome, può essere pubblica o privata, ed è stata creata da un solo utente.»</p>
+            <p className="small muted">Disegna le due entità con i loro attributi e l'identificatore, la relazione e le cardinalità.</p></div>}
+          hints={['Quante playlist può avere un utente, al minimo e al massimo?', 'Un utente può essere il creatore di nessuna playlist: il minimo non è 1.', 'Quale attributo distingue una playlist dalle altre, se due utenti usano lo stesso nome?']}
+          steps={[{ title: 'Soluzione', content: <ER model={M.crea} height="min(36vh, 300px)" caption="Utente (0,N), playlist (1,1); id_utente e id_playlist come identificatori" /> }]} />
+        <ActivityBadge href={LINK.schemio.suonami} label="Aprilo in Schemio e prova a ridisegnarlo" icon="✏️" />
+      </div>
+    ),
+    note: ['Lasciate qualche minuto per disegnare su carta o in Schemio, poi aprite i suggerimenti uno alla volta. La soluzione mostra lo schema completo.',
+           'Punti da controllare: pallino pieno sugli identificatori, cardinalità (0,N) dal lato UTENTE e (1,1) dal lato PLAYLIST, nome della relazione al presente («CREA»).',
+           'Il nome della playlist non è un identificatore: due utenti possono usare lo stesso nome. È un vincolo di unicità per utente, che si scrive tra le regole aziendali.'] },
+
+  { sezione: 'Errori tipici', titolo: 'Errori tipici nei diagrammi',
+    contenuto: () => (
+      <CompareTwo
+        left={{ icon: '✖', title: 'Da evitare', color: 'var(--danger)', points: [
+          'Un attributo «genere» dentro BRANO, quando il genere ha descrizione e sottogeneri.',
+          'Cardinalità (0,N) accanto all\'entità sbagliata.',
+          'Relazione chiamata HA, FA, GESTISCE: nomi che non dicono nulla.'] }}
+        right={{ icon: '✔', title: 'Meglio', color: 'var(--success)', points: [
+          'GENERE come entità, collegata a BRANO da APPARTIENE.',
+          'Leggere ogni lato con una frase: «ogni album è pubblicato da uno e un solo artista».',
+          'Verbi precisi: PUBBLICA, COMPRENDE, CREA.'] }} />
+    ),
+    note: ['Tre errori che si vedono in quasi ogni elaborato. Il primo è un attributo che dovrebbe essere un\'entità: se ha proprietà proprie o altre relazioni, è un\'entità.',
+           'Il secondo è leggere la cardinalità al contrario; lo vediamo nella slide dopo. Il terzo è il nome vago: il nome della relazione deve permettere di leggere lo schema come una frase.'] },
+
+  { sezione: 'Errori tipici', titolo: 'Cardinalità sul lato sbagliato',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2}>
+          <ER model={M.sbagliata} view={VISTA} showAttributes={false} height="7.5rem" caption="Sbagliato" />
+          <ER model={M.pubblica} view={VISTA} showAttributes={false} height="7.5rem" caption="Corretto" />
+        </Grid>
+        <Box type="danger" title="Che cosa dice lo schema sbagliato">Ogni artista ha uno e un solo album, e un album può essere di molti artisti. Il contrario di ciò che vuole il testo.</Box>
+        <PROVA>Qual è il test per non sbagliare lato?</PROVA>
+      </div>
+    ),
+    note: ['A sinistra le cardinalità sono scambiate: sembra uguale, ma racconta un\'altra storia. Il test: leggere sempre «ogni X partecipa da min a max volte» partendo dall\'entità a cui la cardinalità è attaccata.',
+           'Risposta: leggere la frase dal lato di ogni entità e verificare che corrisponda al testo.'] },
+
+  { sezione: 'Verifica', titolo: 'Quiz: leggere le cardinalità',
+    contenuto: () => (
+      <div className="stack">
+        <ER model={M.comprende} view={VISTA} showAttributes={false} height="7.5rem" caption="COMPRENDE tra ALBUM e BRANO" />
+        <Grid cols={2} stretch>
+          <Quiz question="Quanti album può contenere un brano?" options={['Nessuno', 'Uno e uno solo', 'Da uno a molti', 'Da zero a molti']} correct={1}
+            explanation="Accanto a BRANO c'è (1,1): il brano sta in un solo album." />
+          <Quiz question="Un album può esistere senza brani?" options={['Sì, (0,N)', 'No, ne ha almeno uno', 'Sì, ma ne ha al massimo uno', 'Dipende dal tipo di album']} correct={1}
+            explanation="Accanto ad ALBUM c'è (1,N): almeno un brano." />
+        </Grid>
+      </div>
+    ),
+    note: 'Due domande sul diagramma. Leggere la cardinalità accanto a ogni entità e formulare la frase prima di rispondere. Il quiz del modulo continua con altre domande.' },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Entità e attributi; identificatore con pallino pieno; attributi opzionali, multivalore e composti.</li>
+          <li>La relazione lega le entità; la cardinalità <span className="mono">(min,max)</span> si legge dal lato di ogni entità.</li>
+          <li>Il tipo (1:1, 1:N, N:N) si ricava dai massimi.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Il quiz del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=5" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Schemio</h3><p className="small">Disegna lo schema di Suonami.</p><ActivityBadge href={LINK.schemio.suonami} label="Apri Schemio" icon="✏️" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Il modello E/R avanzato.</p><ActivityBadge href="../modulo-06-er-avanzato/slide.html" stesso label="Modulo 6" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: 'Ultima slide: tre punti da ricordare e tre collegamenti. Nel modulo successivo arrivano le relazioni con attributi, le ricorsive, l\'identificatore esterno e la generalizzazione.' },
+];
+
+Deck.mount(slides, { modulo: 5, nome: 'Il modello E/R: i costrutti base', corso: 'dbms', indice: '../index.html' });
+
+</script>
+</body>
+</html>

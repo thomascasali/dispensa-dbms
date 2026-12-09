@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 8 · Il modello relazionale · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<style>
+  .viol-sql { white-space: pre-wrap; max-width: 100%; margin: 0; font-family: var(--f-mono); font-size: var(--fs-xs); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: .4rem .6rem; color: var(--text); overflow-wrap: anywhere; }
+  .viol-opz { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .viol-opz .btn { font-size: var(--fs-xs); padding: .3em .7em; }
+  .formula { font-family: var(--f-mono); font-size: var(--fs-body); }
+  .formula u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+const { Box, Glow, Chip, Grid, Card, Btn, Table, CompareTwo, ActivityBadge, Steps, Quiz, Esercizio, DataTable, Rel } = UI;
+const tab = (...nomi) => CASO.suonami.logico.tabelle.filter(t => nomi.includes(t.nome));
+
+/* ---- Violazioni: quale vincolo rifiuta l'inserimento ---- */
+const OPZ = ['Chiave primaria', 'Integrità referenziale', 'Dominio (CHECK)', 'Chiave candidata (UNIQUE)', 'NOT NULL'];
+const CASI = [
+  { sql: "INSERT INTO album\nVALUES (5, 'Eco', 2024, 'album', 2);", giusta: 0,
+    perche: 'L\'album 5 esiste già («Delta»): due righe con la stessa chiave primaria.' },
+  { sql: "INSERT INTO album\nVALUES (21, 'Eco', 2024, 'album', 99);", giusta: 1,
+    perche: 'L\'artista 99 non esiste: il valore di id_artista non compare tra le chiavi di ARTISTA.' },
+  { sql: "INSERT INTO brano\nVALUES (1, 4, 'Tuono', -30, 0, 'Rock');", giusta: 2,
+    perche: 'Una durata negativa viola CHECK (durata_sec > 0): vincolo di dominio.' },
+  { sql: "INSERT INTO utente VALUES (26, 'giulia_b',\n 'g2@example.org', '2008-01-01', '2026-12-01', 'free');", giusta: 3,
+    perche: 'Lo username «giulia_b» è già di un altro utente: username è una chiave candidata.' },
+];
+const Violazioni = () => {
+  const [sel, setSel] = useState({});
+  return (
+    <Grid cols={2} stretch>
+      {CASI.map((c, i) => {
+        const r = sel[i];
+        return (
+          <Card key={i}>
+            <div className="stack">
+              <pre className="viol-sql">{c.sql}</pre>
+              <div className="viol-opz" role="group" aria-label={'Quale vincolo viola l\'inserimento ' + (i + 1)}>
+                {OPZ.map((o, j) => <Btn key={j} small variant={r === j ? (j === c.giusta ? 'success' : 'danger') : 'ghost'} onClick={() => setSel({ ...sel, [i]: j })}>{o}</Btn>)}
+              </div>
+              {r !== undefined && <div className={'feedback ' + (r === c.giusta ? 'ok' : 'ko')}>{r === c.giusta ? '✔ ' + c.perche : '✖ Non è questo. Rileggi i valori inseriti.'}</div>}
+            </div>
+          </Card>
+        );
+      })}
+    </Grid>
+  );
+};
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'Il modello relazionale',
+    sottotitolo: 'Relazioni, chiavi, valori nulli e vincoli di integrità: le regole su cui si regge ogni tabella.',
+    note: ['Dopo lo schema concettuale, che descrive la realtà, arriva il modello con cui i DBMS memorizzano davvero i dati.',
+           'Il modulo dà le definizioni con precisione, perché la progettazione logica e SQL ci si appoggiano. Gli esempi sono tutti presi da Suonami.'] },
+
+  { sezione: 'Struttura', titolo: 'Relazione, tupla, attributo, dominio',
+    contenuto: () => (
+      <div className="stack">
+        <DataTable caption="UTENTE" columns={['id_utente', 'username', 'email', 'data_nascita', 'data_iscrizione', 'piano']} pk={['id_utente']}
+          rows={[[1, 'giulia_b', 'giulia_b@example.org', '2007-05-17', '2021-05-25', 'premium'],
+                 [2, 'marco.r', 'marco_r@example.org', '2007-07-19', '2021-03-09', 'studenti'],
+                 [3, 'sofia04', 'sofia04@example.org', '2008-02-03', '2026-10-18', 'free']]}
+          highlightRows={[1]} highlightCols={['piano']} />
+        <Table head={['Nel modello', 'Nella tabella', 'Esempio']} rows={[
+          ['Relazione', 'L\'intera tabella', 'UTENTE'],
+          ['Tupla', 'Una riga', '(2, marco.r, marco_r@example.org, ...)'],
+          ['Attributo', 'Una colonna', 'piano'],
+          ['Dominio', 'I valori ammessi per un attributo', '{free, premium, studenti}'],
+        ]} />
+      </div>
+    ),
+    note: ['Una relazione, in senso matematico, è un insieme di tuple: sottoinsieme del prodotto cartesiano dei domini dei suoi attributi. Nella pratica è una tabella.',
+           'Attenzione alla parola «relazione»: nel modello relazionale indica la tabella, nel modello E/R è l\'associazione tra entità. Sono due cose diverse.'] },
+
+  { sezione: 'Struttura', titolo: 'Che cosa rende una tabella una relazione',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={3} stretch>
+          <Card tone="info"><h3>Niente duplicati</h3><p className="small">Due righe uguali non possono esistere: la relazione è un insieme.</p></Card>
+          <Card tone="accent"><h3>Ordine irrilevante</h3><p className="small">Né le righe né le colonne hanno un ordine che conti. Si identificano per valore e per nome.</p></Card>
+          <Card tone="success"><h3>Valori atomici</h3><p className="small">Ogni cella contiene un solo valore, non una lista.</p></Card>
+        </Grid>
+        <Box type="danger" title="Questa non è una relazione">
+          <DataTable caption="BRANO_ERRATO" columns={['titolo', 'generi']} rows={[['Bora', 'Synth pop'], ['Bora', 'Synth pop'], ['Aquiloni', 'Indie pop, Synth pop']]} highlightRows={[1, 2]} />
+          <p className="small">La seconda riga ripete la prima. Nella terza, due generi stanno in una sola cella.</p>
+        </Box>
+      </div>
+    ),
+    note: ['Tre proprietà che nel modello E/R non si vedono. Il duplicato si impedisce con una chiave; il valore non atomico si risolve con una tabella a parte (modulo 9, attributi multivalore).',
+           'Su un foglio di calcolo queste regole non ci sono: per questo i fogli, usati come database, producono dati incoerenti.'] },
+
+  { sezione: 'Struttura', titolo: 'Schema e istanza',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <Card tone="info"><h3>Schema (intensione)</h3><p className="small">Nome della relazione e dei suoi attributi. Cambia di rado.</p><Rel tables={tab('utente')} arrows={false} /></Card>
+          <Card tone="accent"><h3>Istanza (estensione)</h3><p className="small">L'insieme di tuple presenti in un momento. Cambia di continuo.</p><DataTable columns={['id_utente', 'username', 'piano']} pk={['id_utente']} rows={[[1, 'giulia_b', 'premium'], [2, 'marco.r', 'studenti']]} /></Card>
+        </Grid>
+        <Box type="info" title="Schema di una base di dati">L'insieme degli schemi di relazione, più i vincoli che le istanze devono rispettare. In Suonami sono dodici relazioni.</Box>
+      </div>
+    ),
+    note: ['Chiave di lettura: la notazione UTENTE(id_utente, username, ...) è lo schema; la tabella con le righe è l\'istanza. Sottolineato l\'attributo chiave primaria.',
+           'Una nuova iscrizione cambia l\'istanza e non lo schema. Aggiungere una colonna cambia lo schema.'] },
+
+  { sezione: 'Valori nulli', titolo: 'Il valore NULL',
+    contenuto: () => (
+      <div className="stack">
+        <DataTable caption="MEMBRO (estratto)" columns={['id_solista', 'id_gruppo', 'dal', 'al', 'ruolo']} pk={['id_solista', 'id_gruppo']} fk={['id_solista', 'id_gruppo']}
+          rows={[[2, 17, 2012, null, 'voce'], [8, 17, 2012, null, 'chitarra'], [14, 17, 2012, 2019, 'batteria'], [12, 17, 2019, null, 'batteria']]}
+          highlightCols={['al']} />
+        <Grid cols={3} stretch>
+          <Card tone="info"><h3>Inesistente</h3><p className="small">Il valore non esiste. L'anno di uscita di chi è ancora nel gruppo.</p></Card>
+          <Card tone="warn"><h3>Sconosciuto</h3><p className="small">Il valore esiste ma non lo conosciamo. La data di nascita di un solista.</p></Card>
+          <Card tone="danger"><h3>Senza informazione</h3><p className="small">Non sappiamo nemmeno se esiste. Va evitato il più possibile.</p></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['NULL non è zero e non è la stringa vuota: è l\'assenza di valore. Lo stesso simbolo copre tre situazioni diverse, e il DBMS non le distingue.',
+           'Nella tabella MEMBRO, NULL in «al» significa «ancora nel gruppo». Nel modello E/R lo avevamo scritto con la cardinalità (0,1).'] },
+
+  { sezione: 'Valori nulli', titolo: 'NULL e i confronti',
+    contenuto: () => (
+      <div className="stack">
+        <Table mono head={['Espressione', 'Con al = NULL', 'In pratica']} rows={[
+          ['al IS NULL', 'vero', 'Trova i membri ancora nel gruppo'],
+          ['al = NULL', 'sconosciuto', 'Non è mai vero, per nessuna riga'],
+          ['al > 2015', 'sconosciuto', 'La riga non compare nel risultato'],
+          ['NULL = NULL', 'sconosciuto', 'Due nulli non sono uguali'],
+        ]} />
+        <p>Ogni confronto con NULL dà un terzo esito, «sconosciuto», e la riga entra nel risultato solo se la condizione è vera. In MEMBRO su 14 righe, <span className="mono">COUNT(*)</span> vale 14 ma <span className="mono">COUNT(al)</span> vale 2: i NULL non si contano.</p>
+        <Box type="tip" title="Dove si vede">Questa logica a tre valori è alla base di WHERE, GROUP BY e delle funzioni di aggregazione.</Box>
+        <div className="row"><ActivityBadge href={LINK.sql.modulo('S06')} label="NULL in SQL: lezione S06" icon="🧪" /></div>
+      </div>
+    ),
+    note: ['Il punto che tutti sbagliano la prima volta: si scrive «al IS NULL», mai «al = NULL». Il secondo non dà errore, ma non trova nulla.',
+           'COUNT(al)=2 perché solo due membri hanno lasciato il gruppo: i dati sono quelli di Suonami.'] },
+
+  { sezione: 'Chiavi', titolo: 'Superchiave, chiave candidata, chiave primaria',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Insieme di attributi di UTENTE', 'Superchiave?', 'Chiave?', 'Motivo']} rows={[
+          ['{id_utente}', 'sì', 'sì', 'Identifica ogni utente'],
+          ['{username}', 'sì', 'sì', 'Univoco per requisiti'],
+          ['{email}', 'sì', 'sì', 'Univoca per requisiti'],
+          ['{username, email}', 'sì', 'no', 'Basta uno dei due: non è minimale'],
+          ['{piano}', 'no', 'no', 'Molti utenti hanno lo stesso piano'],
+          ['{data_iscrizione}', 'no', 'no', 'Più utenti si iscrivono lo stesso giorno'],
+        ]} hlRow={0} />
+        <Box type="info" title="Definizioni">Superchiave: identifica ogni tupla in modo univoco. Chiave candidata: superchiave minimale. Chiave primaria: la candidata scelta come principale, mai NULL.</Box>
+      </div>
+    ),
+    note: ['Superchiave: insieme di attributi che non assume lo stesso valore su due tuple diverse. Minimale: togliendo un attributo non è più superchiave.',
+           'UTENTE ha tre chiavi candidate. Si sceglie id_utente come primaria: più compatta e mai modificata. Le altre diventano UNIQUE.'] },
+
+  { sezione: 'Chiavi', titolo: 'Esercizio: le chiavi di BRANO',
+    contenuto: () => (
+      <Esercizio title="Chiavi di BRANO" text="BRANO(id_album, numero, titolo, durata_sec, esplicito, genere). Quali insiemi di attributi sono superchiavi? Quale è la chiave primaria?"
+        hints={['Il numero di traccia vale solo dentro un album.', 'Due album diversi possono avere un brano con lo stesso titolo.']}
+        steps={[
+          { title: 'Il solo numero', content: <p><span className="mono">{'{numero}'}</span> non è superchiave: ogni album ha una traccia 1.</p> },
+          { title: 'Il solo titolo', content: <p><span className="mono">{'{titolo}'}</span> non è superchiave: più album possono avere un brano con lo stesso titolo.</p> },
+          { title: 'La coppia', content: <p><span className="mono hl">{'{id_album, numero}'}</span> è superchiave e minimale: togliendo uno dei due attributi non identifica più. È la chiave primaria.</p> },
+          { title: 'Le altre', content: <p><span className="mono">{'{id_album, numero, titolo}'}</span> è superchiave ma non minimale: contiene già la chiave.</p> },
+        ]} />
+    ),
+    note: ['Esercizio svolto su BRANO, che richiama l\'identificatore esterno del modulo 7: nella tabella diventa una chiave primaria composta.',
+           'Far notare che id_album è anche una chiave esterna verso ALBUM: parte della chiave primaria e riferimento insieme.'] },
+
+  { sezione: 'Vincoli', titolo: 'Vincoli di dominio e di tupla',
+    contenuto: () => (
+      <div className="stack">
+        <Table mono head={['Vincolo', 'Tipo', 'Dove']} rows={[
+          ['durata_sec > 0', 'dominio', 'BRANO'],
+          ['piano IN (\'free\', \'premium\', \'studenti\')', 'dominio', 'UTENTE'],
+          ['anno BETWEEN 1950 AND 2100', 'dominio', 'ALBUM'],
+          ['al IS NULL OR al >= dal', 'tupla', 'MEMBRO'],
+          ['id_seguace <> id_seguito', 'tupla', 'SEGUE'],
+        ]} />
+        <Grid cols={2} stretch>
+          <Card tone="info"><h3>Di dominio</h3><p className="small">Riguarda un solo attributo: restringe i valori ammessi.</p></Card>
+          <Card tone="accent"><h3>Di tupla</h3><p className="small">Mette in relazione più attributi della stessa riga.</p></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['I vincoli di tupla si valutano riga per riga; non servono altre tabelle. «al ≥ dal» è la regola RV3 che nello schema E/R restava fuori, e «seguace ≠ seguito» è RV1.',
+           'In SQL si scrivono con CHECK. Nella dispensa SQL si vedono nella lezione sui vincoli.'] },
+
+  { sezione: 'Vincoli', titolo: 'Integrità referenziale',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <DataTable caption="ALBUM (estratto)" columns={['id_album', 'titolo', 'id_artista']} pk={['id_album']} fk={['id_artista']} rows={[[1, 'Venti contrari', 1], [2, 'Sabbie mobili', 2], [3, 'Nove vite', 3]]} highlightCols={['id_artista']} />
+          <DataTable caption="ARTISTA (estratto)" columns={['id_artista', 'nome_arte']} pk={['id_artista']} rows={[[1, 'Lara Vento'], [2, 'Nico Sabbia'], [3, 'Kappa Nove']]} highlightCols={['id_artista']} />
+        </Grid>
+        <Box type="info" title="Regola">I valori di una chiave esterna devono comparire come valori della chiave nella tabella riferita. Se la chiave esterna ammette NULL, anche NULL va bene.</Box>
+        <p className="small muted">In ALBUM, id_artista non è mai NULL: ogni album ha un artista, come dice la cardinalità (1,1) di PUBBLICA.</p>
+      </div>
+    ),
+    note: ['La chiave esterna è il modo in cui il modello relazionale rappresenta i legami: non ci sono puntatori, ma valori uguali in due tabelle.',
+           'Il legame con lo schema E/R: una cardinalità minima 1 dal lato della chiave esterna diventa NOT NULL; minima 0 diventa NULL ammesso.'] },
+
+  { sezione: 'Vincoli', titolo: 'Le frecce tra le tabelle',
+    contenuto: () => (
+      <div className="stack">
+        <Rel tables={tab('genere', 'artista', 'solista', 'gruppo', 'membro', 'album', 'brano')} highlight={['album.id_artista']} caption="Chiavi esterne di Suonami (zona catalogo): ogni freccia va dalla chiave esterna alla tabella riferita" />
+        <p className="small muted">Chiave primaria sottolineata, chiave esterna in corsivo. SOLISTA e GRUPPO hanno come chiave primaria una chiave esterna verso ARTISTA.</p>
+      </div>
+    ),
+    note: ['Lo schema logico si scrive così: tabella, attributi, chiave primaria sottolineata, chiavi esterne in corsivo e una freccia verso la tabella riferita.',
+           'Notare id_artista in SOLISTA e GRUPPO: è chiave primaria e chiave esterna insieme. Verrà fuori dalla ristrutturazione della generalizzazione nel modulo 9.'] },
+
+  { sezione: 'Violazioni', titolo: 'Quale vincolo viene violato?',
+    contenuto: () => <Violazioni />,
+    note: ['Esercizio svolto a risposta immediata: per ogni inserimento si sceglie il vincolo violato. L\'ultima opzione, NOT NULL, non è mai la risposta giusta: serve da distrattore.',
+           'Sui dati di Suonami: l\'album 5 esiste, l\'artista 99 non esiste, giulia_b è già registrata. Gli inserimenti si provano nella dispensa SQL.'] },
+
+  { sezione: 'Azioni', titolo: 'Azioni referenziali',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Azione', 'Se cancello la riga riferita', 'In Suonami']} rows={[
+          ['NO ACTION / RESTRICT', 'L\'operazione è rifiutata', 'Un artista con album non si cancella; un genere con brani nemmeno'],
+          ['CASCADE', 'Si cancellano anche le righe che la riferiscono', 'Cancellando un album spariscono i suoi brani; cancellando un utente, le sue playlist'],
+          ['SET NULL', 'La chiave esterna diventa NULL', 'Cancellando un genere, i suoi sottogeneri diventano generi radice'],
+        ]} />
+        <Box type="warn" title="Scelta di progetto">Ogni chiave esterna richiede una scelta, e dipende dal significato: un brano non esiste senza il suo album (CASCADE), un album non vive senza artista (RESTRICT).</Box>
+      </div>
+    ),
+    note: ['Le tre azioni principali. In Suonami: ALBUM.id_artista è RESTRICT, BRANO.id_album è CASCADE, GENERE.genere_padre è SET NULL con ON UPDATE CASCADE.',
+           'Il valore predefinito, se non si scrive nulla, è NO ACTION: rifiuta come RESTRICT.'] },
+
+  { sezione: 'Azioni', titolo: 'Cancellare un album: la cascata',
+    contenuto: () => (
+      <div className="stack">
+        <CodeRiga />
+        <Steps mode="cumulative" steps={[
+          { title: 'ALBUM', content: <p>Sparisce la riga «Nove vite». 1 riga.</p> },
+          { title: 'BRANO', content: <p>La chiave esterna <span className="mono">id_album</span> ha ON DELETE CASCADE: spariscono i suoi 4 brani.</p> },
+          { title: 'CONTIENE e ASCOLTA', content: <p>Le chiavi esterne composte verso BRANO sono a cascata: spariscono anche 5 righe di playlist e 5 righe di ascolti.</p> },
+          { title: 'Totale', content: <p><b>15 righe</b> da un solo DELETE: 1 album, 4 brani, 5 voci di playlist, 5 ascolti.</p> },
+        ]} />
+      </div>
+    ),
+    note: ['Con i dati di Suonami l\'album 3 ha 4 brani, 5 righe in CONTIENE e 5 in ASCOLTA. Il numero totale viene dalle tabelle, non è stimato.',
+           'Per un album pubblicato, in pratica, di solito si preferisce non cancellare: si marca come ritirato. La cascata serve a non lasciare righe orfane.'] },
+
+  { sezione: 'Azioni', titolo: 'Utente, artista, genere: che cosa succede',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Operazione', 'Esito', 'Perché']} rows={[
+          ['Cancello l\'utente sofia04', '15 righe in tutto: l\'utente, 2 playlist, 6 voci, 1 ascolto, 5 legami di follower', 'CASCADE su PLAYLIST, SEGUE, ASCOLTA e, da PLAYLIST, su CONTIENE'],
+          ['Cancello l\'artista «Kappa Nove»', 'Rifiutato', 'Ha un album: RESTRICT su ALBUM.id_artista'],
+          ['Cancello il genere «Rock»', 'Rifiutato', 'Due brani lo usano: NO ACTION su BRANO.genere'],
+          ['Cancello «Rock» dopo aver spostato i suoi brani', 'Riesce: Punk rock e Alternative rock restano senza padre', 'SET NULL su GENERE.genere_padre'],
+        ]} />
+      </div>
+    ),
+    note: ['Quattro casi di Suonami, con i numeri veri del database di esempio. Si possono provare nella dispensa SQL, con PRAGMA foreign_keys attivo in SQLite.',
+           'Il secondo e il terzo caso mostrano il RESTRICT: il DBMS protegge i dati da una cancellazione che lascerebbe righe orfane.'] },
+
+  { sezione: 'Verifica', titolo: 'Due domande di verifica',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Quiz question="Quale insieme è una chiave candidata di UTENTE?"
+          options={['{piano}', '{username, email}', '{username}', '{data_iscrizione}']} correct={2}
+          explanation="Lo username è univoco ed è minimale. {username, email} è superchiave ma non minimale." />
+        <Quiz question="Un'espressione WHERE al = NULL, per ogni riga di MEMBRO, dà:"
+          options={['Vero per i membri ancora nel gruppo', 'Falso per tutti', 'Sconosciuto, e la riga non compare', 'Un errore di sintassi']} correct={2}
+          explanation="Il confronto con NULL è sconosciuto, mai vero. Per trovare i NULL serve IS NULL." />
+      </Grid>
+    ),
+    note: ['Due domande di comprensione: chiavi e valori nulli. Il quiz completo del modulo è nella pagina dedicata.',
+           'Se sbagliano la seconda, riprendere la slide sui confronti e far scrivere la condizione giusta.'] },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Una relazione è un insieme di tuple: niente duplicati, ordine irrilevante, valori atomici.</li>
+          <li>Le chiavi identificano le tuple; la chiave esterna lega due relazioni e l'integrità referenziale la protegge.</li>
+          <li>NULL non è un valore: ogni confronto con NULL è sconosciuto.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Le domande del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=8" label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Vincoli e tabelle in SQL.</p><ActivityBadge href={LINK.sql.modulo('S03')} label="Lezione S03" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">La ristrutturazione dello schema.</p><ActivityBadge href="../modulo-09-ristrutturazione/slide.html" stesso label="Modulo 9" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: 'Il modello relazionale in tre idee: tabelle come insiemi, chiavi per identificare e per collegare, NULL come terzo valore logico. Il modulo 9 prepara lo schema E/R a diventare relazionale; il 10 lo traduce.' },
+];
+
+function CodeRiga() {
+  return <div className="out mono">DELETE FROM album WHERE id_album = 3;</div>;
+}
+
+Deck.mount(slides, { modulo: 8, nome: 'Il modello relazionale', sottotitolo: 'Relazioni, chiavi, valori nulli e vincoli di integrità', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

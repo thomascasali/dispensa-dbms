@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La seconda prova · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+/* Modulo 15 — La seconda prova. Le simulazioni svolte stanno in ../simulazioni/. */
+const { Box, Grid, Card, Table, Flow, CompareTwo, ActivityBadge, Steps, Code, Traccia } = UI;
+
+const PDF = {
+  2015: 'https://www.istruzione.it/esame_di_stato/201415/Istituti%20tecnici/Ordinaria/M963_ORD.pdf',
+  2017: 'https://www.istruzione.it/esame_di_stato/201617/Istituti%20tecnici/Ordinaria/I044_ORD17.pdf',
+  2019: 'https://www.istruzione.it/esame_di_stato/201819/Istituti%20tecnici/Ordinaria/AB42_ORD19.pdf',
+  2023: 'https://www.istruzione.it/esame_di_stato/202223/Istituti%20tecnici/Ordinaria/A038_ORD23.pdf',
+  '2025o': 'https://www.istruzione.it/esame_di_stato/202425/Istituti%20tecnici/Ordinaria/A038_ORD25.pdf',
+  '2025s': 'https://www.istruzione.it/esame_di_stato/202425/Istituti%20tecnici/Straordinaria/A038_STR25.pdf',
+};
+
+const SIM = (slug, label) => <ActivityBadge href={'../simulazioni/' + slug + '.html'} stesso label={label} icon="→" />;
+
+const QUERY_CARTA = `-- d) l'esperto con più validazioni fake
+SELECT x.nome, x.cognome, COUNT(*) AS n
+FROM etichettatura AS e
+  JOIN esperto AS x ON x.id_esperto = e.id_esperto
+WHERE e.fase = 'validazione' AND e.result = 'Fake'
+GROUP BY x.id_esperto, x.nome, x.cognome
+HAVING COUNT(*) >= ALL (SELECT COUNT(*)
+                        FROM etichettatura
+                        WHERE fase = 'validazione' AND result = 'Fake'
+                        GROUP BY id_esperto);`;
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'La seconda prova',
+    sottotitolo: 'Com\'è fatta la traccia, come si valuta, un metodo in sei passi e sei simulazioni svolte.',
+    note: ['Il modulo chiude il corso: non introduce argomenti nuovi, mette in ordine quelli dei moduli precedenti in vista della prova scritta.',
+           'Le simulazioni sono pagine a parte, una per traccia: in classe se ne apre una alla volta, a casa si svolgono su carta prima di guardare la soluzione.'] },
+
+  { sezione: 'La prova', titolo: 'Com\'è fatta la traccia',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <Card tone="accent"><h3>Prima parte, obbligatoria</h3>
+            <ul className="small">
+              <li>analisi della realtà e ipotesi aggiuntive</li>
+              <li>schema concettuale (E/R)</li>
+              <li>schema logico</li>
+              <li>DDL di una parte delle tabelle, con i vincoli</li>
+              <li>alcune query, di solito quattro (a, b, c, d)</li>
+              <li>progetto della parte web e codice di una pagina</li>
+            </ul></Card>
+          <Card tone="info"><h3>Seconda parte</h3>
+            <p className="small">Quattro quesiti, se ne svolgono <strong>due</strong>. Alcuni estendono il caso della prima parte, altri sono indipendenti: normalizzazione, permessi, transazioni, teoria.</p></Card>
+        </Grid>
+        <p className="small">Durata massima 6 ore; non si lascia l'istituto prima di 3 ore. Sono ammessi i manuali di riferimento dei linguaggi e il dizionario di italiano.</p>
+        <Box type="warn" title="Quale disciplina">La disciplina della seconda prova la sceglie il Ministero ogni anno, a inizio anno solare. Per l'articolazione Informatica nel 2024 e nel 2026 è stata Sistemi e reti; anche quelle tracce hanno spesso una parte dati.</Box>
+      </div>
+    ),
+    note: ['Le regole su durata e strumenti ammessi sono scritte in fondo a ogni traccia: quelle citate qui vengono dalla traccia ordinaria di Informatica più recente.',
+           'Conviene far vedere un PDF vero, per esempio quello delle fake news, e far notare dove stanno le richieste numerate.'] },
+
+  { sezione: 'La prova', titolo: 'Come viene valutata',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Indicatore della griglia', 'Punti max (da verificare)']} rows={[
+          ['Padronanza delle conoscenze disciplinari (i nuclei fondanti: basi di dati, SQL, web)', '4'],
+          ['Padronanza delle competenze tecnico-professionali: analisi del caso, scelte e procedimenti', '6'],
+          ['Completezza dello svolgimento e correttezza degli elaborati tecnici', '6'],
+          ['Capacità di argomentare, collegare e sintetizzare con il linguaggio specifico', '4'],
+        ]} hlRow={1} />
+        <Box type="warn" title="Pesi da verificare">I punteggi di questa tabella sono indicativi: vanno controllati sul Quadro di riferimento della seconda prova per Informatica e telecomunicazioni, adottato con il <a className="text-link" href="https://mim.gov.it/documents/20182/0/DM+769+.pdf/f629b64e-c2af-47e9-b889-c131f35f1fdf" target="_blank" rel="noopener noreferrer">DM 769 del 2018</a> (allegati per gli istituti tecnici). Totale 20 punti; la commissione divide ogni indicatore in livelli con i propri descrittori.</Box>
+        <Box type="tip" title="Che cosa vuol dire in pratica">Dieci punti su venti premiano l'analisi e la completezza: uno schema coerente con ipotesi chiare vale più di un codice PHP lungo.</Box>
+      </div>
+    ),
+    note: ['Gli indicatori vengono dai quadri di riferimento del DM 769 del 2018 per l\'indirizzo Informatica e telecomunicazioni. I pesi non sono stati confrontati con il testo ufficiale (il PDF del decreto è una scansione): prima di usarli in classe vanno verificati sul QdR e sulla griglia che la commissione allega al verbale, che è quella che conta il giorno della prova.',
+           'Far notare il terzo indicatore: «completezza» significa che una richiesta saltata costa punti anche se il resto è perfetto.'] },
+
+  { sezione: 'Metodo', titolo: 'Un metodo in sei passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '1', label: 'Lettura', sub: 'due volte, con la matita' },
+          { icon: '2', label: 'Ipotesi', sub: 'ciò che la traccia non dice', color: 'var(--info)' },
+          { icon: '3', label: 'E/R', sub: 'entità, relazioni, vincoli', color: 'var(--info)' },
+          { icon: '4', label: 'Logico', sub: 'tabelle e chiavi', color: 'var(--accent)' },
+          { icon: '5', label: 'SQL', sub: 'DDL e query', color: 'var(--success)' },
+          { icon: '6', label: 'Web', sub: 'pagine e codice', color: 'var(--success)' },
+        ]} />
+        <p>Ogni passo usa il risultato del precedente: una query difficile da scrivere spesso segnala un errore nello schema, non nella query.</p>
+      </div>
+    ),
+    note: ['È lo stesso percorso del corso, dai requisiti al codice. La differenza è che all\'esame si fa in sei ore e senza computer.',
+           'Il consiglio pratico: tornare indietro è permesso. Se la query c non si riesce a scrivere, si ricontrolla lo schema prima di forzare la query.'] },
+
+  { sezione: 'Metodo', titolo: 'Leggere la traccia',
+    contenuto: () => (
+      <Steps mode="cumulative" steps={[
+        { title: 'Prima lettura, senza scrivere', content: <p>Si capisce di che cosa parla e chi usa il sistema. Si leggono anche le query richieste: dicono quali dati devono esistere.</p> },
+        { title: 'Seconda lettura, con la matita', content: <p>Sostantivi che hanno proprietà proprie → candidate entità. Verbi tra due sostantivi → candidate relazioni. «Uno o più», «al massimo», «eventualmente» → cardinalità.</p> },
+        { title: 'Si segnano i dubbi', content: <p>Ogni punto ambiguo diventa un'ipotesi da scrivere. Esempio: «il giocatore è riconosciuto dal numero di maglia» non basta, serve anche la squadra.</p> },
+        { title: 'Si controllano le query', content: <p>Per ogni query si verifica che i dati usati compaiano nello schema. «Le ultime tre partite» richiede una data nella partita.</p> },
+      ]} />
+    ),
+    note: ['L\'esempio del numero di maglia viene dalla traccia straordinaria del basket: la traccia stessa dice che il giocatore è riconosciuto da numero e squadra.',
+           'Il quarto passo è quello che si salta più spesso: si progetta lo schema e solo alla fine ci si accorge che una query chiede un dato che non c\'è.'] },
+
+  { sezione: 'Metodo', titolo: 'Ipotesi aggiuntive: quali scrivere',
+    contenuto: () => (
+      <div className="stack">
+        <CompareTwo
+          left={{ icon: '✓', title: 'Utili', color: 'var(--success)', points: [
+            'Si gestisce una sola stagione: un giocatore non cambia squadra.',
+            'Motivazione e nota ci sono solo se la news è fake.',
+            'Le analisi usano solo le news validate.',
+            'Un passeggero prenota al massimo una volta lo stesso viaggio.'] }}
+          right={{ icon: '✗', title: 'Inutili o dannose', color: 'var(--danger)', points: [
+            'Il database sarà sicuro e veloce.',
+            'Ogni tabella avrà un id.',
+            'Gli utenti useranno il sito correttamente.',
+            'Le news fake non saranno troppe.'] }} />
+        <p className="small">Un'ipotesi utile si ritrova in una scelta dello schema: una cardinalità, un vincolo, una colonna NULL.</p>
+      </div>
+    ),
+    note: ['Le ipotesi a sinistra vengono dalle simulazioni del basket, delle fake news e del car pooling: ognuna corrisponde a un vincolo o a una scelta di cardinalità.',
+           'Quelle a destra non decidono niente: sono frasi che occupano spazio e non danno punti. Un buon test è chiedersi quale parte dello schema cambierebbe se l\'ipotesi fosse falsa.'] },
+
+  { sezione: 'Metodo', titolo: 'Controlli su E/R e schema logico',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Card tone="info"><h3>Schema E/R</h3>
+          <ul className="small">
+            <li>ogni entità ha un identificatore</li>
+            <li>cardinalità su tutti i rami, lette a voce</li>
+            <li>attributi delle relazioni N:N dove servono (data, voto, quantità)</li>
+            <li>generalizzazioni con copertura dichiarata</li>
+            <li>vincoli non esprimibili scritti sotto lo schema</li>
+          </ul></Card>
+        <Card tone="accent"><h3>Schema logico</h3>
+          <ul className="small">
+            <li>ogni N:N è diventata una tabella</li>
+            <li>chiave esterna dal lato N delle 1:N</li>
+            <li>chiave primaria sottolineata, esterne indicate</li>
+            <li>niente attributi composti o multivalore</li>
+            <li>nomi uguali a quelli usati poi nel DDL</li>
+          </ul></Card>
+      </Grid>
+    ),
+    note: ['Sono le due liste da ripassare prima di consegnare: dieci controlli in tutto, si fanno in cinque minuti.',
+           'L\'ultimo punto della seconda lista sembra banale, ma i commissari confrontano schema logico e DDL: nomi diversi fanno pensare a due schemi diversi.'] },
+
+  { sezione: 'Metodo', titolo: 'SQL su carta',
+    contenuto: () => (
+      <div className="stack">
+        <Code code={QUERY_CARTA} lang="sql" title="query d della simulazione 2025 (fake news), in MySQL" keys={false} />
+        <p className="small">Si scrive per prima la consegna come commento. Ogni colonna nel SELECT che non è un aggregato sta nel GROUP BY. I valori dati dall'utente si scrivono come esempio oppure come parametro (<span className="mono">?</span>), dichiarandolo.</p>
+      </div>
+    ),
+    note: ['Su carta non c\'è un DBMS che segnala gli errori: le due regole che salvano più punti sono il GROUP BY completo e gli alias espliciti.',
+           'La versione con >= ALL è una delle tre forme del «massimo di un conteggio»; nelle simulazioni compaiono anche la sottoquery nel FROM e la CTE con WITH. SQLite non conosce ALL: questa forma si prova in MySQL. Qui manca il filtro sull\'ultimo mese, per brevità.'] },
+
+  { sezione: 'Metodo', titolo: 'La parte web',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <Card tone="accent"><h3>Progetto</h3>
+            <ul className="small">
+              <li>architettura: browser, server web con PHP, DBMS</li>
+              <li>elenco delle pagine e di chi le usa</li>
+              <li>autenticazione e ruoli, se ci sono utenti diversi</li>
+            </ul></Card>
+          <Card tone="success"><h3>Codice di una pagina</h3>
+            <ul className="small">
+              <li>connessione con PDO, in un file a parte</li>
+              <li>query con prepared statement</li>
+              <li>output con htmlspecialchars</li>
+              <li>poche righe, ma complete e coerenti con lo schema</li>
+            </ul></Card>
+        </Grid>
+        <Box type="tip" title="Una pagina sola, fatta bene">Di solito la traccia chiede il codice di una funzionalità a scelta: si sceglie quella che usa una query già scritta.</Box>
+      </div>
+    ),
+    note: ['Riprende il modulo 14. Il codice lato server non deve essere lungo: deve mostrare che i dati arrivano dal database in modo sicuro.',
+           'Scegliere una pagina che riusa una query già scritta fa risparmiare tempo e mostra coerenza tra le parti.'] },
+
+  { sezione: 'Metodo', titolo: 'Gestire sei ore',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Fase', 'Tempo indicativo']} rows={[
+          ['Lettura, ipotesi e scelta dei due quesiti', '30 minuti'],
+          ['Schema E/R e vincoli', '1 ora'],
+          ['Schema logico e DDL', '1 ora'],
+          ['Query', '1 ora'],
+          ['Parte web', '45 minuti'],
+          ['Due quesiti della seconda parte', '1 ora e 15'],
+          ['Rilettura e bella copia', '30 minuti'],
+        ]} hlRow={1} />
+        <p className="small">Lo schema viene prima del codice: un errore nell'E/R si porta dietro tutto il resto.</p>
+      </div>
+    ),
+    note: ['I tempi sono indicativi e vanno provati in una simulazione completa: chi è più lento sull\'E/R recupera sulle query, o viceversa.',
+           'I quesiti si scelgono all\'inizio, dopo la prima lettura, così il cervello ci lavora mentre si fa la prima parte.'] },
+
+  { sezione: 'Simulazioni', titolo: 'Simulazioni 2015 e 2017',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <Traccia year={2015} code="M963" title="Web community di eventi dal vivo" excerpt="Iscritti, eventi per categoria e provincia, artisti e commenti con voto." href={PDF[2015]} />
+          {SIM('2015-eventi-live', 'Apri la simulazione 2015')}
+        </div>
+        <div className="stack">
+          <Traccia year={2017} code="I044" title="Piattaforma web di car pooling" excerpt="Autisti e passeggeri, viaggi, prenotazioni e feedback nelle due direzioni." href={PDF[2017]} />
+          {SIM('2017-car-pooling', 'Apri la simulazione 2017')}
+        </div>
+      </Grid>
+    ),
+    note: ['La 2015 allena le N:N con attributi e il NOT EXISTS; la 2017 la generalizzazione totale e l\'identificatore esterno del feedback.',
+           'Le sintesi delle tracce sono scritte per la dispensa: il testo integrale è sempre nel PDF ufficiale.'] },
+
+  { sezione: 'Simulazioni', titolo: 'Simulazioni 2019 e 2023',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <Traccia year={2019} title="Punti di interesse di una città d'arte" excerpt="Contenuti multimediali in più lingue e biglietti con tre tariffe: solo la parte dati." href={PDF[2019]} />
+          {SIM('2019-punti-interesse', 'Apri la simulazione 2019')}
+        </div>
+        <div className="stack">
+          <Traccia year={2023} code="A038" title="Piattaforma di giochi educativi" excerpt="Docenti, classi e giochi didattici in cui gli studenti raccolgono monete virtuali." href={PDF[2023]} />
+          {SIM('2023-giochi-educativi', 'Apri la simulazione 2023')}
+        </div>
+      </Grid>
+    ),
+    note: ['La traccia 2019 era comune a Informatica e Sistemi e reti: qui si svolge solo la parte di basi di dati, e le query sono scritte per la dispensa.',
+           'La 2023 ha una relazione ternaria e un vincolo che si realizza con un trigger: è la più impegnativa delle sei.'] },
+
+  { sezione: 'Simulazioni', titolo: 'Simulazioni 2025',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <Traccia year={2025} code="A038" title="Etichettare un dataset di news" excerpt="Esperti junior e senior etichettano le news, poi si analizzano le fake per argomento." href={PDF['2025o']} />
+          {SIM('2025-fake-news', 'Apri la simulazione 2025, ordinaria')}
+        </div>
+        <div className="stack">
+          <Traccia year={2025} code="A038" title="Statistiche delle partite di basket (straordinaria)" excerpt="Un software registra le azioni di gioco per calcolare statistiche per partita e giocatore." href={PDF['2025s']} />
+          {SIM('2025-basket', 'Apri la simulazione 2025, straordinaria')}
+        </div>
+      </Grid>
+    ),
+    note: ['Le due tracce più recenti. Le fake news allenano le due fasi di etichettatura e un dato derivato da non memorizzare; il basket due relazioni tra le stesse entità e una sottoquery con LIMIT.',
+           'L\'indice di tutte le simulazioni è in simulazioni/index.html.'] },
+
+  { sezione: 'Seconda parte', titolo: 'Quesiti che ritornano',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Tema', 'Nelle simulazioni', 'Dove ripassare']} rows={[
+          ['Estendere lo schema e scrivere la pagina', '2015, 2017, 2019, 2023', 'moduli 7, 10 e 14'],
+          ['Portare una tabella in terza forma normale', '2015, 2023', 'modulo 11'],
+          ['Utenti, permessi e GRANT', '2019, 2025 straordinaria', 'modulo 14, SQL S12'],
+          ['Accesso concorrente e transazioni', '2025', 'modulo 3'],
+          ['GROUP BY, HAVING, viste, ALTER TABLE', '2023, 2025 straordinaria', 'SQL S08 e S11'],
+        ]} />
+        <div className="row"><ActivityBadge href="../simulazioni/index.html" stesso label="Tutte le simulazioni" icon="→" /><ActivityBadge href={LINK.sql.modulo('S13')} label="SQL S13: verso la seconda prova" icon="→" /></div>
+      </div>
+    ),
+    note: ['La tabella conta solo i quesiti delle sei simulazioni svolte. Il più frequente è l\'estensione del caso della prima parte: chi ha fatto bene lo schema lo risolve in poco tempo.',
+           'Un quesito di sola teoria, come la normalizzazione, è una buona scelta per chi è sicuro della definizione: si sa in anticipo che cosa scrivere.'] },
+
+  { sezione: 'Seconda parte', titolo: 'Errori che costano punti',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Box type="danger" title="Nello schema">
+          <ul className="small">
+            <li>N:N lasciata senza tabella</li>
+            <li>chiave esterna sul lato sbagliato</li>
+            <li>dato derivato memorizzato senza dirlo</li>
+            <li>ipotesi scritte ma non usate</li>
+          </ul></Box>
+        <Box type="danger" title="Nel codice">
+          <ul className="small">
+            <li>colonna nel SELECT e non nel GROUP BY</li>
+            <li>condizione su un aggregato nel WHERE</li>
+            <li>filtro nel WHERE che annulla un LEFT JOIN</li>
+            <li>valori dell'utente concatenati nella query</li>
+          </ul></Box>
+      </Grid>
+    ),
+    note: ['Ogni errore in elenco compare almeno una volta nelle spiegazioni delle simulazioni, con la versione corretta.',
+           'Il terzo errore del codice è il più sottile: nella simulazione delle fake news, query c, le condizioni stanno nell\'ON proprio per evitarlo.'] },
+
+  { sezione: 'Riepilogo', titolo: 'Mappa del corso e verifica finale',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Parte', 'Moduli']} rows={[
+          ['Basi', '1 Sistemi informativi · 2 DBMS · 3 Modelli e transazioni · 4 Metodologia'],
+          ['Concettuale', '5 E/R base · 6 E/R avanzato · 7 Progettazione guidata'],
+          ['Logica e fisica', '8 Relazionale · 9 Ristrutturazione · 10 Traduzione · 11 Normalizzazione · 12 Algebra · 13 Fisica'],
+          ['Applicazioni', '14 Web e sicurezza · 15 Seconda prova'],
+        ]} />
+        <div className="row">
+          <ActivityBadge href="../quiz/quiz.html?modulo=finale" stesso label="Verifica finale: tutti i moduli" icon="→" />
+          <ActivityBadge href="../quiz/quiz.html?modulo=15" stesso label="Quiz del modulo 15" icon="→" />
+          <ActivityBadge href="../index.html" stesso label="Indice della dispensa" icon="→" />
+        </div>
+      </div>
+    ),
+    note: ['La verifica finale pesca domande da tutti i moduli; il quiz del modulo 15 riguarda solo la prova.',
+           'La mappa riassume il corso in quattro parti: chi ha dubbi su un passo del metodo sa quale modulo riaprire.'] },
+];
+
+Deck.mount(slides, { modulo: 15, nome: 'La seconda prova', corso: 'dbms', indice: '../index.html' });
+</script>
+</body>
+</html>

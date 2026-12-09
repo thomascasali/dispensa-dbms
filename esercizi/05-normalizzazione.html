@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esercizio 5 · Normalizzazione · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .griglia-es { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  a.scheda-es { display: flex; flex-direction: column; gap: 4px; text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-height: 44px; color: var(--text); }
+  a.scheda-es:hover { border-color: var(--info); background: var(--bg-light); }
+  a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
+  a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script src="esercizio.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Chip, Grid, Card, Table, ActivityBadge, Code, Esercizio, DataTable, FD, Algebra, Steps, Rel } = UI;
+const { Meta, Req, Sfida, Naviga } = Es;
+const modello = Es.modello, tab = Es.tab;
+const MODELLI = {"palestra":{"entita":[["istruttore","ISTRUTTORE",120,150,["*id_istruttore","nome","cognome","telefono"]],["corso","CORSO",520,150,["*nome","livello","durata_min"]],["iscritto","ISCRITTO",520,440,["*codice_fiscale","nome","cognome","data_nascita","email?"]]],"relazioni":[["tiene","TIENE",320,150,[],["istruttore:0,N","corso:1,1"]],["iscrizione","ISCRIZIONE",520,300,["data_iscrizione","abbonamento"],["iscritto:0,N","corso:0,N"]]],"vincoli":["RV1 Un iscritto non si iscrive due volte allo stesso corso"]},"negozio":{"entita":[["categoria","CATEGORIA",440,440,["*nome"]],["prodotto","PRODOTTO",520,140,["*codice","nome","prezzo_listino","quantita_magazzino"]],["ordine","ORDINE",920,160,["*id_ordine","data","stato"]],["cliente","CLIENTE",920,500,["*id_cliente","email","nome","cognome","indirizzo{via,civico,cap,citta}","telefono+"]]],"relazioni":[["sottocategoria_di","SOTTOCATEGORIA_DI",150,440,[],["categoria:0,1/figlia","categoria:0,N/padre"]],["appartiene","APPARTIENE",480,300,[],["prodotto:1,1","categoria:0,N"]],["contiene","CONTIENE",720,160,["quantita","prezzo_applicato"],["ordine:1,N","prodotto:0,N"]],["effettua","EFFETTUA",920,330,[],["cliente:0,N","ordine:1,1"]]],"vincoli":["RV1 La quantità ordinata di un prodotto non supera la giacenza al momento dell'ordine"]}};
+const RIS = {"a":{"expr":"π titolo (σ esplicito = 1 ∧ durata_sec > 200 (BRANO))","sql":"SELECT DISTINCT titolo\nFROM brano\nWHERE esplicito = 1 AND durata_sec > 200;","result":{"columns":["titolo"],"rows":[["Settima vita"],["Gatto nero"],["Faro spento"]],"caption":"Risultato"}},"b":{"expr":"π nome_arte (σ tipo = 'EP' (ALBUM) ⋈ ARTISTA)","sql":"SELECT DISTINCT ar.nome_arte\nFROM album al\nJOIN artista ar ON ar.id_artista = al.id_artista\nWHERE al.tipo = 'EP';","result":{"columns":["nome_arte"],"rows":[["Aurora Fiumi"],["Sara Onda"],["Polvere di Gesso"],["Yuki Moro"],["Giada Luce"]],"caption":"Risultato"}},"c":{"expr":"π username (UTENTE ⋈ (π id_utente (UTENTE) − π id_utente (ASCOLTA)))","sql":"SELECT username\nFROM utente\nWHERE id_utente NOT IN (SELECT id_utente FROM ascolta);","result":{"columns":["username"],"rows":[["alice.m"],["beatrice_z"],["emma_k"],["ginevra.s"],["marco.r"],["pietro.v"]],"caption":"Risultato"}},"d":{"expr":"π b.id_seguito (σ a.id_seguace = 3 (ρ a (SEGUE) ⋈ a.id_seguito = b.id_seguace ρ b (SEGUE)))","sql":"SELECT DISTINCT b.id_seguito\nFROM segue a\nJOIN segue b ON a.id_seguito = b.id_seguace\nWHERE a.id_seguace = 3;","result":{"columns":["id_seguito"],"rows":[[6],[15],[23],[2],[13]],"caption":"Risultato"}}};
+const COL = ['id_persona', 'persona', 'classe', 'coordinatore', 'isbn', 'titolo', 'editore', 'copia', 'collocazione', 'data_inizio'];
+const RIGHE = [
+  [3, 'Cecilia Urbinati', '4AINF', 'Costa', '9788800012225', 'Algoritmi per tutti', 'Tramontana', 1, 'INF-06/1', '2026-02-09'],
+  [3, 'Cecilia Urbinati', '4AINF', 'Costa', '9788800012225', 'Algoritmi per tutti', 'Tramontana', 1, 'INF-06/1', '2026-10-05'],
+  [15, 'Stella Lombardini', '4AINF', 'Costa', '9788800012225', 'Algoritmi per tutti', 'Tramontana', 2, 'INF-06/2', '2026-05-15'],
+  [15, 'Stella Lombardini', '4AINF', 'Costa', '9788800012225', 'Algoritmi per tutti', 'Tramontana', 2, 'INF-06/2', '2026-10-07'],
+  [2, 'Brando Neri', '3BINF', 'Rizzo', '9788800015554', 'Il signor Nessuno e la luna', 'Il Girasole', 2, 'RAG-15/2', '2026-03-14'],
+  [2, 'Brando Neri', '3BINF', 'Rizzo', '9788800014441', 'La citta\' di vetro e sale', 'Casa Editrice Rondine', 2, 'NAR-12/2', '2026-05-25'],
+];
+const proietta = (cols) => {
+  const idx = cols.map(c => COL.indexOf(c)), viste = {}, out = [];
+  RIGHE.forEach(r => { const t = idx.map(i => r[i]), k = JSON.stringify(t); if (!viste[k]) { viste[k] = 1; out.push(t); } });
+  return out;
+};
+
+function App() {
+  return (
+    <UI.Pagina titolo="Esercizio 5 · Normalizzazione" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
+      <div className="stack-lg">
+        <Meta livello={3} tipo="Svolto" tempo="40 minuti" temi={['dipendenze funzionali', '2NF', '3NF', 'decomposizione senza perdita']} />
+        <Req titolo="Consegna">
+          <p>La segreteria tiene i prestiti della biblioteca in un foglio di calcolo, una riga per prestito. Porta la tabella in terza forma normale: individua le dipendenze funzionali, scomponi la tabella e controlla che la scomposizione non perda informazione.</p>
+        </Req>
+        <DataTable caption="PRESTITI_FOGLIO" columns={COL} rows={RIGHE} />
+        <Steps mode="single" steps={[
+          { title: '1. Anomalie e chiave', content: (
+            <div className="stack">
+              <ul>
+                <li><b>Aggiornamento</b>: se «Tramontana» cambia nome, vanno modificate quattro righe: una dimenticata e il foglio si contraddice.</li>
+                <li><b>Inserimento</b>: un libro nuovo non si può registrare finché nessuno lo prende in prestito.</li>
+                <li><b>Cancellazione</b>: cancellando l'unico prestito de «Il signor Nessuno e la luna» sparisce anche il libro con la sua collocazione.</li>
+              </ul>
+              <Box type="info" title="Chiave">
+                Una riga è un prestito di una persona, di una copia di un libro, in una data: la chiave è <span className="mono hl">(id_persona, isbn, copia, data_inizio)</span>.
+              </Box>
+            </div>) },
+          { title: '2. Le dipendenze funzionali', content: (
+            <div className="stack">
+              <p>Si ricavano dal significato dei dati, non guardando le righe di esempio:</p>
+              <div className="stack">
+                <FD left={['id_persona']} right={['persona', 'classe']} note="Una persona ha un nome e una classe." />
+                <FD left={['classe']} right={['coordinatore']} note="Ogni classe ha un coordinatore." />
+                <FD left={['isbn']} right={['titolo', 'editore']} note="Un ISBN individua titolo ed editore." />
+                <FD left={['isbn', 'copia']} right={['collocazione']} note="La collocazione dipende dalla copia fisica." />
+              </div>
+            </div>) },
+          { title: '3. Prima forma normale', content: (
+            <Box type="success" title="Già in 1NF">
+              Ogni cella contiene un solo valore e le righe sono distinte. Nessuna modifica necessaria.
+            </Box>) },
+          { title: '4. Seconda forma normale', content: (
+            <div className="stack">
+              <p>La chiave è composta, e tre dipendenze usano solo una <i>parte</i> della chiave: sono dipendenze parziali. Si estraggono in tabelle proprie.</p>
+              <Grid cols={2}>
+                <DataTable caption="PERSONA" columns={['id_persona', 'persona', 'classe', 'coordinatore']} pk={['id_persona']} rows={proietta(['id_persona', 'persona', 'classe', 'coordinatore'])} />
+                <DataTable caption="LIBRO" columns={['isbn', 'titolo', 'editore']} pk={['isbn']} rows={proietta(['isbn', 'titolo', 'editore'])} />
+                <DataTable caption="COPIA" columns={['isbn', 'copia', 'collocazione']} pk={['isbn', 'copia']} fk={['isbn']} rows={proietta(['isbn', 'copia', 'collocazione'])} />
+                <DataTable caption="PRESTITO" columns={['id_persona', 'isbn', 'copia', 'data_inizio']} pk={['id_persona', 'isbn', 'copia', 'data_inizio']} fk={['id_persona', 'isbn', 'copia']} rows={proietta(['id_persona', 'isbn', 'copia', 'data_inizio'])} />
+              </Grid>
+            </div>) },
+          { title: '5. Terza forma normale', content: (
+            <div className="stack">
+              <p>In PERSONA resta una dipendenza transitiva: <span className="mono">id_persona → classe → coordinatore</span>. Il coordinatore dipende dalla classe, non dalla persona: si estrae.</p>
+              <Grid cols={2}>
+                <DataTable caption="PERSONA" columns={['id_persona', 'persona', 'classe']} pk={['id_persona']} fk={['classe']} rows={proietta(['id_persona', 'persona', 'classe'])} />
+                <DataTable caption="CLASSE" columns={['classe', 'coordinatore']} pk={['classe']} rows={proietta(['classe', 'coordinatore'])} />
+              </Grid>
+            </div>) },
+          { title: '6. Lo schema finale e la verifica', content: (
+            <div className="stack">
+              <pre className="mono small" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{`CLASSE(classe, coordinatore)
+PERSONA(id_persona, persona, classe*)
+LIBRO(isbn, titolo, editore)
+COPIA(isbn*, copia, collocazione)
+PRESTITO(id_persona*, isbn*, copia*, data_inizio)`}</pre>
+              <ul>
+                <li><b>Senza perdita</b>: unendo con join naturale le cinque tabelle si ricostruisce esattamente il foglio, sei righe.</li>
+                <li><b>Dipendenze conservate</b>: ognuna delle quattro dipendenze sta ora dentro una sola tabella, dove la sua parte sinistra è la chiave.</li>
+                <li><b>Anomalie risolte</b>: l'editore è scritto una volta; un libro esiste senza prestiti; cancellare un prestito non cancella il libro.</li>
+              </ul>
+              <Box type="tip" title="Confronto con lo schema E/R">
+                Lo schema ottenuto è quasi quello della biblioteca (esercizio 4): una buona progettazione E/R porta già a tabelle normalizzate, e la normalizzazione serve da verifica.
+              </Box>
+            </div>) },
+        ]} />
+        <Naviga prec={['04-traduzione.html', 'Traduzione']} succ={['06-algebra.html', 'Algebra relazionale']} />
+      </div>
+    </UI.Pagina>
+  );
+}
+
+Deck.imposta({ corso: 'dbms' });
+UI.render(<App />);
+</script>
+</body>
+</html>

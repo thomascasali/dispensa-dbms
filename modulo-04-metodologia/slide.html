@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulo 4 · Progettare una base di dati · Dispensa DBMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
+<script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="../assets/link.js"></script>
+<script src="../assets/deck.js"></script>
+<style>
+/* Stili del modulo: solo token di style.css */
+.n { color: var(--info-t); border-bottom: 2px solid var(--info-t); font-weight: 600; }
+.v { color: var(--accent); border-bottom: 2px dashed var(--accent); font-weight: 600; }
+.lettura { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.lettura .lt-txt h3 { font-family: var(--f-title); color: var(--accent); margin: 0 0 .4em; }
+.lettura .lt-nav { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+@media (max-width: 900px) { .lettura { grid-template-columns: minmax(0, 1fr); } }
+.prova { margin: 0; padding: .55em .9em; border-left: 4px solid var(--accent); background: var(--bg-card); border-radius: 6px; }
+.prova b { color: var(--accent-t, var(--accent)); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { Box, Glow, Chip, Grid, Card, Table, Flow, CompareTwo, ActivityBadge, Steps, Quiz, Esercizio, Traccia } = UI;
+
+const slides = [
+  { copertina: true, sezione: 'Apertura', titolo: 'Progettare una base di dati',
+    sottotitolo: 'Dai requisiti allo schema fisico: le quattro fasi, e come si legge un testo per trovare i dati che servono.',
+    note: ['Questo modulo non disegna ancora nessuno schema: serve a dare l\'ordine di lavoro. Chi progetta bene parte dal testo, non dalle tabelle.',
+           'Il caso che useremo per tutto il corso è Suonami, una piattaforma di streaming musicale. In questo modulo ne leggiamo i requisiti.'] },
+
+  { sezione: 'Le fasi', titolo: 'Le quattro fasi della progettazione',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Flow steps={[
+          { icon: '1', label: 'Requisiti', sub: 'che cosa deve contenere' },
+          { icon: '2', label: 'Concettuale', sub: 'schema E/R', color: 'var(--info)' },
+          { icon: '3', label: 'Logica', sub: 'schema relazionale', color: 'var(--accent)' },
+          { icon: '4', label: 'Fisica', sub: 'DDL, indici, file', color: 'var(--success)' },
+        ]} />
+        <Table head={['Fase', 'Prodotto', 'Dipende dal DBMS?']} rows={[
+          ['Requisiti', 'Glossario, ipotesi, operazioni', 'No'],
+          ['Concettuale', 'Schema E/R', 'No'],
+          ['Logica', 'Tabelle, chiavi, vincoli', 'Dal modello (relazionale), non dal prodotto'],
+          ['Fisica', 'Script SQL, indici', 'Sì (SQLite, MySQL...)'],
+        ]} />
+      </div>
+    ),
+    note: ['Ogni fase produce un documento che la successiva prende come ingresso. Se si salta una fase, l\'errore compare dopo, e costa di più.',
+           'Lo schema concettuale non sa nulla di tabelle e di SQL: descrive il significato dei dati. Lo schema logico sceglie il modello relazionale. Lo schema fisico sceglie il prodotto.',
+           'Alla seconda prova si chiedono quasi sempre concettuale, logico e qualche istruzione SQL: le tre fasi centrali.'] },
+
+  { sezione: 'Le fasi', titolo: 'Cosa resta fuori: le applicazioni',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Grid cols={2} stretch>
+          <Card tone="info"><h3>Seguiamo i dati</h3>
+            <p>Quali informazioni servono, come si collegano, come si conservano senza ridondanze.</p>
+            <p className="small muted">Esempio: un brano appartiene a un album e a un genere.</p></Card>
+          <Card tone="accent"><h3>Fuori dal corso: le applicazioni</h3>
+            <p>Schermate, flussi di lavoro, regole dell'interfaccia, codice dell'app.</p>
+            <p className="small muted">Esempio: il pulsante «Aggiungi a playlist» e la sua animazione.</p></Card>
+        </Grid>
+        <Box type="info" title="Dati e applicazioni si progettano insieme, ma in due momenti">
+          Le operazioni che l'applicazione farà sui dati (modulo 4, slide sulle operazioni) entrano nella progettazione dei dati. Il resto no.
+        </Box>
+      </div>
+    ),
+    note: 'La metodologia che seguiamo è orientata ai dati: prima si capisce che cosa si deve ricordare, poi si decide come l\'applicazione lo usa. La traccia d\'esame chiede entrambe le cose, ma in parti separate: lo schema dei dati e, a parte, il progetto dell\'applicazione web.' },
+
+  { sezione: 'Requisiti', titolo: 'Raccolta dei requisiti: le fonti',
+    contenuto: () => (
+      <div className="stack-lg">
+        <Grid cols={2} stretch>
+          <Card tone="accent"><h3>Gli utenti</h3><p className="small">Interviste e domande: «che cosa guardi di un album?».</p></Card>
+          <Card tone="info"><h3>I documenti</h3><p className="small">Cataloghi, listini, regolamenti già in uso.</p></Card>
+          <Card tone="success"><h3>I moduli esistenti</h3><p className="small">Schede di iscrizione, fogli di calcolo, archivi vecchi.</p></Card>
+          <Card tone="warn"><h3>La traccia d'esame</h3><p className="small">Un testo unico, da leggere con attenzione ed esaurire.</p></Card>
+        </Grid>
+        <Box type="tip" title="Domande da fare sempre">
+          Quanti sono? Possono mancare? Possono ripetersi? Cambiano nel tempo? Chi li può modificare?
+        </Box>
+      </div>
+    ),
+    note: ['In un progetto vero i requisiti vengono da persone e da documenti, e non sono mai completi. Alla seconda prova c\'è solo il testo della traccia: tutto quello che serve è lì, e quello che manca si dichiara come ipotesi.',
+           'Le cinque domande della casella sono quelle che trasformano una frase in uno schema: quanti (cardinalità), possono mancare (opzionalità), possono ripetersi (identificatori), cambiano (storia).'] },
+
+  { sezione: 'Requisiti', titolo: 'Analisi del testo: sostantivi e verbi',
+    contenuto: () => (
+      <div className="stack">
+        <p className="small muted">Passo dopo passo, tre frasi del testo di Suonami. <span className="n">Sottolineato pieno</span>: candidato entità o attributo. <span className="v">Tratteggiato</span>: candidato relazione.</p>
+        <Steps mode="cumulative" steps={[
+          { title: 'Frase 1', content: <div><p>«Gli <span className="n">artisti</span> hanno un <span className="n">nome d'arte</span> univoco e un <span className="n">paese</span>.»</p>
+            <p className="small">ARTISTA è un'entità; nome d'arte e paese sono suoi attributi. «Univoco» suggerisce un identificatore.</p></div> },
+          { title: 'Frase 2', content: <div><p>«Ogni <span className="n">album</span> è <span className="v">pubblicato</span> da un solo <span className="n">artista</span>.»</p>
+            <p className="small">ALBUM è un'entità. «Pubblicato» è la relazione PUBBLICA. «Un solo» fissa il massimo: 1 lato album.</p></div> },
+          { title: 'Frase 3', content: <div><p>«Un <span className="n">utente</span> <span className="v">crea</span> <span className="n">playlist</span>; una playlist <span className="v">contiene</span> <span className="n">brani</span> in una <span className="n">posizione</span> precisa.»</p>
+            <p className="small">Due relazioni, CREA e CONTIENE. La posizione non è del brano né della playlist: è del legame tra i due.</p></div> },
+        ]} />
+      </div>
+    ),
+    note: ['Regola pratica: i sostantivi sono candidati entità o attributi, i verbi candidati relazioni. Sono candidati, non certezze: «nome d\'arte» è un sostantivo ma è un attributo, perché non ha proprietà proprie.',
+           'Un modo per decidere: se del sostantivo servono altre informazioni (un album ha titolo e anno), è un\'entità; se è solo una proprietà (il paese), è un attributo.',
+           'Frase 3: «in una posizione precisa» è il segnale di un attributo della relazione CONTIENE. Lo riprenderemo nel modulo sui costrutti avanzati.'] },
+
+  { sezione: 'Requisiti', titolo: 'Ambiguità e sinonimi',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Nel testo compare', 'Problema', 'Scelta']} rows={[
+          ['cliente, utente, iscritto', 'Sinonimi: lo stesso concetto con tre nomi', 'UTENTE'],
+          ['canzone, brano, traccia', 'Sinonimi; «traccia» è anche il numero d\'ordine in un album', 'BRANO; «numero» per la posizione nell\'album'],
+          ['genere', 'Omonimo: genere musicale o genere della persona?', 'GENERE, solo musicale, con una nota nel glossario'],
+        ]} />
+        <Box type="warn" title="Regola">Un concetto, un termine. Due concetti diversi non possono avere lo stesso nome.</Box>
+        <Esercizio title="Prova tu" text="Nel testo compaiono «artista», «solista» e «gruppo». Sono sinonimi?"
+          hints={['Un solista può essere membro di un gruppo.', 'Ogni artista è solista oppure gruppo.']}
+          steps={[{ title: 'Risposta', content: <p>No. «Artista» è il concetto più generale; «solista» e «gruppo» ne sono due casi. Non sono sinonimi: sono una generalizzazione (modulo 6).</p> }]} />
+      </div>
+    ),
+    note: ['I sinonimi (tanti nomi per un concetto) e gli omonimi (un nome per più concetti) sono la fonte più frequente di schemi sbagliati. Si risolvono scegliendo un termine e scrivendolo nel glossario.',
+           'Nel testo di Suonami la parola «traccia» ha due usi: il numero d\'ordine del brano e, nel linguaggio dell\'esame, il testo del compito. Fate notare il rischio di confusione.'] },
+
+  { sezione: 'Requisiti', titolo: 'Il glossario dei termini',
+    contenuto: () => (
+      <Table head={['Termine', 'Descrizione', 'Sinonimi', 'Collegato a']} rows={[
+        ['ARTISTA', 'Chi pubblica musica: solista o gruppo', 'band, cantante', 'SOLISTA, GRUPPO, ALBUM'],
+        ['ALBUM', 'Raccolta di brani pubblicata: album, EP o singolo', 'disco, uscita', 'ARTISTA, BRANO'],
+        ['BRANO', 'Singolo pezzo musicale, con titolo e durata', 'canzone, traccia', 'ALBUM, GENERE, PLAYLIST'],
+        ['GENERE', 'Categoria musicale, organizzata ad albero', 'stile', 'BRANO, GENERE'],
+        ['UTENTE', 'Persona iscritta alla piattaforma', 'cliente, iscritto', 'PLAYLIST, BRANO, UTENTE'],
+        ['PLAYLIST', 'Elenco ordinato di brani creato da un utente', 'raccolta', 'UTENTE, BRANO'],
+      ]} />
+    ),
+    note: 'Il glossario ha quattro colonne: il termine scelto, una descrizione in una riga, i sinonimi scartati e i termini a cui si collega. I collegamenti anticipano le relazioni dello schema. Alla seconda prova il glossario non si consegna, ma scriverlo in brutta serve a non perdere concetti.' },
+
+  { sezione: 'Requisiti', titolo: 'Ipotesi aggiuntive',
+    contenuto: () => (
+      <div className="stack">
+        <CompareTwo
+          left={{ icon: '✔', title: 'Ipotesi corrette', color: 'var(--success)', points: [
+            'Un\'auto appartiene a un solo autista.',
+            'Una playlist ha un solo utente creatore.',
+            'Un brano è presente in un solo album: la stessa canzone in due album diventa due brani.'] }}
+          right={{ icon: '✖', title: 'Ipotesi da evitare', color: 'var(--danger)', points: [
+            'Il sistema deve essere veloce (non riguarda i dati).',
+            'Un album contiene un solo brano (contraddice il testo).',
+            'Gli utenti sono tutti maggiorenni (inventa un vincolo che nessuno ha chiesto).'] }} />
+        <Box type="info" title="Come si scrive">Una frase, in testa allo schema: «Si ipotizza che...». Tocca solo ciò che il testo lascia aperto.</Box>
+      </div>
+    ),
+    note: ['All\'esame il testo non copre tutto. Le ipotesi sono permesse e anzi apprezzate, a tre condizioni: scritte, coerenti con il testo e con effetto sullo schema.',
+           'Le ipotesi corrette riducono un dubbio senza contraddire nulla. Quelle da evitare sono vaghe, contrarie al testo, o aggiungono vincoli non richiesti.'] },
+
+  { sezione: 'Requisiti', titolo: 'Requisiti sulle operazioni',
+    contenuto: () => (
+      <div className="stack">
+        <Table head={['Operazione', 'Tipo', 'Frequenza (stima)', 'Dati toccati']} rows={[
+          ['Registra un ascolto', 'Scrittura', 'Altissima', 'UTENTE, BRANO'],
+          ['Cerca un brano per titolo', 'Lettura', 'Alta', 'BRANO'],
+          ['Mostra l\'album con i suoi brani', 'Lettura', 'Alta', 'ALBUM, BRANO, ARTISTA'],
+          ['Crea una playlist', 'Scrittura', 'Bassa', 'UTENTE, PLAYLIST'],
+          ['Aggiunge un brano a una playlist', 'Scrittura', 'Media', 'PLAYLIST, BRANO'],
+        ]} />
+        <Box type="tip" title="A che cosa serve">Frequenza e volume guidano la ristrutturazione (che cosa conviene duplicare) e gli indici (che cosa va cercato in fretta).</Box>
+      </div>
+    ),
+    note: ['Le frequenze della tabella sono stime di esempio, non dati misurati. Nella traccia d\'esame compaiono come frasi del tipo «si prevede che...» oppure restano implicite.',
+           'Queste informazioni non cambiano lo schema concettuale, ma pesano nelle fasi successive: registrare un ascolto è l\'operazione più frequente, quindi non deve richiedere molte scritture.'] },
+
+  { sezione: 'Tracce', titolo: 'Leggere una traccia ministeriale',
+    contenuto: () => (
+      <div className="stack">
+        <Traccia year={2017} code="I044" title="Car pooling (sintesi)"
+          excerpt="Una start-up realizza un portale di car pooling. Gli autisti si registrano e pubblicano viaggi con città di partenza e arrivo, data e ora, contributo richiesto. I passeggeri cercano i viaggi, prenotano e, a viaggio concluso, autista e passeggero si scambiano un feedback con voto e giudizio."
+          href="https://www.istruzione.it/esame_di_stato/201617/Istituti%20tecnici/Ordinaria/I044_ORD17.pdf" />
+        <Grid cols={2} stretch>
+          <Card tone="info"><h3>Dati</h3><p className="small">Utenti (autisti e passeggeri), auto, città, viaggi, prenotazioni, feedback.</p></Card>
+          <Card tone="accent"><h3>Operazioni</h3><p className="small">Cercare i viaggi aperti per tratta e data, prenotare, calcolare la media dei voti di un autista.</p></Card>
+        </Grid>
+      </div>
+    ),
+    note: ['Quello mostrato è un riassunto: il testo completo si legge nel PDF ufficiale. Esercizio di classe: leggere la traccia con due colori, uno per i dati, uno per le operazioni.',
+           'Notate che l\'ultimo scambio, il feedback, è in due direzioni: dal passeggero all\'autista e viceversa. Un dettaglio che cambia lo schema.'] },
+
+  { sezione: 'Verifica', titolo: 'Verifica rapida',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <Quiz question="Quale fase produce lo schema E/R?" options={['Requisiti', 'Progettazione concettuale', 'Progettazione logica', 'Progettazione fisica']} correct={1}
+          explanation="Lo schema E/R è il prodotto della fase concettuale." />
+        <Quiz question="Nel testo compaiono «cliente» e «utente» per lo stesso soggetto. Che cosa si fa?" options={['Si creano due entità', 'Si sceglie un termine e si annota l\'altro nel glossario', 'Si ignora la differenza', 'Si crea una generalizzazione']} correct={1}
+          explanation="Sono sinonimi: un termine solo, l'altro nel glossario." />
+      </Grid>
+    ),
+    note: 'Due domande di comprensione. Fatele rispondere ad alta voce prima di aprire il feedback. Il quiz completo del modulo è raggiungibile dal riepilogo.' },
+
+  { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
+    contenuto: () => (
+      <div className="stack-lg">
+        <ul>
+          <li>Quattro fasi: requisiti, concettuale, logica, fisica, ognuna con il suo prodotto.</li>
+          <li>Dal testo: sostantivi come candidati entità, verbi come candidati relazioni.</li>
+          <li>Un concetto, un termine; ciò che il testo non dice si dichiara come ipotesi.</li>
+        </ul>
+        <Grid cols={3} stretch>
+          <Card tone="accent"><h3>Quiz</h3><p className="small">Il quiz del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=4" stesso label="Vai al quiz" icon="✅" /></Card>
+          <Card tone="info"><h3>Dispensa SQL</h3><p className="small">Dove arriveremo con il DDL.</p><ActivityBadge href={LINK.sql.home} label="Dispensa SQL" icon="🧪" /></Card>
+          <Card tone="success"><h3>Avanti</h3><p className="small">Il modello E/R: i costrutti base.</p><ActivityBadge href="../modulo-05-er-base/slide.html" stesso label="Modulo 5" icon="➡️" /></Card>
+        </Grid>
+      </div>
+    ),
+    note: 'Tre punti da ricordare e tre collegamenti: il quiz del modulo, la dispensa SQL (dove le fasi finali diventano script) e il modulo successivo, in cui si impara a disegnare.' },
+];
+
+Deck.mount(slides, { modulo: 4, nome: 'Progettare una base di dati', corso: 'dbms', indice: '../index.html' });
+
+</script>
+</body>
+</html>

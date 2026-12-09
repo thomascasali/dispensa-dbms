@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vetrina del componente ER</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  body { padding: 24px max(16px, 4vw) 64px; }
+  main { max-width: 1280px; margin: 0 auto; }
+  h1 { font-family: var(--f-title); color: var(--accent); font-size: var(--fs-h1); margin-bottom: .2em; }
+  h2 { font-family: var(--f-title); color: var(--accent); font-size: var(--fs-h2); margin: 1.6em 0 .3em; }
+  p.nota { color: var(--text-dim); font-size: var(--fs-sm); margin-bottom: .8em; max-width: 70ch; }
+  .due { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 20px; }
+  code { font-family: var(--f-mono); }
+</style>
+</head>
+<body>
+<main>
+<h1>Vetrina del componente ER</h1>
+<p class="nota">Pagina di collaudo: ogni costrutto della notazione classica italiana (§C.0) disegnato con <code>ER</code> e <code>Rel</code>.
+Non è nell'indice. Il test <code>node --test tests/er.test.js</code> valida gli stessi modelli.</p>
+<div id="root"></div>
+</main>
+<script type="application/json" id="modelli">{"base":{"entita":[{"id":"persona","nome":"PERSONA","x":300,"y":200,"attributi":[{"id":"persona.codice_fiscale","nome":"codice_fiscale","card":"1,1","id_interno":true},{"id":"persona.nome","nome":"nome","card":"1,1"},{"id":"persona.data_nascita","nome":"data_nascita","card":"1,1"},{"id":"persona.email","nome":"email","card":"0,1"},{"id":"persona.telefono","nome":"telefono","card":"1,N"},{"id":"persona.indirizzo","nome":"indirizzo","card":"1,1","componenti":[{"id":"persona.indirizzo.via","nome":"via","card":"1,1"},{"id":"persona.indirizzo.civico","nome":"civico","card":"1,1"},{"id":"persona.indirizzo.cap","nome":"cap","card":"1,1"}]}],"identificatore":{"attributi":["persona.codice_fiscale"]},"lato":"e"}],"relazioni":[],"generalizzazioni":[]},"idcomposto":{"entita":[{"id":"prenotazione","nome":"PRENOTAZIONE","x":260,"y":160,"attributi":[{"id":"prenotazione.sala","nome":"sala","card":"1,1"},{"id":"prenotazione.data","nome":"data","card":"1,1"},{"id":"prenotazione.ora","nome":"ora","card":"1,1"},{"id":"prenotazione.referente","nome":"referente","card":"0,1"}],"identificatore":{"attributi":["prenotazione.sala","prenotazione.data","prenotazione.ora"]}}],"relazioni":[],"generalizzazioni":[]},"esterno":{"entita":[{"id":"stanza","nome":"STANZA","x":160,"y":160,"attributi":[{"id":"stanza.numero","nome":"numero","card":"1,1","id_interno":true},{"id":"stanza.superficie","nome":"superficie","card":"1,1"}],"identificatore":{"attributi":["stanza.numero"],"esterni":["situata"]}},{"id":"edificio","nome":"EDIFICIO","x":560,"y":160,"attributi":[{"id":"edificio.codice","nome":"codice","card":"1,1","id_interno":true},{"id":"edificio.indirizzo","nome":"indirizzo","card":"1,1"}],"identificatore":{"attributi":["edificio.codice"]}}],"relazioni":[{"id":"situata","nome":"SITUATA","x":360,"y":160,"attributi":[],"rami":[{"entita":"stanza","min":1,"max":1},{"entita":"edificio","min":1,"max":"N"}]}],"generalizzazioni":[]},"ricorsive":{"entita":[{"id":"utente","nome":"UTENTE","x":420,"y":160,"attributi":[{"id":"utente.id_utente","nome":"id_utente","card":"1,1","id_interno":true},{"id":"utente.username","nome":"username","card":"1,1"}],"identificatore":{"attributi":["utente.id_utente"]}},{"id":"dip","nome":"DIPENDENTE","x":420,"y":460,"attributi":[{"id":"dip.matricola","nome":"matricola","card":"1,1","id_interno":true},{"id":"dip.nome","nome":"nome","card":"1,1"}],"identificatore":{"attributi":["dip.matricola"]}}],"relazioni":[{"id":"segue","nome":"SEGUE","x":130,"y":160,"attributi":[{"id":"segue.dal","nome":"dal","card":"1,1"}],"rami":[{"entita":"utente","min":0,"max":"N","ruolo":"seguace"},{"entita":"utente","min":0,"max":"N","ruolo":"seguito"}]},{"id":"dirige","nome":"DIRIGE","x":130,"y":460,"attributi":[],"rami":[{"entita":"dip","min":0,"max":1,"ruolo":"capo"},{"entita":"dip","min":0,"max":"N","ruolo":"sottoposto"}]}],"generalizzazioni":[]},"generalizzazioni":{"entita":[{"id":"veicolo","nome":"VEICOLO","x":250,"y":70,"attributi":[{"id":"veicolo.codice","nome":"codice","card":"1,1","id_interno":true}],"identificatore":{"attributi":["veicolo.codice"]}},{"id":"auto","nome":"AUTO","x":130,"y":300,"attributi":[{"id":"auto.porte","nome":"porte","card":"1,1"}]},{"id":"moto","nome":"MOTO","x":370,"y":300,"attributi":[{"id":"moto.cilindrata","nome":"cilindrata","card":"1,1"}]},{"id":"persona","nome":"PERSONA","x":800,"y":70,"attributi":[{"id":"persona.codice","nome":"codice","card":"1,1","id_interno":true}],"identificatore":{"attributi":["persona.codice"]}},{"id":"studente","nome":"STUDENTE","x":680,"y":300,"attributi":[{"id":"studente.classe","nome":"classe","card":"1,1"}]},{"id":"docente","nome":"DOCENTE","x":920,"y":300,"attributi":[{"id":"docente.materia","nome":"materia","card":"1,1"}]},{"id":"cliente_p","nome":"SOGGETTO","x":1350,"y":70,"attributi":[{"id":"cliente_p.codice","nome":"codice","card":"1,1","id_interno":true}],"identificatore":{"attributi":["cliente_p.codice"]}},{"id":"cliente","nome":"CLIENTE","x":1230,"y":300,"attributi":[{"id":"cliente.sconto","nome":"sconto","card":"1,1"}]},{"id":"fornitore","nome":"FORNITORE","x":1470,"y":300,"attributi":[{"id":"fornitore.iva","nome":"iva","card":"1,1"}]},{"id":"titolo","nome":"TITOLO","x":250,"y":520,"attributi":[{"id":"titolo.codice","nome":"codice","card":"1,1","id_interno":true}],"identificatore":{"attributi":["titolo.codice"]}},{"id":"azione","nome":"AZIONE","x":130,"y":750,"attributi":[{"id":"azione.dividendo","nome":"dividendo","card":"1,1"}]},{"id":"obbligazione","nome":"OBBLIGAZIONE","x":370,"y":750,"attributi":[{"id":"obbligazione.cedola","nome":"cedola","card":"1,1"}]},{"id":"brano","nome":"BRANO","x":800,"y":520,"attributi":[{"id":"brano.codice","nome":"codice","card":"1,1","id_interno":true}],"identificatore":{"attributi":["brano.codice"]}},{"id":"esplicito","nome":"BRANO_ESPLICITO","x":800,"y":750,"attributi":[{"id":"esplicito.avviso","nome":"avviso","card":"1,1"}]}],"relazioni":[],"generalizzazioni":[{"id":"g1","padre":"veicolo","figlie":["auto","moto"],"totale":true,"esclusiva":true},{"id":"g2","padre":"persona","figlie":["studente","docente"],"totale":false,"esclusiva":true},{"id":"g3","padre":"cliente_p","figlie":["cliente","fornitore"],"totale":true,"esclusiva":false},{"id":"g4","padre":"titolo","figlie":["azione","obbligazione"],"totale":false,"esclusiva":false},{"id":"g5","padre":"brano","figlie":["esplicito"],"totale":false,"esclusiva":true}]},"esternoVerticale":{"entita":[{"id":"stanza","nome":"STANZA","x":300,"y":120,"attributi":[{"id":"stanza.numero","nome":"numero","card":"1,1","id_interno":true},{"id":"stanza.superficie","nome":"superficie","card":"1,1"}],"identificatore":{"attributi":["stanza.numero"],"esterni":["situata"]}},{"id":"edificio","nome":"EDIFICIO","x":300,"y":480,"attributi":[{"id":"edificio.codice","nome":"codice","card":"1,1","id_interno":true},{"id":"edificio.indirizzo","nome":"indirizzo","card":"1,1"}],"identificatore":{"attributi":["edificio.codice"]}}],"relazioni":[{"id":"situata","nome":"SITUATA","x":300,"y":300,"attributi":[],"rami":[{"entita":"stanza","min":1,"max":1},{"entita":"edificio","min":1,"max":"N"}]}],"generalizzazioni":[]}}</script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="../assets/er.js"></script>
+<script src="../assets/caso.js"></script>
+<script>
+(function () {
+  var h = React.createElement, M = JSON.parse(document.getElementById('modelli').textContent), C = window.CASO;
+  var tutti = Object.assign({}, M, { suonami: C.suonami.concettuale, biblioteca: C.biblioteca.concettuale, torneo: C.torneo.concettuale });
+  Object.keys(tutti).forEach(function (k) {
+    var e = ER.valida(tutti[k]);
+    if (e.length) console.error('Modello "' + k + '" non valido: ' + e.join(' | '));
+    var lay = ER.layout(tutti[k]), c = ER.collisioni(lay);
+    if (c.length) console.error('Modello "' + k + '": sovrapposizioni: ' + c.slice(0, 3).join(' | '));
+  });
+  function Sez(p) {
+    return h('section', null, h('h2', null, p.titolo), p.nota ? h('p', { className: 'nota' }, p.nota) : null, p.children);
+  }
+  function App() {
+    return h(React.Fragment, null,
+      h(Sez, { titolo: '1. Attributi: identificatore, opzionale, multivalore, composto', nota: 'Pallino pieno = identificatore. (0,1) opzionale, (1,N) multivalore. Il composto è un ovale con i sottoattributi.' },
+        h(ER, { model: M.base, caption: 'PERSONA: codice_fiscale identificatore, email opzionale, telefono multivalore, indirizzo composto' })),
+      h(Sez, { titolo: '2. Identificatori composti', nota: 'Il segmento con il pallino pieno taglia i collegamenti degli attributi (o della relazione) che formano l\'identificatore.' },
+        h('div', { className: 'due' },
+          h(ER, { model: M.idcomposto, caption: 'Identificatore interno composto: sala + data + ora' }),
+          h(ER, { model: M.esterno, caption: 'Identificatore esterno: numero + EDIFICIO (tramite SITUATA)' }),
+          h(ER, { model: M.esternoVerticale, caption: 'Identificatore esterno con la relazione in verticale rispetto all\'entità' }))),
+      h(Sez, { titolo: '3. Relazioni ricorsive con ruoli' },
+        h(ER, { model: M.ricorsive, caption: 'Ruoli in corsivo sul segmento; cardinalità vicino all\'entità' })),
+      h(Sez, { titolo: '4. Generalizzazioni', nota: 'Punta piena = totale, vuota = parziale. (t,e) (t,s) (p,e) (p,s); l\'ultima è un sottoinsieme (freccia singola).' },
+        h(ER, { model: M.generalizzazioni })),
+      h(Sez, { titolo: '5. Suonami (caso di studio completo)' },
+        h(ER, { model: C.suonami.concettuale, caption: 'Schema E/R di Suonami' })),
+      h(Sez, { titolo: '6. Evidenziazione e vista parziale', nota: 'highlight=[\'comprende\',\'brano\',\'album\'], view su una parte dello schema.' },
+        h(ER, { model: C.suonami.concettuale, view: { x: 700, y: 50, w: 720, h: 330 }, highlight: ['brano', 'comprende', 'album'], caption: 'Un brano è identificato dal numero di traccia dentro il suo album' })),
+      h(Sez, { titolo: '7. Rivelazione a passi (steps)', nota: 'Pulsanti, oppure frecce/spazio quando il componente sta in una slide di deck.js.' },
+        h(ER, { model: C.suonami.concettuale, view: { x: 1000, y: 60, w: 700, h: 900 },
+          steps: [['album'], ['album.*'], ['pubblica', 'pubblica:artista', 'artista'], ['artista.*'], ['g_artista', 'solista', 'gruppo'], ['membro_di', 'solista.*', 'gruppo.*', 'membro_di.*']],
+          caption: 'Album, artista, generalizzazione e relazione MEMBRO_DI' })),
+      h(Sez, { titolo: '8. Senza cardinalità e senza attributi', nota: 'showCardinality={false} showAttributes={false}: il livello "solo entità e relazioni".' },
+        h(ER, { model: C.suonami.concettuale, showCardinality: false, showAttributes: false })),
+      h(Sez, { titolo: '9. Casi secondari' },
+        h(ER, { model: C.biblioteca.concettuale, caption: 'Biblioteca scolastica' }),
+        h('div', { style: { height: 24 } }),
+        h(ER, { model: C.torneo.concettuale, caption: 'Torneo di e-sport' })),
+      h(Sez, { titolo: '10. Schema logico (Rel)', nota: 'PK sottolineata, FK in corsivo, frecce dalle chiavi esterne alla tabella riferita. highlight=[\'brano\',\'contiene.posizione\'].' },
+        h(Rel, { tables: C.suonami.logico.tabelle, highlight: ['brano', 'contiene.posizione'] })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+})();
+</script>
+</body>
+</html>
