@@ -17,9 +17,9 @@
   a.scheda-es h3 { margin: 0; font-size: 18px; color: var(--text); }
   a.scheda-es p { margin: 0; font-size: 15px; color: var(--text-dim); }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" integrity="sha384-x/ilTFv/u/eu6YSmkFDZl5V5Mm/pkxxcVv2cVJOrr1J0rvILhMvRBCy6yA75wYBj" crossorigin="anonymous"></script>
 <script src="../assets/link.js"></script>
 <script src="../assets/deck.js"></script>
 <script src="../assets/er.js"></script>
@@ -42,8 +42,8 @@ const T3 = [
 ];
 const TORNEO = [
   tab('PERSONA', ['_id_persona', 'nome', 'cognome', 'data_nascita']),
-  tab('SQUADRA', ['_nome', 'classe', 'id_capitano>GIOCATORE.id_persona?']),
-  tab('GIOCATORE', ['_id_persona>PERSONA', 'nickname', 'squadra>SQUADRA.nome?', 'ruolo?']),
+  tab('SQUADRA', ['_nome', 'classe', 'id_capitano>GIOCATORE.id_persona?'], { unique: [['id_capitano']] }),
+  tab('GIOCATORE', ['_id_persona>PERSONA', 'nickname', 'squadra>SQUADRA.nome?', 'ruolo?'], { unique: [['nickname']] }),
   tab('ARBITRO', ['_id_persona>PERSONA', 'livello']),
   tab('TORNEO', ['_edizione', 'gioco', 'data_inizio']),
   tab('ISCRIZIONE', ['_squadra>SQUADRA.nome', '_edizione>TORNEO', 'data_iscrizione', 'quota_pagata']),
@@ -121,7 +121,7 @@ function App() {
             <div className="stack">
               <Rel tables={TORNEO} />
               <Box type="warn" title="Il ciclo SQUADRA ↔ GIOCATORE">
-                SQUADRA punta al capitano e GIOCATORE punta alla squadra: una delle due chiavi esterne ammette NULL (qui <i>id_capitano</i>), altrimenti non si potrebbe inserire né la prima squadra né il primo giocatore.
+                SQUADRA punta al capitano e GIOCATORE punta alla squadra: una delle due chiavi esterne ammette NULL (qui <i>id_capitano</i>), altrimenti non si potrebbe inserire né la prima squadra né il primo giocatore. Poiché CAPITANO è una relazione 1:1, <i>id_capitano</i> è anche <span class="mono">UNIQUE</span>: una persona non può essere capitano di due squadre.
               </Box>
             </div>) },
         ]} />

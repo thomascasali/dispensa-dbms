@@ -10,9 +10,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
 <script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
 <link rel="stylesheet" href="../assets/style.css">
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" integrity="sha384-x/ilTFv/u/eu6YSmkFDZl5V5Mm/pkxxcVv2cVJOrr1J0rvILhMvRBCy6yA75wYBj" crossorigin="anonymous"></script>
 <script src="../assets/link.js"></script>
 <script src="../assets/deck.js"></script>
 <script src="../assets/er.js"></script>
@@ -169,7 +169,7 @@ const slides = [
         </div>
       </Grid>
     ),
-    note: ['I generi formano un albero: Rock, poi Punk rock, poi Pop punk. Lo stesso genere compare due volte nella stessa istanza, una volta con il ruolo di padre e una volta con quello di figlio.',
+    note: ['I generi formano un albero: Rock, poi Punk rock, poi Pop punk. La stessa entità, GENERE, partecipa due volte alla relazione con due ruoli, padre e figlio, ma in ogni istanza i due generi sono diversi: un genere che fosse padre di sé stesso sarebbe un anello, vietato dal vincolo RV5.',
            'Risposta: padre è Punk rock, figlio è Pop punk.'] },
 
   { sezione: 'Relazioni', titolo: 'Ricorsiva molti-a-molti: SEGUE',
@@ -197,12 +197,12 @@ const slides = [
         <div className="stack">
           <Glow><p>Una relazione <b>ternaria</b> collega tre entità: un'istanza è una terna.</p></Glow>
           <Table head={['Docente', 'Classe', 'Materia']} rows={[['Rossi', '5A', 'Informatica'], ['Rossi', '4B', 'Informatica'], ['Bianchi', '5A', 'Matematica']]} />
-          <p className="small">Conviene tenerla se nessuna coppia basta a descrivere il fatto; altrimenti si <b>reifica</b>.</p>
+          <p className="small">Conviene tenerla se nessuna coppia basta a descrivere il fatto; altrimenti si può sostituire con un'entità e tre relazioni binarie.</p>
           <PROVA>Basta la coppia docente-classe per dire «chi insegna che cosa»?</PROVA>
         </div>
       </Grid>
     ),
-    note: ['Le ternarie sono rare e spesso sostituibili con una coppia di binarie più un\'entità. Si tengono quando il fatto riguarda davvero le tre entità insieme.',
+    note: ['Le ternarie sono rare e spesso sostituibili con un\'entità collegata alle tre entità di partenza da tre relazioni binarie. Si tengono quando il fatto riguarda davvero le tre entità insieme.',
            'Errore tipico: sostituire una ternaria con tre binarie, perdendo l\'informazione di quale docente insegna quale materia in quale classe.',
            'Risposta: no. Rossi può insegnare informatica in 5A e un\'altra materia nella stessa classe: serve la terna.'] },
 
@@ -258,6 +258,7 @@ const slides = [
       <Lettura er={{ height: 'min(52vh, 430px)', showAttributes: false }} passi={[
         { titolo: 'Suonami: (t,e)', er: { model: M.gte },
           testo: <div className="stack"><p>Ogni artista è solista oppure gruppo, mai entrambi.</p>
+            <p className="small">«Ogni» dice che non esistono altri artisti: totale. «Mai entrambi» dice che le figlie non si sovrappongono: esclusiva.</p>
             <p className="small"><b>Totale</b>: ogni padre è in una figlia. <b>Esclusiva</b>: al più in una.</p></div> },
         { titolo: 'Biblioteca: (p,e)', er: { model: M.gpe },
           testo: <p>Una persona è studente o docente, mai entrambi. Il personale ATA non è né l'uno né l'altro: la generalizzazione è <b>parziale</b>.</p> },
@@ -268,8 +269,8 @@ const slides = [
       ]} />
     ),
     note: ['Le due coppie di lettere rispondono a due domande indipendenti. Totale o parziale: ogni istanza del padre deve stare in una figlia? Esclusiva o sovrapposta: può stare in più di una?',
-           'La punta della freccia è piena se totale, vuota se parziale. Il testo d\'esame di solito lo dice con parole come «mai entrambi» o «oppure».',
-           'Risposta: Suonami è (t,e), perché ogni artista è solista o gruppo e non entrambi.'] },
+           'La punta della freccia è piena se totale, vuota se parziale. Il testo d\'esame di solito lo dice a parole: «mai entrambi» esprime l\'esclusività, mentre «ogni» o «tutti» esprimono la totalità.',
+           'Risposta: Suonami è (t,e): ogni artista è solista o gruppo (totale) e non entrambi (esclusiva).'] },
 
   { sezione: 'Generalizzazione', titolo: 'Reificazione: da N:N a entità',
     contenuto: () => (

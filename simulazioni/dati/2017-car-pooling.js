@@ -412,6 +412,17 @@ foreach ($st as $v) {
     echo "<li>{$v['data_ora_partenza']} · $autista · $auto · € {$v['contributo']}
           <a href=\\"prenota.php?viaggio={$v['id_viaggio']}\\">Prenota</a></li>";
 }`,
+  client: {
+    titolo: 'Il modulo di ricerca (lato client)',
+    lang: 'html',
+    code: `<!-- ricerca.html: il passeggero cerca i viaggi per tratta e data -->
+<form action="ricerca.php" method="get">
+  <label>Partenza <input name="da" required></label>
+  <label>Arrivo <input name="a" required></label>
+  <label>Data <input type="date" name="data" required></label>
+  <button type="submit">Cerca viaggi</button>
+</form>`
+  },
   secondaParte: [
     { n: 'I', testo: 'posti massimi per viaggio, posti liberi e prenotazioni in attesa calcolati dal sistema, con la pagina relativa.',
       cenno: 'Si aggiunge `posti_offerti` a VIAGGIO (al più i posti dell\'auto). I posti liberi non si memorizzano: sono `posti_offerti` meno il conteggio delle prenotazioni accettate. L\'accettazione va fatta in una transazione che ricontrolla il conteggio.' },

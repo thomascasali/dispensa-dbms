@@ -177,7 +177,7 @@ CREATE TABLE etichettatura (
   id_motivazione  INTEGER REFERENCES motivazione(id_motivazione),
   PRIMARY KEY (id_news, fase),
   CHECK ((result = 'Fake' AND id_motivazione IS NOT NULL AND nota IS NOT NULL)
-      OR (result <> 'Fake' AND id_motivazione IS NULL))
+      OR (result <> 'Fake' AND id_motivazione IS NULL AND nota IS NULL))
 );
 
 CREATE INDEX idx_news_data ON news(data_pubblicazione);
@@ -257,7 +257,7 @@ CREATE TABLE etichettatura (
   id_motivazione  INT NULL,
   PRIMARY KEY (id_news, fase),
   CHECK ((result = 'Fake' AND id_motivazione IS NOT NULL AND nota IS NOT NULL)
-      OR (result <> 'Fake' AND id_motivazione IS NULL)),
+      OR (result <> 'Fake' AND id_motivazione IS NULL AND nota IS NULL)),
   FOREIGN KEY (id_news) REFERENCES news(id_news) ON DELETE CASCADE,
   FOREIGN KEY (id_esperto) REFERENCES esperto(id_esperto),
   FOREIGN KEY (id_topic) REFERENCES topic(id_topic),
@@ -394,25 +394,44 @@ WHERE n_validazioni = (SELECT MAX(n_validazioni) FROM conteggi);`,
     'Esperto junior: coda delle news non etichettate (dalla vista `stato_news`), scheda della news con fonte, testo, contenuti e commenti, form con topic, result, motivazione e nota (motivazione e nota compaiono solo se si sceglie Fake).',
     'Esperto senior: coda delle news provvisorie, stessa scheda con la proposta del junior già compilata, pulsanti «conferma» e «correggi».',
     'Due junior non devono prendere la stessa news: l\'assegnazione si fa in una transazione (è il tema del quesito IV).',
-    'Grafico delle fake per topic: la pagina chiede al server i dati della query a in JSON e li disegna con una libreria JavaScript.'
+    'Funzionalità codificata qui sotto: il modulo di ricerca per argomento e periodo (modulo HTML e script PHP). Delle altre due, il grafico delle fake per topic chiede al server i dati della query a in JSON e li disegna con una libreria JavaScript.'
   ],
   php: `<?php
-// valida.php: il senior conferma o corregge l'etichettatura provvisoria
-session_start();
-require 'connessione.php';
-if (($_SESSION['livello'] ?? '') !== 'senior') { http_response_code(403); exit; }
-$fake = ($_POST['result'] ?? '') === 'Fake';
-$st = $pdo->prepare("INSERT INTO etichettatura
-    (id_news, fase, result, nota, data_ora, id_esperto, id_topic, id_motivazione)
-    SELECT ?, 'validazione', ?, ?, NOW(), ?, ?, ?
-    FROM etichettatura
-    WHERE id_news = ? AND fase = 'provvisoria'");   // nessuna riga se manca la provvisoria
-$st->execute([
-    (int) $_POST['id_news'], $_POST['result'], $fake ? trim($_POST['nota']) : null,
-    $_SESSION['id_esperto'], (int) $_POST['id_topic'], $fake ? (int) $_POST['id_motivazione'] : null,
-    (int) $_POST['id_news'],
-]);
-echo $st->rowCount() === 1 ? 'Validazione salvata' : 'La news non ha un\\'etichettatura provvisoria';`,
+// ricerca.php: modulo di ricerca delle news validate per argomento e periodo
+require 'connessione.php';            // crea $pdo con PDO::ERRMODE_EXCEPTION
+$topic = filter_input(INPUT_GET, 'topic', FILTER_VALIDATE_INT);
+$dal = $_GET['dal'] ?? '';
+$al = $_GET['al'] ?? '';
+$valida = fn($d) => DateTime::createFromFormat('Y-m-d', $d) !== false;
+if (!$topic || !$valida($dal) || !$valida($al)) { http_response_code(400); exit('Parametri non validi'); }
+$st = $pdo->prepare("SELECT n.id_news, n.data_pubblicazione, n.titolo, e.result
+                     FROM etichettatura e
+                       JOIN news n ON n.id_news = e.id_news
+                     WHERE e.fase = 'validazione' AND e.id_topic = ?
+                       AND n.data_pubblicazione BETWEEN ? AND ?
+                     ORDER BY n.data_pubblicazione");
+$st->execute([$topic, $dal, $al]);
+foreach ($st as $r) {
+    $titolo = htmlspecialchars($r['titolo'] ?? '(senza titolo)');
+    echo "<li>{$r['data_pubblicazione']} · $titolo · {$r['result']}</li>";
+}`,
+  client: {
+    titolo: 'Il modulo di ricerca (lato client)',
+    lang: 'html',
+    code: `<!-- ricerca.html: il modulo invia i tre parametri a ricerca.php con GET -->
+<form action="ricerca.php" method="get">
+  <label>Argomento
+    <select name="topic" required>
+      <option value="1">politica</option>
+      <option value="2">salute</option>
+      <!-- le altre opzioni si generano dalla tabella topic -->
+    </select>
+  </label>
+  <label>Dal <input type="date" name="dal" required></label>
+  <label>Al <input type="date" name="al" required></label>
+  <button type="submit">Cerca</button>
+</form>`
+  },
   secondaParte: [
     { n: 'I', testo: 'monitorare le due fasi: news etichettate al giorno da ogni esperto e tempo totale per gruppo.', cenno: 'Il conteggio per giorno è un `GROUP BY x.id_esperto, date(e.data_ora)`. Per il tempo servono inizio e fine del lavoro: si aggiunge `data_ora_inizio` all\'etichettatura.' },
     { n: 'II', testo: 'tenere traccia delle correzioni dei senior rispetto ai junior.', cenno: 'Con questo schema c\'è già: basta confrontare le due righe della stessa news (self-join su `etichettatura` con fase diversa) e contare dove result o topic cambiano.' },

@@ -10,9 +10,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
 <script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
 <link rel="stylesheet" href="../assets/style.css">
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" integrity="sha384-x/ilTFv/u/eu6YSmkFDZl5V5Mm/pkxxcVv2cVJOrr1J0rvILhMvRBCy6yA75wYBj" crossorigin="anonymous"></script>
 <script src="../assets/link.js"></script>
 <script src="../assets/deck.js"></script>
 <style>
@@ -76,7 +76,7 @@ const slides = [
     ),
     note: ['La selezione lavora «in orizzontale»: sceglie righe. Il risultato ha lo stesso schema della relazione di partenza e al più le sue stesse tuple.',
            'La condizione può combinare confronti con ∧ (e), ∨ (o), ¬ (non). In SQL diventa la clausola WHERE.',
-           'I valori mostrati sono i sei brani espliciti dei dati di Suonami. Il pulsante apre la forma SQL equivalente.'] },
+           'I valori mostrati sono i sei brani espliciti dei dati di Suonami. Il pulsante apre la forma SQL equivalente: l\'algebra lavora su insiemi, quindi dove una proiezione può produrre tuple uguali l\'SQL ha bisogno di DISTINCT per dare lo stesso risultato.'] },
 
   { sezione: 'Proiezione', titolo: 'Proiezione π: scegliere le colonne',
     contenuto: () => (
@@ -169,7 +169,7 @@ const slides = [
       <div className="stack">
         <Algebra expr="π titolo, anno, nome_arte ( σ anno ≥ 2024 ( ALBUM ) ⋈ ARTISTA )" label="join naturale tra gli album dal 2024 e ARTISTA, proiettato su titolo, anno e nome d'arte"
           result={{ caption: 'Album del 2024 o successivi, con l\'artista', columns: ['titolo', 'anno', 'nome_arte'], rows: [['Nove vite', 2024, 'Kappa Nove'], ['Brina', 2025, 'Elia Brina'], ['Gesso e lavagna', 2024, 'Polvere di Gesso'], ['Asincrono', 2026, 'Gli Asincroni'], ['Luce fredda', 2026, 'Giada Luce'], ['Stelle cadenti', 2025, 'Vera Stella']] }}
-          sql={'SELECT a.titolo, a.anno, r.nome_arte\nFROM album a\nJOIN artista r ON r.id_artista = a.id_artista\nWHERE a.anno >= 2024;'} />
+          sql={'SELECT DISTINCT a.titolo, a.anno, r.nome_arte\nFROM album a\nJOIN artista r ON r.id_artista = a.id_artista\nWHERE a.anno >= 2024;'} />
         <p className="small">Il join naturale ⋈ unisce sugli attributi con lo stesso nome (qui <span className="mono">id_artista</span>). L'<b>equi-join</b> scrive la condizione: <span className="mono">ALBUM ⋈ ALBUM.id_artista = ARTISTA.id_artista ARTISTA</span>.</p>
       </div>
     ),
@@ -217,7 +217,7 @@ const slides = [
           { title: 'Passo 2: le sue playlist', content: <Algebra expr="P = π id_playlist ( U ⋈ PLAYLIST )" result={{ columns: ['id_playlist'], rows: [[1]] }} /> },
           { title: 'Passo 3: i brani contenuti', content: <Algebra expr="C = π id_album, numero ( P ⋈ CONTIENE )" result={{ columns: ['id_album', 'numero'], rows: [[2, 2], [10, 2]] }} /> },
           { title: 'Passo 4: i titoli', content: <Algebra expr="π titolo ( C ⋈ BRANO )" result={{ columns: ['titolo'], rows: [['Deserto'], ['Fusibile']] }}
-              sql={"SELECT b.titolo\nFROM utente u\nJOIN playlist p ON p.id_utente = u.id_utente\nJOIN contiene c ON c.id_playlist = p.id_playlist\nJOIN brano b ON b.id_album = c.id_album AND b.numero = c.numero\nWHERE u.username = 'giulia_b';"} /> },
+              sql={"SELECT DISTINCT b.titolo\nFROM utente u\nJOIN playlist p ON p.id_utente = u.id_utente\nJOIN contiene c ON c.id_playlist = p.id_playlist\nJOIN brano b ON b.id_album = c.id_album AND b.numero = c.numero\nWHERE u.username = 'giulia_b';"} /> },
         ]} />
       </div>
     ),

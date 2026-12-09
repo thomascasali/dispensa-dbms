@@ -382,18 +382,19 @@ WHERE p.nome = 'Arco d''Augusto'
   AND i.livello = 'base'
 ORDER BY i.id_immagine;`,
       spiegazione: ['Due join sulla stessa tabella `descrizione`, uno per lingua: le righe diventano colonne. La condizione sulla lingua sta nell\'ON, non nel WHERE: così un\'immagine senza traduzione inglese compare lo stesso, con NULL (è il caso della terza immagine).'] },
-    { id: 'c', testo: 'I POI di cui un biglietto può aprire le pagine avanzate (esempio: biglietto 2).',
+    { id: 'c', testo: 'I POI di cui un biglietto può aprire le pagine avanzate, nel giorno indicato (esempio: biglietto 2, 10 agosto 2026).',
       sql: `SELECT p.id_poi, p.nome
 FROM biglietto AS b
   JOIN poi AS p
 WHERE b.id_biglietto = 2
+  AND b.data = '2026-08-10'
   AND (b.codice_tariffa = 'P'
        OR (b.codice_tariffa = 'I'
            AND p.id_poi IN (SELECT ps.id_poi
                             FROM poi_scelti AS ps
                             WHERE ps.id_biglietto = b.id_biglietto)))
 ORDER BY p.nome;`,
-      spiegazione: ['Una sola query copre le tre tariffe: con la piena passano tutti i POI, con l\'intermedia solo i tre scelti, con la base nessuno. È la query che il server esegue prima di inviare una pagina avanzata al tablet.', 'Il `JOIN` senza condizione è un prodotto cartesiano voluto: un biglietto per ogni POI, poi il WHERE filtra.'] },
+      spiegazione: ['Una sola query copre le tre tariffe: con la piena passano tutti i POI, con l\'intermedia solo i tre scelti, con la base nessuno. È la query che il server esegue prima di inviare una pagina avanzata al tablet.', 'Il `JOIN` senza condizione è un prodotto cartesiano voluto: un biglietto per ogni POI, poi il WHERE filtra.', 'La password è giornaliera: il biglietto vale solo nel giorno di emissione, quindi `b.data` si confronta con la data in cui arriva la richiesta (qui fissata al 10 agosto 2026; nel server si usa la data corrente). Fuori da quel giorno la query non restituisce nulla.'] },
     { id: 'd', testo: 'Per una data, il numero di biglietti venduti e l\'incasso di ogni InfoPoint, divisi per tariffa (esempio: 10 agosto 2026).',
       sql: `SELECT ip.nome AS infopoint, t.nome AS tariffa,
        COUNT(*) AS biglietti, SUM(t.prezzo) AS incasso

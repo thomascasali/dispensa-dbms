@@ -408,6 +408,22 @@ try {
     http_response_code(422);
     echo json_encode(['ok' => false, 'errore' => 'Dati non validi']);
 }`,
+  client: {
+    titolo: 'Il gioco invia le monete (lato client)',
+    lang: 'js',
+    code: `// gioco.js: alla fine della partita il gioco comunica le monete raccolte
+function fineGioco(idClasse, idGioco, monete) {
+  fetch('salva_monete.php', {
+    method: 'POST',
+    body: new URLSearchParams({ id_classe: idClasse, id_gioco: idGioco, monete: monete })
+  })
+    .then((r) => r.json())
+    .then((esito) => {
+      document.querySelector('#messaggio').textContent =
+        esito.ok ? 'Monete salvate!' : 'Non è stato possibile salvare il punteggio.';
+    });
+}`
+  },
   secondaParte: [
     { n: 'I', testo: 'codice della pagina con la classifica generale della classe, su tutti i giochi.', cenno: 'È la query d dentro una pagina PHP che legge `id_classe`, controlla che la classe sia del docente collegato e stampa una tabella.' },
     { n: 'II', testo: 'feedback degli studenti sui giochi (punteggio da 1 a 5, testo di al più 160 caratteri): modifiche al database e pagine.', cenno: 'Tabella `feedback(id_studente, id_gioco, punteggio, testo, data)` con CHECK sul punteggio e sulla lunghezza; chiave (`id_studente`, `id_gioco`) se se ne ammette uno per gioco.' },

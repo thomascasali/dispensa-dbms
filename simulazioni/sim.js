@@ -142,6 +142,7 @@
       h(Sezione, { id: 'web', n: num(), titolo: 'La parte web' },
         h('div', { className: 'stack' },
           h('ul', null, s.web.map(function (x, k) { return h('li', { key: k }, T(x)); })),
+          s.client ? h(UI.Code, { code: s.client.code, lang: s.client.lang, title: s.client.titolo, keys: false }) : null,
           s.php ? h(UI.Code, { code: s.php, lang: 'php', title: 'Un segmento di codice lato server (PHP + PDO)', keys: false }) : null)),
 
       h(Sezione, { id: 'seconda', n: num(), titolo: 'Seconda parte' },
@@ -190,7 +191,7 @@
   function Indice() {
     return h(UI.Pagina, { titolo: 'Simulazioni di seconda prova', indietro: '../index.html', indietroEtichetta: 'Dispensa', largo: true },
       h('div', { className: 'stack' },
-        h('p', null, 'Sei tracce ministeriali svolte per intero: sintesi della traccia, analisi, ipotesi, schema E/R, schema logico, DDL, query provate su dati inventati, parte web e cenni sulla seconda parte. In fondo a ogni pagina ci sono tre esercizi senza soluzione.'),
+        h('p', null, 'Sei tracce ministeriali: la prima parte è svolta per intero (sintesi della traccia, analisi, ipotesi, schema E/R, schema logico, DDL, query provate su dati inventati, parte web), la seconda parte ha una traccia di soluzione. In fondo a ogni pagina ci sono tre esercizi senza soluzione.'),
         h(UI.Box, { type: 'tip', title: 'Come usarle' },
           h('ol', null,
             h('li', null, 'Leggi la sintesi e il PDF ufficiale, poi chiudi la pagina.'),

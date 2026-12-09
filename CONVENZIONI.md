@@ -6,7 +6,7 @@ Piano e indice dei moduli: `../docs/PIANO.md` (§C).
 ## Pagine
 
 - Head: copiare quello di `modello/slide.html` (font, favicon, riga della modalità revisione, `../assets/style.css`,
-  React/ReactDOM 18.3.1, Babel 7.26.4 da jsDelivr, poi `../assets/link.js` e `../assets/deck.js` come script
+  React/ReactDOM 18.3.1, Babel 7.26.4 da jsDelivr (ogni tag con `integrity` sha384 e `crossorigin="anonymous"`, copiati da `modello/slide.html`; se cambia una versione si ricalcolano gli hash sul file di jsDelivr), poi `../assets/link.js` e `../assets/deck.js` come script
   normali; `er.js` e `caso.js` solo se il modulo disegna diagrammi E/R). Script inline `type="text/babel"` con JSX.
 - Riga di revisione, subito dopo la favicon:
   `<script>(function(){if(location.protocol!=='file:')return;var s=document.createElement('script');s.src='../scripts/revisione.js';document.head.appendChild(s);})();</script>`

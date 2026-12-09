@@ -26,7 +26,7 @@ SIM.aggiungi({
     'All\'iscrizione il membro indica anche la sua provincia, che serve per la newsletter.',
     'Un evento si svolge in un solo luogo, in una data e ora precise; uno spettacolo replicato in più serate è inserito come più eventi.',
     'Il luogo appartiene a una provincia; il comune è un attributo del luogo.',
-    'Un membro può scrivere più commenti sullo stesso evento; il voto è un intero da 1 a 5.',
+    'Un membro può scrivere più commenti sullo stesso evento; il voto è un intero da 1 a 5. Si commentano solo gli eventi già svolti: il controllo sta nello script che salva il commento.',
     'L\'evento resta legato al membro che l\'ha inserito.',
     'La newsletter si costruisce con una query: non si memorizza nulla per ogni invio.'
   ],
@@ -363,9 +363,13 @@ $voto = filter_input(INPUT_POST, 'voto', FILTER_VALIDATE_INT, ['options' => ['mi
 $testo = trim($_POST['testo'] ?? '');
 $evento = filter_input(INPUT_POST, 'id_evento', FILTER_VALIDATE_INT);
 if ($voto === false || $voto === null || $testo === '' || !$evento) { http_response_code(400); exit('Dati non validi'); }
+// si commenta solo un evento già svolto: la condizione sulla data sta nella query
 $st = $pdo->prepare('INSERT INTO commento (testo, voto, data_ora, id_membro, id_evento)
-                     VALUES (?, ?, NOW(), ?, ?)');
+                     SELECT ?, ?, NOW(), ?, id_evento
+                     FROM evento
+                     WHERE id_evento = ? AND data_ora <= NOW()');
 $st->execute([$testo, $voto, $_SESSION['id_membro'], $evento]);
+if ($st->rowCount() !== 1) { http_response_code(409); exit('L\\'evento non esiste o non si è ancora svolto'); }
 header('Location: evento.php?id=' . $evento);`,
   secondaParte: [
     { n: 'I', testo: 'integrare lo schema con inserzioni pubblicitarie legate a una o più categorie.', cenno: 'Entità INSERZIONE (testo, immagine, periodo di validità, inserzionista) e relazione N:N con CATEGORIA; la pagina mostra le inserzioni valide alla data per le categorie dell\'evento.' },

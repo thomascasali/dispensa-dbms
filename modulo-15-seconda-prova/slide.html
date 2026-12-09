@@ -10,9 +10,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
 <script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
 <link rel="stylesheet" href="../assets/style.css">
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" integrity="sha384-x/ilTFv/u/eu6YSmkFDZl5V5Mm/pkxxcVv2cVJOrr1J0rvILhMvRBCy6yA75wYBj" crossorigin="anonymous"></script>
 <script src="../assets/link.js"></script>
 <script src="../assets/deck.js"></script>
 </head>
@@ -82,8 +82,8 @@ const slides = [
           ['Completezza dello svolgimento e correttezza degli elaborati tecnici', '6'],
           ['Capacità di argomentare, collegare e sintetizzare con il linguaggio specifico', '4'],
         ]} hlRow={1} />
-        <Box type="warn" title="Pesi da verificare">I punteggi di questa tabella sono indicativi: vanno controllati sul Quadro di riferimento della seconda prova per Informatica e telecomunicazioni, adottato con il <a className="text-link" href="https://mim.gov.it/documents/20182/0/DM+769+.pdf/f629b64e-c2af-47e9-b889-c131f35f1fdf" target="_blank" rel="noopener noreferrer">DM 769 del 2018</a> (allegati per gli istituti tecnici). Totale 20 punti; la commissione divide ogni indicatore in livelli con i propri descrittori.</Box>
-        <Box type="tip" title="Che cosa vuol dire in pratica">Dieci punti su venti premiano l'analisi e la completezza: uno schema coerente con ipotesi chiare vale più di un codice PHP lungo.</Box>
+        <Box type="warn" title="Pesi da verificare">I punteggi di questa tabella sono indicativi (somma 4 + 6 + 6 + 4 = 20): nelle griglie pubblicate dalle scuole i pesi non coincidono tutti, e il testo ministeriale del DM è una scansione non leggibile in forma testuale. vanno controllati sul Quadro di riferimento della seconda prova per Informatica e telecomunicazioni, adottato con il <a className="text-link" href="https://mim.gov.it/documents/20182/0/DM+769+.pdf/f629b64e-c2af-47e9-b889-c131f35f1fdf" target="_blank" rel="noopener noreferrer">DM 769 del 2018</a> (allegati per gli istituti tecnici). Totale 20 punti; la commissione divide ogni indicatore in livelli con i propri descrittori.</Box>
+        <Box type="tip" title="Che cosa vuol dire in pratica">Dodici punti su venti (6 + 6) vanno alle competenze di analisi e alla completezza dello svolgimento: uno schema coerente con ipotesi chiare vale più di un codice PHP lungo.</Box>
       </div>
     ),
     note: ['Gli indicatori vengono dai quadri di riferimento del DM 769 del 2018 per l\'indirizzo Informatica e telecomunicazioni. I pesi non sono stati confrontati con il testo ufficiale (il PDF del decreto è una scansione): prima di usarli in classe vanno verificati sul QdR e sulla griglia che la commissione allega al verbale, che è quella che conta il giorno della prova.',

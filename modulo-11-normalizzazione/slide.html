@@ -10,9 +10,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315120f'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='4' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3Cpath d='M7 9v14c0 2.2 4 4 9 4s9-1.8 9-4V9' fill='none' stroke='%23d9a441' stroke-width='2.5'/%3E%3C/svg%3E">
 <script>/* modalità revisione: solo in locale, vedi scripts/revisione.js */ (function () { if (location.protocol !== 'file:') return; var s = document.createElement('script'); s.src = '../scripts/revisione.js'; document.head.appendChild(s); })();</script>
 <link rel="stylesheet" href="../assets/style.css">
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" integrity="sha384-x/ilTFv/u/eu6YSmkFDZl5V5Mm/pkxxcVv2cVJOrr1J0rvILhMvRBCy6yA75wYBj" crossorigin="anonymous"></script>
 <script src="../assets/link.js"></script>
 <script src="../assets/deck.js"></script>
 <style>
@@ -245,12 +245,13 @@ const slides = [
             <DataTable caption="ARTISTA" columns={['nome_arte', 'paese']} pk={[0]} rows={ARTISTA3} />
           </div>
         </div>
-        <Box type="info" title="Definizione">Una relazione è in 3NF se per ogni dipendenza <span className="mono">X → A</span> X è una superchiave oppure A fa parte di una chiave.</Box>
+        <Box type="info" title="Definizione">Una relazione è in 3NF se per ogni dipendenza <b>non banale</b> <span className="mono">X → A</span> (cioè con A non contenuto in X) X è una superchiave oppure A fa parte di una chiave.</Box>
       </div>
     ),
     note: ['Una dipendenza transitiva passa attraverso un attributo non chiave: album → artista → paese. Il paese si ripete per ogni album dello stesso artista.',
            'Dopo la scomposizione il paese compare una sola volta per artista. Si è ottenuto lo schema ALBUM e ARTISTA del vero Suonami (con il surrogato id_artista al posto del nome d\'arte).',
-           'La definizione usata è quella generale: vale anche per chiavi multiple. In una tabella con una sola chiave è equivalente a «nessun attributo non chiave dipende da un altro attributo non chiave».',
+           'La definizione usata è quella generale: vale anche per chiavi multiple. In una tabella con una sola chiave, e già in 2NF, è equivalente a «nessun attributo non chiave dipende da un altro attributo non chiave».',
+           'Una scomposizione in 3NF senza perdita e che conserva le dipendenze esiste sempre (si ottiene con l\'algoritmo di sintesi). Per la BCNF non vale in generale: è proprio il caso della slide successiva.',
            'Ora le quattro tabelle ASCOLTA, BRANO, ALBUM, ARTISTA: ogni dipendenza ha come sinistra la chiave della sua tabella.'] },
 
   { sezione: 'Boyce-Codd', titolo: 'Boyce-Codd: quando la 3NF non basta',
@@ -265,7 +266,7 @@ const slides = [
           </div>) },
         { title: 'Perché non è BCNF', content: (
           <div className="stack">
-            <Box type="info" title="Definizione">Una relazione è in BCNF se per ogni dipendenza <span className="mono">X → A</span> X è una superchiave.</Box>
+            <Box type="info" title="Definizione">Una relazione è in BCNF se per ogni dipendenza <b>non banale</b> <span className="mono">X → A</span> X è una superchiave.</Box>
             <p><span className="mono">produttore → genere</span>: produttore non è una superchiave, quindi la BCNF è violata. Nelle righe il genere è ripetuto: «Ada Cobalt» fa sempre Pop.</p>
           </div>) },
         { title: 'Scomposizione', content: (
@@ -281,7 +282,7 @@ const slides = [
             <Box type="warn" title="Una dipendenza si perde">
               <span className="mono">(artista, genere) → produttore</span> non sta più in una sola tabella. Inserendo (Lara Vento, Rita Fenice) in ARTISTA_PRODUTTORE nessun vincolo di chiave protesta, ma ora Lara ha due produttori per il Rock: Ugo Nastri e Rita Fenice.
             </Box>
-            <p>La BCNF non sempre conserva le dipendenze: in questi casi si sceglie tra BCNF e 3NF, oppure si aggiunge un controllo a parte.</p>
+            <p>Una scomposizione in 3NF senza perdita e che conserva le dipendenze esiste sempre; per la BCNF non vale in generale, come qui. In questi casi si sceglie tra BCNF e 3NF, oppure si aggiunge un controllo a parte.</p>
           </div>) },
       ]} />
     ),
