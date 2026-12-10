@@ -17,9 +17,9 @@ le slide sulla LIM e le pubblica su GitHub Pages. Prodotto autosufficiente, ness
 
 - Tema unico scuro caldo: `--bg #15120f`, `--bg-card #1e1a15`, `--bg-light #29231d`, testo `--text #f4eee3`,
   `--text-dim`, `--text-muted`, accent ambra `--accent #d9a441`, varianti `-t` per il testo colorato.
-- Token E/R (solo combinazioni di token esistenti): `--er-entita` (info-t), `--er-relazione` (accent),
+- Token E/R (solo combinazioni di token esistenti): `--er-entita` (info-t, blu DBcampus #8db8ff), `--er-relazione` (accent),
   `--er-attributo` (text-dim), `--er-id` (text), `--er-gen` (purple-t), riempimento `--er-fill` (bg-card),
-  testo `--er-text`. Contrasti misurati su `--bg-card`: 7.96, 7.69, 10.46, 14.98, 7.89 (tutti sopra 4.5:1).
+  testo `--er-text`. Contrasti misurati su `--bg-card`: 8.60, 7.69, 10.46, 14.98, 7.89 (tutti sopra 4.5:1).
 - Regole (da `UI-CONTRAST-ACCESSIBILITY.md`, vincolanti): testo ≥ 4.5:1 sullo sfondo reale; testo grande e
   linee informative ≥ 3:1; mai bianco su colori medio-chiari (`--on-accent` sui riempimenti); chip "testo su
   tinta" con la variante `-t`; target di tocco ≥ 44 px; bottoni con padding orizzontale ≥ 16 px e `flex-wrap`;
@@ -36,6 +36,7 @@ le slide sulla LIM e le pubblica su GitHub Pages. Prodotto autosufficiente, ness
 | `assets/style.css` | token, tipografia, layout slide, componenti CSS. Canonico per entrambe le dispense |
 | `assets/print.css` | tema chiaro per pagine stampabili (dispensa, schede) |
 | `assets/deck.js` | guscio delle slide (`Deck.mount`) e componenti `window.UI` |
+| `assets/brand/*` | marchio DBcampus (mark, logo, favicon, og-image) da `docs/brand/definitivo/`; link.js ne inietta favicon e meta, deck.js e le home mostrano «parte di DBcampus» |
 | `assets/link.js` | `window.LINK`: tabella dei link tra dbms, sql e DBcampus (un URL si cambia qui e solo qui) |
 | `assets/er.js` | componenti `ER`, `Rel`, `ER.valida` (pacchetto P1) |
 | `assets/caso.js` | `window.CASO = { suonami, biblioteca, torneo }` generato dai `.schemio.json` (P1) |

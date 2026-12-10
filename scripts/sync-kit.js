@@ -20,18 +20,31 @@ const DEST = path.resolve(RADICE, iT >= 0 && args[iT + 1] ? args[iT + 1] : '../s
 const CANONICI = [
   'assets/style.css', 'assets/print.css', 'assets/deck.js', 'assets/er.js', 'assets/link.js',
   'scripts/revisione.js', 'tests/verifica.js', 'assets/caso.js',
+  'assets/brand/*',            // marchio DBcampus: una sola fonte, tutti i file della cartella
 ];
 // Copiati solo se mancano in destinazione (sql/ li adatta alla sua parte SQL): mai sovrascritti, mai controllati.
 const UNA_VOLTA = ['DESIGN.md', 'CONVENZIONI.md'];
 
 const norm = (b) => b.toString('utf8').replace(/\r\n/g, '\n');
+// Una voce 'cartella/*' dell'elenco vale per tutti i file di quella cartella.
+const espandi = (rel) => {
+  if (!rel.endsWith('/*')) return [rel];
+  const dir = path.join(RADICE, rel.slice(0, -2));
+  if (!fs.existsSync(dir)) return [rel];
+  return fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort().map((f) => rel.slice(0, -1) + f);
+};
+// Immagini e icone si confrontano byte per byte; i testi ignorano la differenza LF/CRLF.
+const BINARI = /\.(png|ico|jpe?g|gif|webp|woff2?)$/i;
+const ugualiFile = (da, a, rel) => BINARI.test(rel)
+  ? fs.readFileSync(da).equals(fs.readFileSync(a))
+  : norm(fs.readFileSync(da)) === norm(fs.readFileSync(a));
 let diversi = 0, copiati = 0, uguali = 0, saltati = 0;
 
-for (const rel of CANONICI) {
+for (const rel of CANONICI.flatMap(espandi)) {
   const da = path.join(RADICE, rel), a = path.join(DEST, rel);
   if (!fs.existsSync(da)) { console.log(`  salto   ${rel} (non ancora presente in dbms/)`); saltati++; continue; }
   const esiste = fs.existsSync(a);
-  const uguale = esiste && norm(fs.readFileSync(da)) === norm(fs.readFileSync(a));
+  const uguale = esiste && ugualiFile(da, a, rel);
   if (uguale) { uguali++; continue; }
   if (soloControllo) { console.log(`  DIVERSO ${rel} (${esiste ? 'contenuto diverso' : 'manca in sql/'})`); diversi++; continue; }
   fs.mkdirSync(path.dirname(a), { recursive: true });

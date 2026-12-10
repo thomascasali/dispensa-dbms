@@ -5,10 +5,11 @@ Piano e indice dei moduli: `../docs/PIANO.md` (§C).
 
 ## Pagine
 
-- Head: copiare quello di `modello/slide.html` (font, favicon, riga della modalità revisione, `../assets/style.css`,
+- Head: copiare quello di `modello/slide.html` (font, riga della modalità revisione, `../assets/style.css`,
   React/ReactDOM 18.3.1, Babel 7.26.4 da jsDelivr (ogni tag con `integrity` sha384 e `crossorigin="anonymous"`, copiati da `modello/slide.html`; se cambia una versione si ricalcolano gli hash sul file di jsDelivr), poi `../assets/link.js` e `../assets/deck.js` come script
   normali; `er.js` e `caso.js` solo se il modulo disegna diagrammi E/R). Script inline `type="text/babel"` con JSX.
-- Riga di revisione, subito dopo la favicon:
+- Favicon, apple-touch-icon e meta `og:*` non si scrivono: li inietta `assets/link.js` (marchio in `assets/brand/`, sincronizzato).
+- Riga di revisione, subito dopo il titolo:
   `<script>(function(){if(location.protocol!=='file:')return;var s=document.createElement('script');s.src='../scripts/revisione.js';document.head.appendChild(s);})();</script>`
 - `Deck.mount(slides, {modulo, nome, sottotitolo, indice, corso, prefisso})`. Slide = `{sezione, titolo,
   contenuto: () => <jsx/>, note: stringa|array, copertina?, senzaTitolo?}`. `contenuto` è montato come
