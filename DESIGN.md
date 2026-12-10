@@ -36,7 +36,7 @@ le slide sulla LIM e le pubblica su GitHub Pages. Prodotto autosufficiente, ness
 | `assets/style.css` | token, tipografia, layout slide, componenti CSS. Canonico per entrambe le dispense |
 | `assets/print.css` | tema chiaro per pagine stampabili (dispensa, schede) |
 | `assets/deck.js` | guscio delle slide (`Deck.mount`) e componenti `window.UI` |
-| `assets/link.js` | `window.LINK`: tabella dei link tra dbms, sql e Schemio (un URL si cambia qui e solo qui) |
+| `assets/link.js` | `window.LINK`: tabella dei link tra dbms, sql e DBcampus (un URL si cambia qui e solo qui) |
 | `assets/er.js` | componenti `ER`, `Rel`, `ER.valida` (pacchetto P1) |
 | `assets/caso.js` | `window.CASO = { suonami, biblioteca, torneo }` generato dai `.schemio.json` (P1) |
 | `scripts/revisione.js` | modalità revisione (solo `file://`), copia della skill `educational-presentation` |
@@ -62,7 +62,7 @@ si modificano qui e si lancia `node scripts/sync-kit.js`.
 ## Struttura cartelle
 
 ```
-index.html                        indice: moduli, esercizi, simulazioni, quiz, link a SQL e Schemio
+index.html                        indice: moduli, esercizi, simulazioni, quiz, link a SQL e DBcampus
 assets/  scripts/  tests/  docs/  vedi sopra
 modello/slide.html                modello di modulo e vetrina dei componenti (non pubblicato nell'indice)
 modulo-NN-slug/slide.html         un modulo per cartella (NN a due cifre)

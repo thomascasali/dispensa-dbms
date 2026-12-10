@@ -353,12 +353,12 @@ const slides = [
            'I nomi delle colonne devono dire il ruolo (casa, ospite): chiamarle entrambe id_squadra è impossibile in una stessa tabella.',
            'Lo schema mostrato nell\'ultimo passo viene dal caso Torneo: la chiave di PARTITA contiene edizione e numero, per l\'identificatore esterno rispetto a TORNEO.'] },
 
-  { sezione: 'Schemio', titolo: 'Il confronto con Schemio',
+  { sezione: 'DBcampus', titolo: 'Il confronto con DBcampus',
     contenuto: () => (
       <div className="stack-lg">
         <Flow steps={[
           { icon: '✏️', label: 'Schema a mano', sub: 'tabelle e chiavi', color: 'var(--accent)' },
-          { icon: '🧩', label: 'Diagramma in Schemio', sub: 'importa il caso Suonami', color: 'var(--info)' },
+          { icon: '🧩', label: 'Diagramma in DBcampus', sub: 'importa il caso Suonami', color: 'var(--info)' },
           { icon: '🔍', label: 'Confronto', sub: 'schema logico generato', color: 'var(--success)' },
         ]} />
         <ul>
@@ -367,12 +367,12 @@ const slides = [
           <li>Le tabelle delle N:N hanno la chiave composta giusta?</li>
         </ul>
         <div className="row">
-          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in Schemio" icon="🧩" />
+          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in DBcampus" icon="🧩" />
         </div>
       </div>
     ),
-    note: ['Schemio genera lo schema logico dal diagramma con le stesse regole di questo modulo: è un buon modo per controllare il proprio lavoro.',
-           'Differenze tipiche da cercare: nomi delle colonne (Schemio non può indovinare i nomi dei ruoli), ordine delle colonne, chiavi primarie scelte.',
+    note: ['DBcampus genera lo schema logico dal diagramma con le stesse regole di questo modulo: è un buon modo per controllare il proprio lavoro.',
+           'Differenze tipiche da cercare: nomi delle colonne (DBcampus non può indovinare i nomi dei ruoli), ordine delle colonne, chiavi primarie scelte.',
            'Se il confronto non torna, quasi sempre la causa è una cardinalità letta al contrario nel diagramma.'] },
 
   { sezione: 'Verifica', titolo: 'Domanda di comprensione 1',

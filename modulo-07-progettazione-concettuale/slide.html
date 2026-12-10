@@ -342,18 +342,18 @@ const slides = [
     note: ['Gli errori più frequenti nelle prove degli studenti, con un esempio concreto su Suonami per ciascuno.',
            'La cardinalità sul lato sbagliato è l\'errore più comune: la regola è che la cardinalità di un\'entità dice quante volte ciascuna sua istanza partecipa alla relazione.'] },
 
-  { sezione: 'Schemio', titolo: 'Prova con Schemio',
+  { sezione: 'DBcampus', titolo: 'Prova con DBcampus',
     contenuto: () => (
       <div className="stack-lg">
-        <p>Il progetto di Suonami è disponibile come esempio nell'editor Schemio: puoi aprirlo, spostare le figure e modificare gli attributi.</p>
+        <p>Il progetto di Suonami è disponibile come esempio nell'editor DBcampus: puoi aprirlo, spostare le figure e modificare gli attributi.</p>
         <div className="row">
-          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in Schemio" icon="🧩" />
-          <ActivityBadge href={LINK.schemio.home} label="Schemio" icon="🏠" />
+          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in DBcampus" icon="🧩" />
+          <ActivityBadge href={LINK.schemio.home} label="DBcampus" icon="🏠" />
         </div>
         <Steps mode="cumulative" steps={[
           { title: 'Apri l\'esempio', content: <p>Il diagramma è quello di questo modulo: stesse entità, stesse cardinalità.</p> },
           { title: 'Aggiungi un\'entità', content: <p>Per esempio CONCERTO, con data e luogo, collegato ad ARTISTA. Quale cardinalità scegli?</p> },
-          { title: 'Controlla lo schema', content: <p>Schemio segnala le entità senza identificatore e le relazioni con meno di due rami.</p> },
+          { title: 'Controlla lo schema', content: <p>DBcampus segnala le entità senza identificatore e le relazioni con meno di due rami.</p> },
         ]} />
       </div>
     ),

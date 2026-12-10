@@ -107,9 +107,9 @@
         h(UI.Esercizio, { title: 'Suggerimenti di metodo', text: p.intro || 'Prova da solo, poi apri i suggerimenti uno alla volta.', hints: p.hints || [] }),
         h(UI.Card, { tone: 'success' }, h('h3', null, 'Domande di controllo'), h('ul', null, (p.controlli || []).map(function (c, i) { return h('li', { key: i }, c); }))),
         h(UI.Box, { type: 'info', title: 'Soluzione' },
-          'Questa è una sfida: la soluzione non è pubblicata. Disegna lo schema con Schemio, confrontalo con i compagni e chiedi la correzione al docente.'),
+          'Questa è una sfida: la soluzione non è pubblicata. Disegna lo schema con DBcampus, confrontalo con i compagni e chiedi la correzione al docente.'),
         h('div', { className: 'row' },
-          h(UI.ActivityBadge, { href: g.LINK ? g.LINK.schemio.home : '#', label: 'Apri Schemio', icon: '✏️' })));
+          h(UI.ActivityBadge, { href: g.LINK ? g.LINK.schemio.home : '#', label: 'Apri DBcampus', icon: '✏️' })));
     };
     Es.Naviga = function (p) {
       var lk = function (href, testo, cl) { return h('a', { className: 'btn ' + (cl || ''), href: href, style: { textDecoration: 'none' } }, testo); };

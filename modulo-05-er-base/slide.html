@@ -110,7 +110,7 @@ const slides = [
   { copertina: true, sezione: 'Apertura', titolo: 'Il modello E/R: i costrutti base',
     sottotitolo: 'Entità, attributi, identificatori, relazioni e cardinalità: il linguaggio con cui si disegna lo schema concettuale.',
     note: ['In questo modulo si impara l\'alfabeto del modello Entità-Relazione. Ogni costrutto ha una definizione, un disegno, un errore tipico e una domanda da risolvere.',
-           'La notazione è quella dei testi italiani: rettangolo per l\'entità, rombo per la relazione, pallino pieno per l\'identificatore. È la stessa che usa l\'editor Schemio e che troverete alla seconda prova.'] },
+           'La notazione è quella dei testi italiani: rettangolo per l\'entità, rombo per la relazione, pallino pieno per l\'identificatore. È la stessa che usa l\'editor DBcampus e che troverete alla seconda prova.'] },
 
   { sezione: 'Entità', titolo: 'Entità: oggetti con vita propria',
     contenuto: () => (
@@ -259,10 +259,10 @@ const slides = [
             <p className="small muted">Disegna le due entità con i loro attributi e l'identificatore, la relazione e le cardinalità.</p></div>}
           hints={['Quante playlist può avere un utente, al minimo e al massimo?', 'Un utente può essere il creatore di nessuna playlist: il minimo non è 1.', 'Quale attributo distingue una playlist dalle altre, se due utenti usano lo stesso nome?']}
           steps={[{ title: 'Soluzione', content: <ER model={M.crea} height="min(36vh, 300px)" caption="Utente (0,N), playlist (1,1); id_utente e id_playlist come identificatori" /> }]} />
-        <ActivityBadge href={LINK.schemio.suonami} label="Aprilo in Schemio e prova a ridisegnarlo" icon="✏️" />
+        <ActivityBadge href={LINK.schemio.suonami} label="Aprilo in DBcampus e prova a ridisegnarlo" icon="✏️" />
       </div>
     ),
-    note: ['Lasciate qualche minuto per disegnare su carta o in Schemio, poi aprite i suggerimenti uno alla volta. La soluzione mostra lo schema completo.',
+    note: ['Lasciate qualche minuto per disegnare su carta o in DBcampus, poi aprite i suggerimenti uno alla volta. La soluzione mostra lo schema completo.',
            'Punti da controllare: pallino pieno sugli identificatori, cardinalità (0,N) dal lato UTENTE e (1,1) dal lato PLAYLIST, nome della relazione al presente («CREA»).',
            'Il nome della playlist non è un identificatore: due utenti possono usare lo stesso nome. È un vincolo di unicità per utente, che si scrive tra le regole aziendali.'] },
 
@@ -319,7 +319,7 @@ const slides = [
         </ul>
         <Grid cols={3} stretch>
           <Card tone="accent"><h3>Quiz</h3><p className="small">Il quiz del modulo.</p><ActivityBadge href="../quiz/quiz.html?modulo=5" stesso label="Vai al quiz" icon="✅" /></Card>
-          <Card tone="info"><h3>Schemio</h3><p className="small">Disegna lo schema di Suonami.</p><ActivityBadge href={LINK.schemio.suonami} label="Apri Schemio" icon="✏️" /></Card>
+          <Card tone="info"><h3>DBcampus</h3><p className="small">Disegna lo schema di Suonami.</p><ActivityBadge href={LINK.schemio.suonami} label="Apri DBcampus" icon="✏️" /></Card>
           <Card tone="success"><h3>Avanti</h3><p className="small">Il modello E/R avanzato.</p><ActivityBadge href="../modulo-06-er-avanzato/slide.html" stesso label="Modulo 6" icon="➡️" /></Card>
         </Grid>
       </div>

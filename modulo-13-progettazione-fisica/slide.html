@@ -426,17 +426,17 @@ const slides = [
            'Domanda aperta per la classe: se ogni ascolto (non ogni coppia) fosse una riga, quanto crescerebbe la tabella? È la ragione per cui ASCOLTA tiene un contatore.'] },
 
   /* 14 */
-  { sezione: 'Strumenti', titolo: 'Da Schemio allo script SQL',
+  { sezione: 'Strumenti', titolo: 'Da DBcampus allo script SQL',
     contenuto: () => (
       <div className="stack-lg">
         <Flow steps={[
-          { icon: '🧩', label: 'Schema E/R', sub: 'in Schemio', color: 'var(--info)' },
+          { icon: '🧩', label: 'Schema E/R', sub: 'in DBcampus', color: 'var(--info)' },
           { icon: '🗂️', label: 'Schema logico', sub: 'tabelle e chiavi', color: 'var(--accent)' },
           { icon: '📄', label: 'DDL', sub: 'SQLite o MySQL', color: 'var(--success)' },
           { icon: '🧪', label: 'Laboratorio SQL', sub: 'prova delle query', color: 'var(--purple)' },
         ]} />
         <div className="row">
-          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in Schemio" icon="✏️" />
+          <ActivityBadge href={LINK.schemio.suonami} label="Apri Suonami in DBcampus" icon="✏️" />
           <ActivityBadge href={LINK.sql.modulo('S04')} label="Dispensa SQL: dal diagramma allo script" icon="🧪" />
           <ActivityBadge href={LINK.sql.laboratorio} label="Laboratorio SQL" icon="🧪" />
         </div>
@@ -445,9 +445,9 @@ const slides = [
         </Box>
       </div>
     ),
-    note: ['Schemio esporta il DDL nei due dialetti a partire dallo schema disegnato: è lo stesso passaggio fatto a mano in questo modulo.',
+    note: ['DBcampus esporta il DDL nei due dialetti a partire dallo schema disegnato: è lo stesso passaggio fatto a mano in questo modulo.',
            'Il progetto di esempio è Suonami: si può aprire, modificare e riesportare. Lo script esportato si carica nel laboratorio della dispensa SQL per provarlo subito.',
-           'Il nome Schemio e l\'indirizzo del servizio sono quelli indicati in assets/link.js: se cambiano, si cambiano lì.'] },
+           'Il nome DBcampus e l\'indirizzo del servizio sono quelli indicati in assets/link.js: se cambiano, si cambiano lì.'] },
 
   /* 15 */
   { sezione: 'Verifica', titolo: 'Domanda di comprensione',

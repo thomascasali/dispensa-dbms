@@ -29,7 +29,7 @@ Un solo caso di studio, **Suonami**, una piattaforma di streaming musicale.
 Ogni modulo è `modulo-NN-slug/slide.html`. Quattordici esercizi in `esercizi/` (i primi otto svolti, gli altri sfide),
 sei simulazioni di seconda prova in `simulazioni/` (con un indice), un quiz per modulo e una verifica finale in `quiz/`
 (`quiz.html?modulo=N` oppure `?modulo=finale`). La parte SQL è nella dispensa gemella
-(https://thomascasali.github.io/dispensa-sqlite/); gli schemi si disegnano con Schemio (https://db.bvu.life).
+(https://thomascasali.github.io/dispensa-sqlite/); gli schemi si disegnano con DBcampus (https://dbcampus.com).
 
 ## Comandi delle slide
 
@@ -50,7 +50,7 @@ node scripts/sync-kit.js          # dopo ogni modifica al kit: copia in ../sql (
 ```
 
 `tests/verifica.js` visita ogni slide navigando per hash (`#n`) e consuma i passi interni di ogni slide; 0 errori richiesti,
-solo i link a siti esterni (Schemio) possono dare avvisi. Gli schemi dei casi di studio stanno in `../docs/caso-studio/`:
+solo i link a siti esterni (DBcampus) possono dare avvisi. Gli schemi dei casi di studio stanno in `../docs/caso-studio/`:
 dopo averli cambiati si rigenera `assets/caso.js` con `node tests/er.test.js --aggiorna-fisico` e `--genera-caso`.
 
 Il modello di modulo è `modello/slide.html`. Specifiche in [DESIGN.md](DESIGN.md) e [CONVENZIONI.md](CONVENZIONI.md).
