@@ -51,7 +51,7 @@ function App() {
     <UI.Pagina titolo="Esercizio 4 · Traduzione in schema logico" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
       <div className="stack-lg">
         <Meta livello={3} tipo="Svolto" tempo="40 minuti" temi={['1:N', 'N:N', 'identificatore esterno', 'ricorsiva 1:1', 'FK composta']} />
-        <Req titolo="Consegna">
+        <Req editor titolo="Consegna">
           <p>Traduci in schema logico relazionale lo schema E/R della biblioteca scolastica (esercizio 1). La generalizzazione PERSONA ← {'{'}STUDENTE, DOCENTE{'}'} si ristruttura con la sostituzione con relazioni. Indica per ogni tabella chiave primaria, chiavi esterne e colonne che ammettono NULL.</p>
         </Req>
         <ER model={M} caption="Lo schema da tradurre" />

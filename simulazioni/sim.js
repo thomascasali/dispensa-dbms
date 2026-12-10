@@ -104,7 +104,8 @@
           h(UI.Traccia, { year: s.anno, code: s.codice, title: s.titolo, excerpt: s.sintesi, href: s.fonte }),
           h('p', { className: 'xs muted' }, 'Sintesi scritta per la dispensa: il testo integrale è nel PDF ufficiale del Ministero.' + (s.copia ? ' ' : ''),
             s.copia ? h('a', { href: s.copia, rel: 'noopener', target: '_blank' }, 'Copia scolastica del testo') : null),
-          h(UI.Box, { type: 'tip', title: 'Che cosa chiede la prima parte' }, h('ul', null, s.richieste.map(function (r, k) { return h('li', { key: k }, T(r)); }))))),
+          h(UI.Box, { type: 'tip', title: 'Che cosa chiede la prima parte' }, h('ul', null, s.richieste.map(function (r, k) { return h('li', { key: k }, T(r)); }))),
+          h('div', { className: 'row' }, h(UI.ActivityBadge, { href: G.LINK ? G.LINK.schemio.home : '#', label: 'Svolgilo in DBcampus', icon: '✏️' })))),
 
       h(Sezione, { id: 'analisi', n: num(), titolo: 'Analisi guidata' },
         h(UI.Steps, { mode: 'cumulative', keys: false, steps: s.analisi.map(function (a) {

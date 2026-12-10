@@ -40,7 +40,7 @@ function App() {
     <UI.Pagina titolo="Esercizio 2 · Torneo: schema E/R" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
       <div className="stack-lg">
         <Meta livello={3} tipo="Svolto" tempo="45 minuti" temi={['due relazioni tra le stesse entità', 'generalizzazione (p,s)', 'identificatore esterno', 'N:N con attributi']} />
-        <Req>
+        <Req editor>
           <p>L'istituto organizza edizioni di un torneo di e-sport. Ogni edizione è numerata e ha un gioco e una data di inizio. Le squadre hanno un nome (unico) e una classe di appartenenza, sono composte da 3 a 6 giocatori e hanno un capitano scelto tra i propri giocatori.</p>
           <p>Le squadre si iscrivono alle edizioni (almeno due per edizione), con data di iscrizione e quota pagata.</p>
           <p>Una partita appartiene a un'edizione, è numerata all'interno dell'edizione e ha data e ora, la squadra di casa, la squadra ospite, i punti delle due squadre (noti solo a partita finita) e un arbitro.</p>

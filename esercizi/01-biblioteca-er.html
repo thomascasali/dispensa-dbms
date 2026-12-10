@@ -40,7 +40,7 @@ function App() {
     <UI.Pagina titolo="Esercizio 1 · Biblioteca: schema E/R" indietro="index.html" indietroEtichetta="Raccolta di esercizi" largo>
       <div className="stack-lg">
         <Meta livello={2} tipo="Svolto" tempo="40 minuti" temi={['identificatore esterno', 'generalizzazione parziale', 'reificazione', 'ricorsiva 1:1']} />
-        <Req>
+        <Req editor>
           <p>La biblioteca scolastica gestisce libri e prestiti. Un libro ha ISBN, titolo, anno ed editore e può avere più autori, di cui interessa l'ordine di citazione (primo autore, secondo autore…). Un autore ha nome e cognome.</p>
           <p>La biblioteca può avere più copie fisiche dello stesso libro, numerate da 1 all'interno di ogni libro, ciascuna con la collocazione a scaffale e lo stato (disponibile, in prestito, in riparazione, smarrita). Alcuni libri sono il seguito di un altro libro.</p>
           <p>Il prestito è fatto a una persona della scuola e riguarda una copia. Le persone sono studenti (di cui interessa la classe), docenti (la materia) e personale ATA, di cui non si registra altro. Del prestito si registrano la data di inizio, la data di fine prevista e la data di restituzione, assente finché la copia è fuori. La stessa persona può prendere più volte in prestito la stessa copia.</p>

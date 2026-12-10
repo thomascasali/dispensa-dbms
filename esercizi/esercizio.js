@@ -98,7 +98,8 @@
         (p.temi || []).map(function (t) { return h(UI.Chip, { key: t, color: 'purple' }, t); }));
     };
     Es.Req = function (p) {
-      return h(UI.Card, { tone: 'accent' }, h('h3', null, p.titolo || 'Requisiti'), h('div', { className: 'stack' }, p.children));
+      return h(UI.Card, { tone: 'accent' }, h('h3', null, p.titolo || 'Requisiti'), h('div', { className: 'stack' }, p.children),
+        p.editor ? h('div', { className: 'row' }, h(UI.ActivityBadge, { href: g.LINK ? g.LINK.schemio.home : '#', label: 'Svolgilo in DBcampus', icon: '✏️' })) : null);
     };
     /* Sfida: nessuna soluzione pubblica. Consegne, suggerimenti di metodo e domande di controllo. */
     Es.Sfida = function (p) {
