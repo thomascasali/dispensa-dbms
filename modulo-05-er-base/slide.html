@@ -205,16 +205,16 @@ const slides = [
     contenuto: () => (
       <Lettura er={{ model: M.pubblica, view: VISTA, showAttributes: false, dim: true, height: '8.5rem' }} passi={[
         { titolo: 'Si legge un lato alla volta',
-          testo: <p>La cardinalità <span className="mono">(min,max)</span> sta accanto all'entità e risponde a una domanda: <b>in quante istanze di relazione compare un'istanza di questa entità?</b></p> },
+          testo: <p>La cardinalità <span className="mono">(min,max)</span> sta sul ramo, vicino al rombo, e si riferisce all'entità all'altro capo del ramo. Risponde a una domanda: <b>in quante istanze di relazione compare un'istanza di questa entità?</b></p> },
         { titolo: 'Lato ARTISTA: (0,N)', er: { highlight: ['pubblica:artista'] },
           testo: <p>Ogni artista pubblica da zero a molti album. Un artista appena iscritto può non avere ancora album.</p> },
         { titolo: 'Lato ALBUM: (1,1)', er: { highlight: ['pubblica:album'] },
           testo: <p>Ogni album è pubblicato da uno e un solo artista. Non esistono album senza artista, né album con due artisti.</p> },
         { titolo: 'Conclusione',
-          testo: <div className="stack"><p>I due massimi, N e 1, dicono che è una relazione uno-a-molti.</p><Box type="danger" title="Errore tipico">Leggere la cardinalità dal lato opposto: (0,N) accanto ad ARTISTA non vuol dire che un album ha molti artisti.</Box></div> },
+          testo: <div className="stack"><p>I due massimi, N e 1, dicono che è una relazione uno-a-molti.</p><Box type="danger" title="Errore tipico">Leggere la cardinalità dal lato opposto: (0,N) sul ramo che porta ad ARTISTA non vuol dire che un album ha molti artisti.</Box></div> },
       ]} />
     ),
-    note: ['Premete la freccia destra per scorrere i passi. La regola: la cardinalità accanto a un\'entità descrive quante volte quell\'entità partecipa alla relazione.',
+    note: ['Premete la freccia destra per scorrere i passi. La regola: la cardinalità scritta sul ramo, vicino al rombo, descrive quante volte quell\'entità partecipa alla relazione.',
            'Un modo sicuro di leggerla: «ogni ARTISTA partecipa a PUBBLICA da 0 a N volte; ogni ALBUM partecipa a PUBBLICA esattamente 1 volta».',
            'Mini-esercizio: coprite un lato e fate dire agli studenti la frase dell\'altro.'] },
 
@@ -271,7 +271,7 @@ const slides = [
       <CompareTwo
         left={{ icon: '✖', title: 'Da evitare', color: 'var(--danger)', points: [
           'Un attributo «genere» dentro BRANO, quando il genere ha descrizione e sottogeneri.',
-          'Cardinalità (0,N) accanto all\'entità sbagliata.',
+          'Cardinalità (0,N) scritta sul ramo sbagliato.',
           'Relazione chiamata HA, FA, GESTISCE: nomi che non dicono nulla.'] }}
         right={{ icon: '✔', title: 'Meglio', color: 'var(--success)', points: [
           'GENERE come entità, collegata a BRANO da APPARTIENE.',
@@ -307,7 +307,7 @@ const slides = [
         </Grid>
       </div>
     ),
-    note: 'Due domande sul diagramma. Leggere la cardinalità accanto a ogni entità e formulare la frase prima di rispondere. Il quiz del modulo continua con altre domande.' },
+    note: 'Due domande sul diagramma. Leggere la cardinalità di ogni ramo (vicino al rombo) e formulare la frase prima di rispondere. Il quiz del modulo continua con altre domande.' },
 
   { sezione: 'Riepilogo', titolo: 'Riepilogo e prossimi passi',
     contenuto: () => (
