@@ -7,7 +7,7 @@ QUIZ.registra(9, [
   { question: 'Nell\'analisi delle ridondanze si confrontano:',
     options: ['Due DBMS', 'Il costo delle operazioni con e senza il dato derivato', 'Le righe di due tabelle', 'Due versioni del testo dei requisiti'],
     correct: 1, explanation: 'Servono i volumi dei dati, le operazioni con le loro frequenze e una regola di conto per gli accessi.' },
-  { question: 'O1 (inserire un brano) costa 5 accessi con numero_brani in ALBUM e 2 senza; vale 2.000 al giorno. Quanto pesa O1 nei due casi?',
+  { question: 'O1 (aggiungere un brano a un album) costa 5 accessi con numero_brani in ALBUM e 2 senza; vale 2.000 al giorno. Quanto pesa O1 nei due casi?',
     options: ['10.000 con, 4.000 senza', '5.000 con, 2.000 senza', '10.000 con, 2.000 senza', '7.000 con, 4.000 senza'],
     correct: 0, explanation: 'Costo per accessi per frequenza: 5 × 2.000 = 10.000 con l\'attributo, 2 × 2.000 = 4.000 senza.' },
   { question: 'Con l\'accorpamento delle figlie nel padre, in Suonami, cosa si perde?',

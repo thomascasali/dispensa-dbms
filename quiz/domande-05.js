@@ -24,4 +24,10 @@ QUIZ.registra(5, [
   { question: 'Quale errore è tipico nel disegnare le relazioni?',
     options: ['Scrivere id_artista dentro ALBUM al posto della relazione', 'Dare alla relazione un verbo preciso', 'Mettere (0,N) dal lato giusto', 'Scrivere il nome dell\'entità al singolare'],
     correct: 0, explanation: 'Le chiavi esterne appartengono al modello logico: nell\'E/R i legami si disegnano con le relazioni.' },
+  { question: 'PERSONA ha l\'attributo multivalore lingue_parlate, con valori scelti da un elenco comune. Come si ristruttura?',
+    options: ['Una colonna con le lingue separate da virgole', 'Un\'entità LINGUA e una relazione N:N con tabella ponte', 'Tre colonne lingua1, lingua2, lingua3', 'Si cancella l\'attributo'],
+    correct: 1, explanation: 'I valori sono condivisi da molte persone: LINGUA è un\'entità e PARLA una N:N, che diventa una tabella con le due chiavi.' },
+  { question: 'Quale chiave primaria ha la tabella TELEFONO(codice_fiscale, numero) ottenuta da un attributo multivalore di PERSONA?',
+    options: ['numero', 'codice_fiscale', '(codice_fiscale, numero)', 'Nessuna'],
+    correct: 2, explanation: 'Un telefono è identificato dal proprietario più il numero; codice_fiscale è anche chiave esterna verso PERSONA.' },
 ]);

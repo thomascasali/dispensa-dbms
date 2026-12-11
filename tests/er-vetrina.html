@@ -56,7 +56,7 @@ Non è nell'indice. Il test <code>node --test tests/er.test.js</code> valida gli
       h(Sez, { titolo: '5. Suonami (caso di studio completo)' },
         h(ER, { model: C.suonami.concettuale, caption: 'Schema E/R di Suonami' })),
       h(Sez, { titolo: '6. Evidenziazione e vista parziale', nota: 'highlight=[\'comprende\',\'brano\',\'album\'], view su una parte dello schema.' },
-        h(ER, { model: C.suonami.concettuale, view: { x: 700, y: 50, w: 720, h: 330 }, highlight: ['brano', 'comprende', 'album'], caption: 'Un brano è identificato dal numero di traccia dentro il suo album' })),
+        h(ER, { model: C.suonami.concettuale, view: { x: 700, y: 50, w: 720, h: 330 }, highlight: ['brano', 'comprende', 'album'], caption: 'COMPRENDE è N:N: il numero di traccia è un attributo della relazione' })),
       h(Sez, { titolo: '7. Rivelazione a passi (steps)', nota: 'Pulsanti, oppure frecce/spazio quando il componente sta in una slide di deck.js.' },
         h(ER, { model: C.suonami.concettuale, view: { x: 1000, y: 60, w: 700, h: 900 },
           steps: [['album'], ['album.*'], ['pubblica', 'pubblica:artista', 'artista'], ['artista.*'], ['g_artista', 'solista', 'gruppo'], ['membro_di', 'solista.*', 'gruppo.*', 'membro_di.*']],

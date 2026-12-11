@@ -194,7 +194,7 @@ const slides = [
           <Box type="warn" title="Perché serve">Aggiungere un brano in cima alla playlist richiede tre comandi. Se il sistema si ferma a metà, la playlist resta con un buco o senza il brano.</Box>
         </div>
         <Code title="Aggiungi «Neon» in posizione 1 della playlist 1" lang="sql" reveal
-          code={"BEGIN;\nUPDATE contiene SET posizione = 3\n WHERE id_playlist = 1 AND posizione = 2;\nUPDATE contiene SET posizione = 2\n WHERE id_playlist = 1 AND posizione = 1;\nINSERT INTO contiene\nVALUES (1, 9, 1, 1, '2026-11-30');\nCOMMIT;"}
+          code={"BEGIN;\nUPDATE contiene SET posizione = 3\n WHERE id_playlist = 1 AND posizione = 2;\nUPDATE contiene SET posizione = 2\n WHERE id_playlist = 1 AND posizione = 1;\nINSERT INTO contiene\nVALUES (1, 20, 1, '2026-11-30');\nCOMMIT;"}
           explain={['Inizia la transazione.', 'Il brano in posizione 2 passa alla 3...', '...solo per la playlist 1.', 'Il brano in posizione 1 passa alla 2...', '...sempre nella playlist 1.', 'Si inserisce il nuovo brano...', '...in posizione 1, con la data di aggiunta.', 'Conferma: da qui le modifiche sono definitive.']} />
       </Grid>
     ),
@@ -273,7 +273,7 @@ const slides = [
           </div>) },
       ]} />
     ),
-    note: ['I valori vengono dal brano «Neon» (album 9, traccia 1) per l\'utente giulia_b, che nel caso di studio ha 10 ascolti e nessun mi piace.',
+    note: ['I valori vengono dal brano «Neon» (id_brano 20) per l\'utente giulia_b, che nel caso di studio ha 10 ascolti e nessun mi piace.',
            'Una quarta anomalia, la lettura fantasma, compare nei livelli di isolamento: stessa query due volte, ma nel mezzo qualcuno ha inserito righe nuove.',
            'Tutte nascono da due transazioni che accedono agli stessi dati in parallelo; con una transazione alla volta non succederebbe nulla di tutto questo.'] },
 

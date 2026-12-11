@@ -31,7 +31,7 @@
 <body>
 <div id="root"></div>
 <script type="text/babel">
-const { Box, Glow, Chip, Grid, Card, Btn, Table, Dict, CompareTwo, ActivityBadge, Quiz, DataTable } = UI;
+const { Box, Glow, Chip, Grid, Card, Btn, Table, Dict, CompareTwo, ActivityBadge, Quiz, DataTable, Rel, Code } = UI;
 /* Aiuti per modelli E/R piccoli (formato §E.2) e per la lettura a passi */
 const att = (own, s) => {
   const idn = s[0] === '*'; let n = s.replace(/^\*/, ''), card = '1,1';
@@ -53,6 +53,29 @@ const coppia = (n1, r, n2, c1, c2, a1 = [], a2 = [], ar = []) => {
   const i1 = n1.toLowerCase(), i2 = n2.toLowerCase(), ir = r.toLowerCase();
   return mod([ent(i1, n1, 120, 80, a1), ent(i2, n2, 580, 80, a2)], [rel(ir, r, 350, 80, [[i1, ...c1], [i2, ...c2]], ar)]);
 };
+/* Schema logico minimo per Rel: tab('nome', ['colonna'], ['pk'], [['colonna', 'tabella']]) */
+const tab = (nome, cols, pk, fk = []) => ({
+  nome, pk, unique: [], check: [],
+  colonne: cols.map(c => ({ nome: c, tipo: 'testo', null: false })),
+  fk: fk.map(([colonne, tabella]) => ({ colonne: Array.isArray(colonne) ? colonne : [colonne], tabella, rif: [] })),
+});
+const SQL_STANZA = `CREATE TABLE stanza (
+  id_albergo    INTEGER NOT NULL REFERENCES albergo(id_albergo),
+  numero        INTEGER NOT NULL,
+  piano         INTEGER NOT NULL,
+  posti         INTEGER NOT NULL,
+  prezzo_notte  REAL NOT NULL,
+  PRIMARY KEY (id_albergo, numero)
+);`;
+const SQL_STANZA_SURROGATA = `CREATE TABLE stanza (
+  id_stanza     INTEGER PRIMARY KEY,
+  id_albergo    INTEGER NOT NULL REFERENCES albergo(id_albergo),
+  numero        INTEGER NOT NULL,
+  piano         INTEGER NOT NULL,
+  posti         INTEGER NOT NULL,
+  prezzo_notte  REAL NOT NULL,
+  UNIQUE (id_albergo, numero)
+);`;
 const controlla = (nome, m) => { ER.valida(m).forEach(e => console.error('Modello ' + nome + ' non valido: ' + e)); return m; };
 
 /* Lettura a passi: un diagramma a sinistra, il testo del passo a destra; frecce e spazio avanzano i passi */
@@ -93,6 +116,10 @@ const gen = (padre, f1, f2, totale, esclusiva) => {
     [{ id: 'g', padre: ip, figlie: [i1, i2], totale, esclusiva }]);
 };
 const M = {
+  albergo: controlla('albergo', mod([
+    ent('albergo', 'ALBERGO', 130, 110, ['*id_albergo', 'nome', 'citta', 'stelle'], { lato: 'n' }),
+    ent('stanza', 'STANZA', 640, 110, ['*numero', 'piano', 'posti', 'prezzo_notte'], { lato: 'n', identificatore: { attributi: ['stanza.numero'], esterni: ['contiene'] } })],
+    [rel('contiene', 'CONTIENE', 385, 110, [['albergo', 1, 'N'], ['stanza', 1, 1]])])),
   storia: controlla('storia', mod([
     ent('utente', 'UTENTE', 100, 120, ['*id_utente']), ent('ascolto', 'ASCOLTO', 450, 120, ['*id_ascolto', 'data_ora']), ent('brano', 'BRANO', 800, 120, ['*id_brano'])],
     [rel('effettua', 'EFFETTUA', 275, 120, [['utente', 0, 'N'], ['ascolto', 1, 1]]),
@@ -207,18 +234,38 @@ const slides = [
 
   { sezione: 'Identificatori', titolo: 'Identificatore esterno',
     contenuto: () => (
-      <Lettura er={{ model: S, view: { x: 670, y: 55, w: 830, h: 200 }, height: '13rem',
-        steps: [['album', 'album.*'], ['brano', 'brano.titolo', 'brano.durata_sec', 'brano.esplicito'], ['comprende'], ['brano.numero']] }} passi={[
-        { titolo: 'ALBUM ha un identificatore proprio', testo: <p>Il codice <span className="mono">id_album</span> basta a distinguere gli album.</p> },
-        { titolo: 'BRANO: il numero non basta', testo: <p>Il numero di traccia vale solo dentro l'album: la traccia 3 esiste in ogni album.</p> },
-        { titolo: 'COMPRENDE: (1,1) dal lato brano', testo: <p>Ogni brano appartiene a uno e un solo album, e questa relazione lo identifica.</p> },
-        { titolo: 'Identificatore esterno', testo: <div className="stack"><p>BRANO è identificato da <span className="hl">numero + ALBUM</span>. Il segmento con pallino pieno taglia il numero e il ramo verso COMPRENDE.</p>
-          <Box type="danger" title="Errore tipico">Usare «numero» da solo come identificatore: due brani in album diversi avrebbero la stessa identità.</Box></div> },
+      <Lettura er={{ model: M.albergo, height: '13rem',
+        steps: [['albergo', 'albergo.*'], ['stanza', 'stanza.piano', 'stanza.posti', 'stanza.prezzo_notte'], ['contiene'], ['stanza.numero']] }} passi={[
+        { titolo: 'ALBERGO ha un identificatore proprio', testo: <div className="stack"><p>Scenario: una piattaforma di prenotazioni gestisce una catena con <b>molti alberghi</b>.</p><p>Il codice <span className="mono">id_albergo</span> basta a distinguere gli alberghi.</p></div> },
+        { titolo: 'STANZA: il numero non basta', testo: <p>Ogni albergo numera le stanze per conto suo: la 101 esiste in tutti gli alberghi della catena.</p> },
+        { titolo: 'CONTIENE: (1,1) dal lato stanza', testo: <p>Ogni stanza appartiene a uno e un solo albergo, e questa relazione la identifica.</p> },
+        { titolo: 'Identificatore esterno', testo: <div className="stack"><p>STANZA è identificata da <span className="hl">numero + ALBERGO</span>. Il segmento con pallino pieno taglia il numero e il ramo verso CONTIENE.</p>
+          <Box type="danger" title="Errore tipico">Usare «numero» da solo come identificatore: la stanza 101 dell'Hotel Mare e la 101 dell'Hotel Monte avrebbero la stessa identità.</Box></div> },
       ]} />
     ),
-    note: ['Si legge dall\'alto: prima l\'album, poi il brano senza un identificatore completo, poi la relazione che lo lega a un solo album, infine l\'identificatore che combina numero e album.',
+    note: ['Si legge dall\'alto: prima l\'albergo, poi la stanza senza un identificatore completo, poi la relazione che la lega a un solo albergo, infine l\'identificatore che combina numero e albergo.',
+           'Lo scenario conta: il database è quello di una piattaforma che gestisce molti alberghi, ciascuno con la propria numerazione. Solo per questo la 101 si ripete e serve l\'albergo per identificare la stanza.',
            'Un identificatore esterno ha sempre una relazione con cardinalità (1,1) dal lato dell\'entità identificata.',
+           'Dopo i criteri, l\'entità debole e il controesempio, quattro slide traducono lo stesso esempio nel logico: chiave, istanze, SQL e variante con chiave surrogata. La regola generale è nel modulo 10.',
            'Mini-esercizio: in quale altra entità dei casi succede la stessa cosa? La COPIA della Biblioteca, con il numero di copia dentro un libro.'] },
+
+  { sezione: 'Identificatori', titolo: 'Identificatore esterno: quando serve',
+    contenuto: () => (
+      <div className="stack">
+        <Box type="tip" title="Serve se valgono tutte e tre">
+          <ol>
+            <li>Nel database ci sono <b>più padri</b>, ciascuno con la propria numerazione (più alberghi). L'identificazione dipende da ciò che il database contiene, non dalla realtà in assoluto.</li>
+            <li>Gli attributi propri non bastano: il numero si ripete da un albergo all'altro, e il legame con il padre è <b>(1,1)</b>.</li>
+            <li>L'istanza esiste solo dentro il padre: se si demolisce l'albergo, le stanze spariscono.</li>
+          </ol>
+        </Box>
+        <Glow><p><b>Il test:</b> «Nel mio database, posso dire quale istanza è senza nominare il padre?» No: identificatore esterno. Sì: basta l'interno.</p></Glow>
+        <p className="small muted">Altri esempi: la copia di un libro, la rata di un contratto, la riga di un ordine, il posto di una sala.</p>
+      </div>
+    ),
+    note: ['Le tre condizioni vanno verificate insieme. La prima è la più trascurata: se nel database c\'è un solo albergo, la numerazione non si ripete e il problema non esiste.',
+           'Il test in una riga funziona perché guarda il database, non il mondo: la stanza 101, da sola, in un database con molti alberghi non dice quale stanza è.',
+           'Gli altri esempi: copia 2 di un certo libro, rata 3 di un certo contratto, riga 4 di un certo ordine, posto 12 di una certa sala.'] },
 
   { sezione: 'Identificatori', titolo: 'Entità deboli: come riconoscerle',
     contenuto: () => (
@@ -230,6 +277,7 @@ const slides = [
             <li>Parole spia: «dentro», «di», «numero N del...».</li>
             <li>Numerazione locale: ogni libro ha la copia 1.</li>
             <li>Cardinalità (1,1) dal lato debole: obbligatoria.</li>
+            <li>Nel database ci sono più padri, ciascuno con la propria numerazione (più libri, ciascuno con le sue copie).</li>
           </ul>
           <Box type="danger" title="Errore tipico">«numero» come unico identificatore di COPIA: la copia 2 di libri diversi coinciderebbe.</Box>
           <PROVA>Nel Torneo, PARTITA ha un numero dentro il torneo: chi è la debole?</PROVA>
@@ -238,6 +286,111 @@ const slides = [
     ),
     note: ['Il termine debole indica la dipendenza di identificazione, non l\'importanza. L\'entità forte (LIBRO) esiste anche senza copie; la debole (COPIA) no.',
            'Risposta: PARTITA, identificata da numero più TORNEO.'] },
+
+  { sezione: 'Identificatori', titolo: 'Identificatore esterno: quando non serve',
+    contenuto: () => (
+      <Table head={['Caso', 'Perché non serve']} rows={[
+        ['Ha già un codice proprio univoco', 'ISBN, matricola, targa: l\'identificatore interno basta.'],
+        ['La cardinalità non è (1,1)', 'Il legame col padre non è obbligatorio e unico: non può identificare.'],
+        ['L\'identità non dipende dal padre', 'Studente in Classe è (1,1), ma ha la matricola: se cambia classe resta lo stesso studente.'],
+        ['Hai introdotto un codice artificiale', <span>Con <span className="mono">id_stanza</span> il vincolo «numero unico nell'albergo» si esprime nel logico con <span className="mono">UNIQUE (id_albergo, numero)</span>.</span>],
+        ['Il database ha un solo albergo', 'ALBERGO non è nemmeno un\'entità: è il contesto del sistema, e numero basta come identificatore interno della stanza.'],
+      ]} />
+    ),
+    note: ['Ogni riga è un modo diverso di arrivare alla stessa conclusione: l\'istanza si distingue senza nominare il padre, oppure il legame con il padre non ha le proprietà giuste.',
+           'Studente e Classe è il caso più ingannevole: c\'è un (1,1), ma l\'identità dello studente non nasce dalla classe.',
+           'Sul codice artificiale: è una scelta valida, ma il vincolo di unicità del numero dentro l\'albergo non va perso. Si scrive nel logico, come si vede nella variante con chiave surrogata.'] },
+
+  { sezione: 'Identificatori', titolo: 'Controesempio: BRANO e ALBUM',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <ER model={S} steps={[['album', 'album.*', 'brano', 'brano.*', 'comprende', 'comprende.*']]} step={0} view={{ x: 670, y: 20, w: 830, h: 290 }} highlight={['brano', 'comprende']} dim height="min(44vh, 380px)" caption="Suonami: COMPRENDE è N:N con l'attributo numero" />
+          <Box type="warn" title="Sembra uguale, ma non lo è">
+            Il brano ha un numero di traccia dentro l'album, ma può uscire come singolo, stare in una playlist e comparire in più album (originale, best of). Se cambia album è <b>lo stesso brano</b>: BRANO non è debole.
+          </Box>
+          <p className="small">Per questo Suonami lo modella con <span className="mono">id_brano</span> e il numero come attributo della relazione. Come diventa nel logico: <a href="../modulo-10-traduzione/slide.html#6">modulo 10</a>.</p>
+        </div>
+        <div className="stack">
+          <p><b>Due errori frequenti</b></p>
+          <Box type="danger" title="Errore tipico">Mettere l'identificatore esterno su ogni 1:N solo perché c'è un (1,1).</Box>
+          <Box type="danger" title="Errore tipico">Dimenticare l'identificatore esterno e lasciare il numero da solo come identificatore, dove serve.</Box>
+        </div>
+      </Grid>
+    ),
+    note: ['Il controesempio serve a non applicare la regola a occhi chiusi: il numero di traccia si ripete in ogni album, ma l\'identità del brano non dipende dall\'album.',
+           'Il test: nel database di una piattaforma musicale posso dire quale brano è senza nominare l\'album? Sì, è lo stesso brano anche in un\'altra raccolta. Quindi identificatore interno, e il numero va sulla relazione N:N.',
+           'Suonami è modellato proprio così: COMPRENDE (1,N)-(1,N) con l\'attributo numero. La traduzione, con la chiave composta e il vincolo UNIQUE (id_album, numero), è nel modulo 10.',
+           'I due errori sono speculari: vederlo dove non c\'è, o non vederlo dove c\'è.'] },
+
+  { sezione: 'Identificatori', titolo: 'Identificatore esterno nel logico: la FK entra nella chiave',
+    contenuto: () => (
+      <div className="stack">
+        <Rel tables={[tab('albergo', ['id_albergo', 'nome', 'citta', 'stelle'], ['id_albergo']),
+          tab('stanza', ['id_albergo', 'numero', 'piano', 'posti', 'prezzo_notte'], ['id_albergo', 'numero'], [['id_albergo', 'albergo']])]} highlight={['stanza.id_albergo', 'stanza.numero']} />
+        <ul>
+          <li>Il segmento con pallino pieno taglia l'attributo <span className="mono">numero</span> e il ramo verso CONTIENE: quei due insieme sono la chiave.</li>
+          <li>È possibile perché STANZA ha cardinalità <b>(1,1)</b> in CONTIENE: ogni stanza sta in un solo albergo.</li>
+          <li>CONTIENE è 1:N e non diventa una tabella: si assorbe come chiave esterna in STANZA. La chiave esterna entra anche nella chiave primaria: <span className="mono hl">(id_albergo, numero)</span>.</li>
+        </ul>
+        <p className="small muted">La traduzione di tutti i costrutti è nel <a href="../modulo-10-traduzione/slide.html#7">modulo 10</a>.</p>
+      </div>
+    ),
+    note: ['Passaggi: 1) CONTIENE è 1:N, quindi la FK va in STANZA, dal lato (1,1); 2) l\'identificatore esterno dice che quella FK, insieme a numero, forma la chiave primaria.',
+           'La colonna id_albergo è insieme parte della chiave primaria e chiave esterna: nello schema è sottolineata e in corsivo. Le regole generali di traduzione sono nel modulo 10.'] },
+
+  { sezione: 'Identificatori', titolo: 'Identificatore esterno nel logico: cosa ammette la chiave',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <DataTable caption="ALBERGO" columns={['id_albergo', 'nome']} pk={['id_albergo']} rows={[[1, 'Hotel Mare'], [2, 'Hotel Monte']]} />
+          <DataTable caption="STANZA (estratto)" columns={['id_albergo', 'numero', 'posti']} pk={['id_albergo', 'numero']} fk={['id_albergo']} highlightRows={[0, 2]}
+            rows={[[1, 101, 2], [1, 102, 3], [2, 101, 2]]} />
+          <ul>
+            <li><span className="mono">(1,101)</span> e <span className="mono">(2,101)</span> sono stanze diverse, pur con lo stesso numero.</li>
+            <li>Una seconda riga <span className="mono">(1,101)</span> è vietata dalla chiave primaria.</li>
+          </ul>
+        </div>
+        <Box type="danger" title="Errore tipico">
+          Mettere la chiave primaria solo su <span className="mono">numero</span>. La 101 dell'Hotel Mare e quella dell'Hotel Monte avrebbero la stessa identità e la seconda riga sarebbe rifiutata, anche se sta in un altro albergo.
+        </Box>
+      </Grid>
+    ),
+    note: ['Le righe evidenziate hanno lo stesso numero ma alberghi diversi: per il DBMS sono due stanze distinte perché la chiave è la coppia.',
+           'Con la chiave solo su numero, inserire la 101 dell\'Hotel Monte darebbe errore di chiave duplicata: in tutta la catena ci sarebbe una sola stanza 101.',
+           'Domanda per la classe: quale riga verrebbe rifiutata aggiungendo di nuovo (1,101)?'] },
+
+  { sezione: 'Identificatori', titolo: 'Identificatore esterno in SQL',
+    contenuto: () => (
+      <Code title="stanza" lang="sql" code={SQL_STANZA} reveal explain={[
+        'CREATE TABLE crea la tabella; il nome viene dall\'entità STANZA.',
+        'id_albergo è la chiave esterna verso ALBERGO e fa parte della chiave: NOT NULL.',
+        'numero completa l\'identificatore: da solo non basta.',
+        'Gli attributi propri di STANZA diventano colonne normali.',
+        '', '',
+        'La chiave primaria composta è la coppia (id_albergo, numero).',
+      ]} />
+    ),
+    note: ['Il codice è SQLite. CONTIENE non ha una riga a sé: è la clausola REFERENCES.',
+           'Una colonna che è insieme chiave esterna e parte della chiave primaria si dichiara con REFERENCES sulla colonna e con PRIMARY KEY a livello di tabella.'] },
+
+  { sezione: 'Identificatori', titolo: 'Variante: chiave surrogata',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <Code title="stanza con id_stanza" lang="sql" code={SQL_STANZA_SURROGATA} />
+          <p className="small">Il vincolo resta lo stesso: <span className="mono">UNIQUE (id_albergo, numero)</span> impedisce due stanze con lo stesso numero nello stesso albergo.</p>
+        </div>
+        <div className="stack">
+          <Rel tables={[tab('stanza', ['id_stanza', 'id_albergo', 'numero', 'posti'], ['id_stanza'], [['id_albergo', 'albergo']]),
+            tab('prenotazione', ['id_prenotazione', 'id_stanza', 'dal', 'al'], ['id_prenotazione'], [['id_stanza', 'stanza']])]} highlight={['prenotazione.id_stanza']} />
+          <Box type="info" title="Cosa cambia">Le altre tabelle, come PRENOTAZIONE, si riferiscono alla stanza con una colonna sola invece di due.</Box>
+        </div>
+      </Grid>
+    ),
+    note: ['Con la chiave surrogata la chiave primaria è id_stanza; la coppia (id_albergo, numero) resta una chiave alternativa, quindi UNIQUE. Il significato dei dati non cambia.',
+           'Vantaggio: PRENOTAZIONE ha una colonna in meno e una chiave esterna semplice. Costo: una colonna in più in STANZA e un vincolo da non dimenticare.',
+           'Entrambe le soluzioni sono legittime: è una scelta di progetto.'] },
 
   { sezione: 'Generalizzazione', titolo: 'Generalizzazione',
     contenuto: () => (
@@ -311,7 +464,7 @@ const slides = [
         ['SOLISTA', 'Artista persona fisica', 'nome, cognome, data_nascita (0,1)', 'ereditato'],
         ['GRUPPO', 'Artista formato da più membri', 'anno_formazione', 'ereditato'],
         ['ALBUM', 'Raccolta pubblicata', 'titolo, anno, tipo', 'id_album'],
-        ['BRANO', 'Pezzo musicale di un album', 'titolo, durata_sec, esplicito', 'numero + ALBUM'],
+        ['BRANO', 'Pezzo musicale', 'titolo, durata_sec, esplicito', 'id_brano'],
         ['GENERE', 'Categoria musicale ad albero', 'descrizione (0,1)', 'nome'],
         ['UTENTE', 'Persona iscritta', 'username, email, data_nascita, data_iscrizione, piano', 'id_utente'],
         ['PLAYLIST', 'Elenco ordinato di brani', 'nome, pubblica, data_creazione', 'id_playlist'],
@@ -324,7 +477,7 @@ const slides = [
       <Dict rows={[
         { name: 'MEMBRO_DI', type: 'N:N', description: 'Un solista è membro di un gruppo; dal, al (0,1), ruolo', constraints: 'SOLISTA (0,N) con GRUPPO (1,N)' },
         { name: 'PUBBLICA', type: '1:N', description: 'Un artista pubblica album', constraints: 'ARTISTA (0,N) con ALBUM (1,1)' },
-        { name: 'COMPRENDE', type: '1:N', description: 'Un album comprende i suoi brani; identifica il brano', constraints: 'ALBUM (1,N) con BRANO (1,1)' },
+        { name: 'COMPRENDE', type: 'N:N', description: 'Un album comprende brani; numero (posizione della traccia nell\'album)', constraints: 'ALBUM (1,N) con BRANO (1,N)' },
         { name: 'APPARTIENE', type: '1:N', description: 'Un brano ha un genere', constraints: 'BRANO (1,1) con GENERE (0,N)' },
         { name: 'SOTTOGENERE_DI', type: '1:N ricorsiva', description: 'Un genere è figlio di un altro', constraints: 'figlio (0,1) con padre (0,N)' },
         { name: 'SEGUE', type: 'N:N ricorsiva', description: 'Un utente segue un altro; dal', constraints: 'seguace (0,N) con seguito (0,N)' },
@@ -346,8 +499,8 @@ const slides = [
         </div>
         <div className="stack">
           <ER model={S} steps={[['album', 'album.*', 'brano', 'brano.*', 'comprende']]} step={0} view={{ x: 670, y: 55, w: 830, h: 200 }} highlight={['brano', 'comprende']} dim height="8rem" />
-          <Quiz question="Perché BRANO ha un identificatore esterno?" options={['Perché ha molti attributi', 'Il numero di traccia vale solo dentro l\'album', 'Perché è una ricorsiva', 'Per rendere facoltativo il genere']} correct={1}
-            explanation="La traccia 3 esiste in ogni album: serve l'album per identificare il brano." />
+          <Quiz question="In Suonami un brano può stare in più album (originale e best of). Dove va il numero di traccia?" options={['In BRANO, come identificatore', 'In ALBUM', 'Come attributo della relazione COMPRENDE', 'Si tralascia']} correct={2}
+            explanation="Il numero descrive il brano dentro un certo album: è un attributo di COMPRENDE, che è N:N. BRANO ha un identificatore proprio, id_brano." />
         </div>
       </Grid>
     ),

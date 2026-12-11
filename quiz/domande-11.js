@@ -1,7 +1,7 @@
 /* Domande del quiz — modulo 11 — Normalizzazione.
    Formato: QUIZ.registra(N, [{ question, options[], correct (indice 0-based), explanation }]), vedi quiz/domande.js. */
 QUIZ.registra(11, [
-  { question: "Nella tabella ASCOLTO_PIATTO il paese di un artista compare in più righe. Quale anomalia rende possibile?",
+  { question: "Nella tabella TRACCIA_PIATTA il paese di un artista compare in più righe. Quale anomalia rende possibile?",
     options: ["Di inserimento", "Di cancellazione", "Di aggiornamento", "Nessuna"],
     correct: 2,
     explanation: "Se si cambia il paese in una riga sola, lo stesso artista ha due paesi diversi: è un'anomalia di aggiornamento." },

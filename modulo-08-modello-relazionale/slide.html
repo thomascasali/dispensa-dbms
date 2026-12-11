@@ -38,7 +38,7 @@ const CASI = [
     perche: 'L\'album 5 esiste già («Delta»): due righe con la stessa chiave primaria.' },
   { sql: "INSERT INTO album\nVALUES (21, 'Eco', 2024, 'album', 99);", giusta: 1,
     perche: 'L\'artista 99 non esiste: il valore di id_artista non compare tra le chiavi di ARTISTA.' },
-  { sql: "INSERT INTO brano\nVALUES (1, 4, 'Tuono', -30, 0, 'Rock');", giusta: 2,
+  { sql: "INSERT INTO brano\nVALUES (43, 'Tuono', -30, 0, 'Rock');", giusta: 2,
     perche: 'Una durata negativa viola CHECK (durata_sec > 0): vincolo di dominio.' },
   { sql: "INSERT INTO utente VALUES (26, 'giulia_b',\n 'g2@example.org', '2008-01-01', '2026-12-01', 'free');", giusta: 3,
     perche: 'Lo username «giulia_b» è già di un altro utente: username è una chiave candidata.' },
@@ -114,7 +114,7 @@ const slides = [
           <Card tone="info"><h3>Schema (intensione)</h3><p className="small">Nome della relazione e dei suoi attributi. Cambia di rado.</p><Rel tables={tab('utente')} arrows={false} /></Card>
           <Card tone="accent"><h3>Istanza (estensione)</h3><p className="small">L'insieme di tuple presenti in un momento. Cambia di continuo.</p><DataTable columns={['id_utente', 'username', 'piano']} pk={['id_utente']} rows={[[1, 'giulia_b', 'premium'], [2, 'marco.r', 'studenti']]} /></Card>
         </Grid>
-        <Box type="info" title="Schema di una base di dati">L'insieme degli schemi di relazione, più i vincoli che le istanze devono rispettare. In Suonami sono dodici relazioni.</Box>
+        <Box type="info" title="Schema di una base di dati">L'insieme degli schemi di relazione, più i vincoli che le istanze devono rispettare. In Suonami sono tredici relazioni.</Box>
       </div>
     ),
     note: ['Chiave di lettura: la notazione UTENTE(id_utente, username, ...) è lo schema; la tabella con le righe è l\'istanza. Sottolineato l\'attributo chiave primaria.',
@@ -170,38 +170,21 @@ const slides = [
     note: ['Superchiave: insieme di attributi che non assume lo stesso valore su due tuple diverse. Minimale: togliendo un attributo non è più superchiave.',
            'UTENTE ha tre chiavi candidate. Si sceglie id_utente come primaria: più compatta e mai modificata. Le altre diventano UNIQUE.'] },
 
-  { sezione: 'Chiavi', titolo: 'Esercizio: le chiavi di BRANO',
+  { sezione: 'Chiavi', titolo: 'Esercizio: le chiavi di COMPRENDE',
     contenuto: () => (
-      <Esercizio title="Chiavi di BRANO" text="BRANO(id_album, numero, titolo, durata_sec, esplicito, genere). Quali insiemi di attributi sono superchiavi? Quale è la chiave primaria?"
-        hints={['Il numero di traccia vale solo dentro un album.', 'Due album diversi possono avere un brano con lo stesso titolo.']}
+      <Esercizio title="Chiavi di COMPRENDE" text="COMPRENDE(id_album, id_brano, numero) collega ogni album ai suoi brani. Quali insiemi di attributi sono superchiavi? Quali sono chiavi candidate?"
+        hints={['Un brano può stare in più album: originale e best of.', 'In un album due tracce non hanno lo stesso numero.']}
         steps={[
-          { title: 'Il solo numero', content: <p><span className="mono">{'{numero}'}</span> non è superchiave: ogni album ha una traccia 1.</p> },
-          { title: 'Il solo titolo', content: <p><span className="mono">{'{titolo}'}</span> non è superchiave: più album possono avere un brano con lo stesso titolo.</p> },
-          { title: 'La coppia', content: <p><span className="mono hl">{'{id_album, numero}'}</span> è superchiave e minimale: togliendo uno dei due attributi non identifica più. È la chiave primaria.</p> },
-          { title: 'Le altre', content: <p><span className="mono">{'{id_album, numero, titolo}'}</span> è superchiave ma non minimale: contiene già la chiave.</p> },
+          { title: 'Il solo album', content: <p><span className="mono">{'{id_album}'}</span> non è superchiave: un album comprende molti brani.</p> },
+          { title: 'Il solo brano', content: <p><span className="mono">{'{id_brano}'}</span> non è superchiave: lo stesso brano sta in più album.</p> },
+          { title: 'La coppia album-brano', content: <p><span className="mono hl">{'{id_album, id_brano}'}</span> è superchiave e minimale: togliendo un attributo non identifica più. È la chiave primaria.</p> },
+          { title: 'La coppia album-numero', content: <p><span className="mono hl">{'{id_album, numero}'}</span> è un'altra chiave candidata: in un album non ci sono due tracce con lo stesso numero. Diventa un vincolo <span className="mono">UNIQUE</span>.</p> },
+          { title: 'Le altre', content: <p><span className="mono">{'{id_album, id_brano, numero}'}</span> è superchiave ma non minimale: contiene già una chiave.</p> },
         ]} />
     ),
-    note: ['Esercizio svolto su BRANO, che richiama l\'identificatore esterno del modulo 7: nella tabella diventa una chiave primaria composta.',
-           'Far notare che id_album è anche una chiave esterna verso ALBUM: parte della chiave primaria e riferimento insieme.'] },
+    note: ['Esercizio svolto su COMPRENDE, la relazione N:N di Suonami con l\'attributo numero. Mostra una tabella con due chiavi candidate: una diventa primaria, l\'altra UNIQUE.',
+           'Far notare che id_album e id_brano sono anche chiavi esterne, verso ALBUM e BRANO: parte della chiave primaria e riferimento insieme.'] },
 
-  { sezione: 'Vincoli', titolo: 'Vincoli di dominio e di tupla',
-    contenuto: () => (
-      <div className="stack">
-        <Table mono head={['Vincolo', 'Tipo', 'Dove']} rows={[
-          ['durata_sec > 0', 'dominio', 'BRANO'],
-          ['piano IN (\'free\', \'premium\', \'studenti\')', 'dominio', 'UTENTE'],
-          ['anno BETWEEN 1950 AND 2100', 'dominio', 'ALBUM'],
-          ['al IS NULL OR al >= dal', 'tupla', 'MEMBRO'],
-          ['id_seguace <> id_seguito', 'tupla', 'SEGUE'],
-        ]} />
-        <Grid cols={2} stretch>
-          <Card tone="info"><h3>Di dominio</h3><p className="small">Riguarda un solo attributo: restringe i valori ammessi.</p></Card>
-          <Card tone="accent"><h3>Di tupla</h3><p className="small">Mette in relazione più attributi della stessa riga.</p></Card>
-        </Grid>
-      </div>
-    ),
-    note: ['I vincoli di tupla si valutano riga per riga; non servono altre tabelle. «al ≥ dal» è la regola RV3 che nello schema E/R restava fuori, e «seguace ≠ seguito» è RV1.',
-           'In SQL si scrivono con CHECK. Nella dispensa SQL si vedono nella lezione sui vincoli.'] },
 
   { sezione: 'Vincoli', titolo: 'Integrità referenziale',
     contenuto: () => (
@@ -220,7 +203,7 @@ const slides = [
   { sezione: 'Vincoli', titolo: 'Le frecce tra le tabelle',
     contenuto: () => (
       <div className="stack">
-        <Rel tables={tab('genere', 'artista', 'solista', 'gruppo', 'membro', 'album', 'brano')} highlight={['album.id_artista']} caption="Chiavi esterne di Suonami (zona catalogo): ogni freccia va dalla chiave esterna alla tabella riferita" />
+        <Rel tables={tab('genere', 'artista', 'solista', 'gruppo', 'membro', 'album', 'brano', 'comprende')} highlight={['album.id_artista']} caption="Chiavi esterne di Suonami (zona catalogo): ogni freccia va dalla chiave esterna alla tabella riferita" />
         <p className="small muted">Chiave primaria sottolineata, chiave esterna in corsivo. SOLISTA e GRUPPO hanno come chiave primaria una chiave esterna verso ARTISTA.</p>
       </div>
     ),
@@ -237,13 +220,13 @@ const slides = [
       <div className="stack">
         <Table head={['Azione', 'Se cancello la riga riferita', 'In Suonami']} rows={[
           ['NO ACTION / RESTRICT', 'L\'operazione è rifiutata', 'Un artista con album non si cancella; un genere con brani nemmeno'],
-          ['CASCADE', 'Si cancellano anche le righe che la riferiscono', 'Cancellando un album spariscono i suoi brani; cancellando un utente, le sue playlist'],
+          ['CASCADE', 'Si cancellano anche le righe che la riferiscono', 'Cancellando un album spariscono le sue righe in COMPRENDE; cancellando un utente, le sue playlist'],
           ['SET NULL', 'La chiave esterna diventa NULL', 'Cancellando un genere, i suoi sottogeneri diventano generi radice'],
         ]} />
-        <Box type="warn" title="Scelta di progetto">Ogni chiave esterna richiede una scelta, e dipende dal significato: un brano non esiste senza il suo album (CASCADE), un album non vive senza artista (RESTRICT).</Box>
+        <Box type="warn" title="Scelta di progetto">Ogni chiave esterna richiede una scelta, e dipende dal significato: una riga di COMPRENDE non ha senso senza il suo album (CASCADE), un album non vive senza artista (RESTRICT).</Box>
       </div>
     ),
-    note: ['Le tre azioni principali. In Suonami: ALBUM.id_artista è RESTRICT, BRANO.id_album è CASCADE, GENERE.genere_padre è SET NULL con ON UPDATE CASCADE.',
+    note: ['Le tre azioni principali. In Suonami: ALBUM.id_artista è RESTRICT, COMPRENDE.id_album è CASCADE, GENERE.genere_padre è SET NULL con ON UPDATE CASCADE.',
            'Il valore predefinito, se non si scrive nulla, è NO ACTION: rifiuta come RESTRICT.'] },
 
   { sezione: 'Azioni', titolo: 'Cancellare un album: la cascata',
@@ -252,13 +235,13 @@ const slides = [
         <CodeRiga />
         <Steps mode="cumulative" steps={[
           { title: 'ALBUM', content: <p>Sparisce la riga «Nove vite». 1 riga.</p> },
-          { title: 'BRANO', content: <p>La chiave esterna <span className="mono">id_album</span> ha ON DELETE CASCADE: spariscono i suoi 4 brani.</p> },
-          { title: 'CONTIENE e ASCOLTA', content: <p>Le chiavi esterne composte verso BRANO sono a cascata: spariscono anche 5 righe di playlist e 5 righe di ascolti.</p> },
-          { title: 'Totale', content: <p><b>15 righe</b> da un solo DELETE: 1 album, 4 brani, 5 voci di playlist, 5 ascolti.</p> },
+          { title: 'COMPRENDE', content: <p>La chiave esterna <span className="mono">id_album</span> ha ON DELETE CASCADE: spariscono le 4 righe che collegano l'album ai suoi brani.</p> },
+          { title: 'BRANO, CONTIENE e ASCOLTA', content: <p>I 4 brani restano, con le loro voci di playlist e i loro ascolti: un brano esiste anche senza album.</p> },
+          { title: 'Totale', content: <p><b>5 righe</b> da un solo DELETE: 1 album e 4 righe di COMPRENDE. I brani rimasti senza album violano la cardinalità minima (1,N): la controlla un trigger o l'applicazione.</p> },
         ]} />
       </div>
     ),
-    note: ['Con i dati di Suonami l\'album 3 ha 4 brani, 5 righe in CONTIENE e 5 in ASCOLTA. Il numero totale viene dalle tabelle, non è stimato.',
+    note: ['Con i dati di Suonami l\'album 3 ha 4 righe in COMPRENDE. I suoi 4 brani hanno 5 voci in CONTIENE e 5 ascolti, ma non spariscono: BRANO ha un identificatore proprio. Il numero totale viene dalle tabelle, non è stimato.',
            'Per un album pubblicato, in pratica, di solito si preferisce non cancellare: si marca come ritirato. La cascata serve a non lasciare righe orfane.'] },
 
   { sezione: 'Azioni', titolo: 'Utente, artista, genere: che cosa succede',

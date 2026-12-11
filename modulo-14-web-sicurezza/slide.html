@@ -147,10 +147,10 @@ const SPIEGA_PDO = [
 
 const CODICE_QUERY = `<?php
 $st = $pdo->prepare(
-    'SELECT numero, titolo, durata_sec
-       FROM brano
-      WHERE id_album = :id
-      ORDER BY numero'
+    'SELECT c.numero, b.titolo, b.durata_sec
+       FROM comprende c JOIN brano b ON b.id_brano = c.id_brano
+      WHERE c.id_album = :id
+      ORDER BY c.numero'
 );
 $st->execute(['id' => (int) $_GET['id']]);
 $brani = $st->fetchAll();`;
@@ -178,13 +178,14 @@ const CODICE_HTML = `<h1>Brani dell'album</h1>
 
 const CODICE_WHITELIST = `<?php
 $ordinabili = [
-    'titolo' => 'titolo',
-    'durata' => 'durata_sec',
-    'numero' => 'numero',
+    'titolo' => 'b.titolo',
+    'durata' => 'b.durata_sec',
+    'numero' => 'c.numero',
 ];
-$colonna = $ordinabili[$_GET['ordina'] ?? ''] ?? 'numero';
-$sql = "SELECT numero, titolo, durata_sec
-          FROM brano WHERE id_album = :id
+$colonna = $ordinabili[$_GET['ordina'] ?? ''] ?? 'c.numero';
+$sql = "SELECT c.numero, b.titolo, b.durata_sec
+          FROM comprende c JOIN brano b ON b.id_brano = c.id_brano
+         WHERE c.id_album = :id
          ORDER BY $colonna";
 $st = $pdo->prepare($sql);`;
 

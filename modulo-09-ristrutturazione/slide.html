@@ -87,16 +87,12 @@
 
   /* Attributi multivalore */
   M.multi_prima = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome', 'telefono+'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
-  M.multi_dopo = {
-    entita: [E('persona', 'PERSONA', 130, 160, ['codice_fiscale*', 'nome'], { lato: 'n' }), E('telefono', 'TELEFONO', 520, 160, ['numero*'], { lato: 'n' })],
-    relazioni: [R('possiede', 'POSSIEDE', 325, 160, [['persona', 1, 'N'], ['telefono', 1, 1]])], generalizzazioni: []
-  };
 
   /* Attributi composti */
   M.comp_prima = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
   M.comp_prima.entita[0].attributi.push({ id: 'persona.indirizzo', nome: 'indirizzo', card: '1,1', componenti: [
-    { id: 'persona.indirizzo.via', nome: 'via', card: '1,1' }, { id: 'persona.indirizzo.civico', nome: 'civico', card: '1,1' }, { id: 'persona.indirizzo.cap', nome: 'cap', card: '1,1' }] });
-  M.comp_piatto = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome', 'via', 'civico', 'cap'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
+    { id: 'persona.indirizzo.via', nome: 'via', card: '1,1' }, { id: 'persona.indirizzo.civico', nome: 'civico', card: '1,1' }, { id: 'persona.indirizzo.cap', nome: 'cap', card: '1,1' }, { id: 'persona.indirizzo.citta', nome: 'citta', card: '1,1' }] });
+  M.comp_piatto = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome', 'via', 'civico', 'cap', 'citta'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
   M.comp_gruppo = { entita: [E('persona', 'PERSONA', 200, 160, ['codice_fiscale*', 'nome', 'indirizzo'], { lato: 'e' })], relazioni: [], generalizzazioni: [] };
 
   /* Le tre strategie, su un caso più semplice: la biblioteca */
@@ -209,11 +205,11 @@ const slides = [
         <Grid cols={2} stretch>
           <div className="stack">
             <h3>Tavola dei volumi</h3>
-            <Table head={['Tabella', 'Righe']} rows={[['ALBUM', '100.000'], ['BRANO', '1.200.000 (12 per album)']]} />
+            <Table head={['Tabella', 'Righe']} rows={[['ALBUM', '100.000'], ['COMPRENDE', '1.200.000 (12 per album)']]} />
           </div>
           <div className="stack">
             <h3>Tavola delle operazioni</h3>
-            <Table head={['Operazione', 'Al giorno']} rows={[['O1: inserire un brano in un album', '2.000'], ['O2: numero di brani di un album', '300']]} />
+            <Table head={['Operazione', 'Al giorno']} rows={[['O1: aggiungere un brano a un album', '2.000'], ['O2: numero di brani di un album', '300']]} />
           </div>
         </Grid>
         <Box type="info" title="Come si conta">Leggere una riga costa 1, scriverla costa 2. I volumi sono ipotesi di un servizio reale, non quelli del database di esempio.</Box>
@@ -225,8 +221,8 @@ const slides = [
   { sezione: 'Ridondanze', titolo: 'Con o senza numero_brani',
     contenuto: () => (
       <Steps mode="cumulative" steps={[
-        { title: 'Con numero_brani in ALBUM', content: <p>O1: scrivo il brano (2), leggo l'album (1), riscrivo l'album (2) = 5 accessi, per 2.000 al giorno: <b>10.000</b>. O2: leggo una riga di ALBUM = 1, per 300: <b>300</b>. Totale <b>10.300</b>.</p> },
-        { title: 'Senza numero_brani', content: <p>O1: scrivo solo il brano = 2, per 2.000: <b>4.000</b>. O2: leggo l'album (1) e i suoi 12 brani = 13, per 300: <b>3.900</b>. Totale <b>7.900</b>.</p> },
+        { title: 'Con numero_brani in ALBUM', content: <p>O1: scrivo la riga di COMPRENDE (2), leggo l'album (1), riscrivo l'album (2) = 5 accessi, per 2.000 al giorno: <b>10.000</b>. O2: leggo una riga di ALBUM = 1, per 300: <b>300</b>. Totale <b>10.300</b>.</p> },
+        { title: 'Senza numero_brani', content: <p>O1: scrivo solo la riga di COMPRENDE = 2, per 2.000: <b>4.000</b>. O2: leggo l'album (1) e le sue 12 righe di COMPRENDE = 13, per 300: <b>3.900</b>. Totale <b>7.900</b>.</p> },
         { title: 'Decisione', content: <p>7.900 contro 10.300: non conviene tenere l'attributo. In Suonami il numero di brani si calcola con <span className="mono">COUNT(*)</span> quando serve.</p> },
         { title: 'Se i volumi cambiano', content: <p>Con O2 a 3.000 al giorno i totali diventano 13.000 con l'attributo e 43.000 senza: allora conviene. La risposta dipende dai numeri.</p> },
       ]} />
@@ -312,12 +308,16 @@ const slides = [
       <div className="stack">
         <Grid cols={2} stretch>
           <ER model={MOD.multi_prima} caption="Prima: telefono (1,N) è un attributo multivalore" />
-          <ER model={MOD.multi_dopo} caption="Dopo: ogni numero è una riga di TELEFONO" />
+          <div className="stack">
+            <p>Dopo: ogni numero è una riga di TELEFONO, con chiave primaria composta.</p>
+            <Rel tables={[T('persona', ['codice_fiscale', 'nome'], ['codice_fiscale']), T('telefono', ['codice_fiscale', 'numero'], ['codice_fiscale', 'numero'], [[['codice_fiscale'], 'persona', ['codice_fiscale']]])]} />
+          </div>
         </Grid>
-        <Rel tables={[T('persona', ['codice_fiscale', 'nome'], ['codice_fiscale']), T('telefono', ['numero', 'codice_fiscale'], ['numero'], [[['codice_fiscale'], 'persona', ['codice_fiscale']]])]} />
+        <p className="small muted">Il perché, il caso dei valori condivisi (N:N) e l'eccezione del massimo fisso sono nel <a href="../modulo-05-er-base/slide.html#6">modulo 5</a>.</p>
       </div>
     ),
-    note: ['Una cella non può contenere una lista di numeri. Il multivalore diventa un\'entità collegata con una relazione 1:N: ogni telefono è una riga.',
+    note: ['Un attributo multivalore non entra nel logico così com\'è: una cella contiene un solo valore, quindi non può tenere una lista di numeri. In ristrutturazione l\'attributo diventa una tabella a sé, legata a PERSONA da una chiave esterna.',
+           'Telefono(codice_fiscale, numero) è la traduzione standard del multivalore. La chiave primaria è composta perché lo stesso numero può comparire per più persone (un telefono di casa) e una persona ha più numeri; codice_fiscale è anche chiave esterna verso PERSONA.',
            'La cardinalità (1,N) dell\'attributo diventa il minimo lato PERSONA: ogni persona ha almeno un telefono. L\'esempio non è di Suonami, che non ha attributi multivalore: il suo «piano» ha valori fissi.'] },
 
   { sezione: 'Multivalore e composti', titolo: 'Attributi composti',
@@ -335,18 +335,19 @@ const slides = [
       </div>
     ),
     note: ['Per un attributo composto ci sono due strade. Si appiattisce quando i componenti hanno vita propria nelle query, si raggruppa quando conta solo il valore intero.',
-           'Suonami non ha attributi composti; l\'esempio dell\'indirizzo si incontra spesso nelle tracce d\'esame.'] },
+           'Suonami non ha attributi composti; l\'esempio dell\'indirizzo si incontra spesso nelle tracce d\'esame. Come diventano colonne è spiegato nel modulo 5.'] },
 
   { sezione: 'Identificatori', titolo: 'Scelta degli identificatori primari',
     contenuto: () => (
       <div className="stack">
         <Table head={['Tabella', 'Chiave primaria', 'Tipo', 'Motivo']} rows={[
           ['ARTISTA', 'id_artista', 'surrogato', 'Il nome d\'arte è univoco ma può cambiare'],
-          ['ALBUM', 'id_album', 'surrogato', 'I titoli si ripetono; BRANO lo richiama in ogni riga'],
+          ['ALBUM', 'id_album', 'surrogato', 'I titoli si ripetono; COMPRENDE lo richiama in ogni riga'],
           ['UTENTE', 'id_utente', 'surrogato', 'Username ed email possono cambiare'],
           ['PLAYLIST', 'id_playlist', 'surrogato', 'Il nome è unico solo per utente: resta UNIQUE'],
           ['GENERE', 'nome', 'naturale', 'Breve, stabile; ON UPDATE CASCADE se si rinomina'],
-          ['BRANO', '(id_album, numero)', 'composto', 'Viene dall\'identificatore esterno'],
+          ['BRANO', 'id_brano', 'surrogato', 'Il titolo si ripete e un brano può stare in più album'],
+          ['COMPRENDE', '(id_album, id_brano)', 'composto', 'Le due chiavi esterne della N:N; (id_album, numero) resta UNIQUE'],
         ]} />
         <Box type="info" title="Criteri">Una chiave primaria è stabile, mai NULL e compatta. Le candidate non scelte restano UNIQUE.</Box>
       </div>

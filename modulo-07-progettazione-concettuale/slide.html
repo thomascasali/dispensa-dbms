@@ -90,7 +90,7 @@ const REQ_1 = [
   ['Gli ', ['e', 'artisti'], ' hanno un nome d\'arte univoco e un paese; ogni artista è un ', ['e', 'solista'], ' (nome, cognome, data di nascita) oppure un ', ['e', 'gruppo'], ' (anno di formazione), mai entrambi.'],
   ['Un solista ', ['r', 'può essere membro'], ' di più gruppi nel tempo: per ogni partecipazione si registrano anno di ingresso, eventuale anno di uscita e ruolo.'],
   ['Ogni ', ['e', 'album'], ' (titolo, anno, tipo) è ', ['r', 'pubblicato'], ' da un solo artista.'],
-  ['Un album ', ['r', 'contiene'], ' uno o più ', ['e', 'brani'], '; un brano è identificato dal numero di traccia all\'interno del suo album e ha titolo, durata, indicazione di contenuto esplicito e un solo ', ['e', 'genere'], '.'],
+  ['Un album ', ['r', 'contiene'], ' uno o più ', ['e', 'brani'], ', ciascuno con il suo numero di traccia nell\'album; lo stesso brano può comparire in più album (l\'originale e una raccolta). Un brano ha titolo, durata, indicazione di contenuto esplicito e un solo ', ['e', 'genere'], '.'],
   ['I generi sono organizzati ad albero: un genere ', ['r', 'può essere sottogenere'], ' di un altro.'],
 ];
 const REQ_2 = [
@@ -176,7 +176,7 @@ const slides = [
           ['SOLISTA', 'Artista singolo, con nome e cognome', 'cantante solista', 'ARTISTA, GRUPPO'],
           ['GRUPPO', 'Artista formato da più solisti', 'band, complesso', 'ARTISTA, SOLISTA'],
           ['ALBUM', 'Pubblicazione di un artista: album, EP o singolo', 'disco, uscita', 'ARTISTA, BRANO'],
-          ['BRANO', 'Una traccia di un album, con un solo genere', 'canzone, traccia, pezzo', 'ALBUM, GENERE, PLAYLIST'],
+          ['BRANO', 'Un pezzo musicale, con un solo genere, presente in uno o più album', 'canzone, traccia, pezzo', 'ALBUM, GENERE, PLAYLIST'],
           ['GENERE', 'Categoria musicale, può avere un genere padre', 'stile', 'BRANO, GENERE'],
           ['UTENTE', 'Persona iscritta alla piattaforma', 'iscritto, ascoltatore', 'PLAYLIST, BRANO, UTENTE'],
           ['PLAYLIST', 'Elenco ordinato di brani creato da un utente', 'raccolta, lista', 'UTENTE, BRANO'],
@@ -197,7 +197,7 @@ const slides = [
         titoli={['ARTISTA', 'ALBUM e PUBBLICA', 'BRANO e COMPRENDE']}
         testi={['Si parte dal soggetto principale: chi fa musica. Per ora senza attributi.',
                 'Un album è pubblicato da un solo artista: (1,1) dal lato dell\'album. Un artista può non avere ancora album: (0,N).',
-                'Un album contiene almeno un brano: (1,N). Un brano sta in un solo album: (1,1).']} />
+                'Un album contiene almeno un brano: (1,N). Un brano sta in almeno un album: (1,N), anche in più d\'uno (originale e raccolta).']} />
     ),
     note: ['Si disegnano prima solo entità e relazioni, con le cardinalità. Gli attributi vengono dopo: sono più numerosi e distraggono dalla struttura.',
            'Con le frecce si avanza un elemento alla volta; quello nuovo è evidenziato. Far leggere a voce ogni cardinalità: «ogni album è pubblicato da un artista, da un minimo di 1 a un massimo di 1».',
@@ -206,16 +206,16 @@ const slides = [
   { sezione: 'Suonami passo 1', titolo: 'Passo 1: attributi e identificatori',
     contenuto: () => (
       <PassiER model={M} height="64vh" lato="destra"
-        steps={[CAT.filter(x => !x.endsWith('.*')), ['artista.*'], ['album.*'], ['brano.*']]}
-        evid={[[], ['artista.*'], ['album.*'], ['brano.*', 'comprende']]}
+        steps={[CAT.filter(x => !x.endsWith('.*')), ['artista.*'], ['album.*'], ['brano.*', 'comprende.*']]}
+        evid={[[], ['artista.*'], ['album.*'], ['brano.*', 'comprende', 'comprende.*']]}
         views={[{ x: 780, y: 40, w: 640, h: 500 }]}
-        titoli={['Lo scheletro', 'ARTISTA', 'ALBUM', 'BRANO']}
+        titoli={['Lo scheletro', 'ARTISTA', 'ALBUM', 'BRANO e COMPRENDE']}
         testi={['Le tre entità e le due relazioni del passo precedente.',
                 'L\'identificatore è un codice tecnico (pallino pieno), che non cambia mai. Il nome d\'arte è univoco, ma un artista potrebbe cambiarlo.',
                 'Anche ALBUM ha un codice proprio. Il tipo (album, EP, singolo) è un attributo, non un\'entità.',
-                'Il numero di traccia vale solo dentro l\'album: l\'identificatore di BRANO è esterno, numero più ALBUM tramite COMPRENDE. Il genere non è un attributo: è un\'entità, arriva al passo 2.']} />
+                'BRANO ha un codice proprio: esiste anche senza album (un singolo, una playlist) e può stare in più album. Il numero di traccia cambia da album ad album: è un attributo della relazione COMPRENDE. Il genere non è un attributo: è un\'entità, arriva al passo 2.']} />
     ),
-    note: ['Per ogni entità: quali attributi, quale identificatore. Il pallino pieno marca l\'identificatore interno; il segmento che esce da BRANO e attraversa COMPRENDE verso ALBUM è l\'identificatore esterno.',
+    note: ['Per ogni entità: quali attributi, quale identificatore. Il pallino pieno marca l\'identificatore interno. Il numero di traccia non identifica il brano: descrive la coppia album-brano, quindi sta sulla relazione. L\'identificatore esterno, che qui non serve, si studia nel modulo 6 con le stanze di un albergo.',
            'Domanda per la classe: perché non usare il titolo come identificatore di ALBUM? Perché due artisti possono pubblicare album con lo stesso titolo.'] },
 
   { sezione: 'Suonami passo 2', titolo: 'Passo 2: i generi e la ricorsiva',
@@ -278,7 +278,7 @@ const slides = [
                 '8 entità, 9 relazioni e una generalizzazione. In proiezione si legge la struttura; i dettagli si guardano zona per zona.']} />
     ),
     note: ['Lo schema è composto da tre zone che si leggono separatamente; l\'ultima inquadratura mostra l\'insieme. Il disegno intero in proiezione è piccolo: per questo nelle slide si lavora per zone.',
-           'Nella dispensa SQL questo stesso schema diventa il database su cui si fanno tutte le interrogazioni. Alla fine del modulo 10 lo ritroveremo tradotto in dodici tabelle.'] },
+           'Nella dispensa SQL questo stesso schema diventa il database su cui si fanno tutte le interrogazioni. Alla fine del modulo 10 lo ritroveremo tradotto in tredici tabelle.'] },
 
   { sezione: 'Qualità', titolo: 'Come si controlla la qualità dello schema',
     contenuto: () => (
@@ -330,7 +330,7 @@ const slides = [
       <div className="stack">
         <Table head={['Errore', 'Esempio con Suonami', 'Come si corregge']} rows={[
           ['Dato derivato come attributo', 'età dell\'utente, numero di brani di un album', 'Si calcolano dalla data di nascita e dai brani; l\'attributo si tiene solo dopo un\'analisi dei costi'],
-          ['Entità senza identificatore', 'BRANO senza numero di traccia e senza ALBUM', 'Ogni entità ha un identificatore: proprio o esterno'],
+          ['Entità senza identificatore', 'BRANO senza id_brano, con il solo titolo', 'Ogni entità ha un identificatore: proprio, o esterno quando serve'],
           ['Relazione che ripete un percorso', 'ARTISTA-BRANO oltre a ARTISTA-ALBUM-BRANO', 'Si tiene solo il percorso che porta informazione in più: un ciclo inutile'],
           ['Attributo di coppia messo su un\'entità', 'posizione dentro BRANO invece che in CONTIENE', 'Il dato che dipende da due entità è attributo della relazione'],
           ['Cardinalità sul lato sbagliato', 'ALBUM (0,N) e ARTISTA (1,1) in PUBBLICA', 'Si legge a voce, entità per entità, da ognuna verso la relazione'],
@@ -364,7 +364,7 @@ const slides = [
       <Grid cols={2} stretch>
         <Quiz question="«Un album contiene uno o più brani». Quale cardinalità ha ALBUM nella relazione COMPRENDE?"
           options={['(0,1)', '(1,N)', '(0,N)', '(1,1)']} correct={1}
-          explanation="Almeno un brano (minimo 1), anche molti (massimo N). Il lato BRANO è (1,1): ogni brano è in un solo album." />
+          explanation="Almeno un brano (minimo 1), anche molti (massimo N). Il lato BRANO è (1,N): ogni brano è in almeno un album, anche in più di uno." />
         <Quiz question="Perché il genere di un brano è un'entità e non un attributo?"
           options={['Perché è un testo', 'Perché i brani sono tanti', 'Perché ha attributi propri e una struttura ad albero', 'Perché lo dice il testo']} correct={2}
           explanation="Un genere ha una descrizione e può avere un genere padre: ha una vita propria, condivisa da molti brani." />

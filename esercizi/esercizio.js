@@ -12,7 +12,7 @@
      Es.tab(nome, [colonne], { fk, unique, check })    -> tabella di "logico.tabelle" (per il componente Rel)
          colonna: '_nome' parte della chiave primaria · 'nome>TABELLA' chiave esterna (stesso nome nella tabella
                   riferita, oppure 'nome>TABELLA.colonna') · 'nome?' ammette NULL (i suffissi si combinano: '_a>T')
-         fk composta: { fk: [[['id_album','numero'], 'brano']] }
+         fk composta: { fk: [[['id_albergo','numero'], 'stanza']] }
    Componenti (richiedono React e deck.js): Es.Meta, Es.Req, Es.Sfida, Es.Naviga
    ========================================================================== */
 (function (g) {

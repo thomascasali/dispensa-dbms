@@ -27,22 +27,22 @@ const { useState } = React;
 const { Box, Glow, Chip, Grid, Card, Btn, Field, Kbd, Table, Flow, CompareTwo, ActivityBadge, Steps, Code,
         Quiz, CommandBox, Esercizio, DataTable, Dict, FD, Algebra, Traccia } = UI;
 
-const CODICE_BRANO = `-- Il brano è identificato dall'album e dal numero di traccia
-CREATE TABLE brano (
-  id_album    INTEGER NOT NULL REFERENCES album(id_album),
-  numero      INTEGER NOT NULL CHECK (numero >= 1),
-  titolo      TEXT NOT NULL,
-  durata_sec  INTEGER NOT NULL CHECK (durata_sec > 0),
-  PRIMARY KEY (id_album, numero)
+const CODICE_COMPRENDE = `-- Tabella ponte di una relazione N:N con un attributo
+CREATE TABLE comprende (
+  id_album  INTEGER NOT NULL REFERENCES album(id_album),
+  id_brano  INTEGER NOT NULL REFERENCES brano(id_brano),
+  numero    INTEGER NOT NULL CHECK (numero >= 1),
+  PRIMARY KEY (id_album, id_brano),
+  UNIQUE (id_album, numero)
 );`;
-const SPIEGA_BRANO = [
+const SPIEGA_COMPRENDE = [
   'Un commento SQL comincia con due trattini.',
-  'CREATE TABLE definisce una nuova tabella: qui BRANO.',
-  'La chiave esterna verso ALBUM fa parte della chiave primaria: è l\'identificatore esterno del modello E/R.',
-  'Il numero di traccia vale solo dentro il suo album.',
-  'Il titolo è obbligatorio.',
-  'La durata è in secondi e deve essere positiva.',
-  'La chiave primaria è composta da due colonne.',
+  'CREATE TABLE definisce una nuova tabella: qui COMPRENDE.',
+  'La chiave esterna verso ALBUM.',
+  'La chiave esterna verso BRANO.',
+  'Il numero di traccia è un attributo della relazione e deve essere positivo.',
+  'La chiave primaria è composta dalle due chiavi esterne.',
+  'In un album due tracce non hanno lo stesso numero.',
   'Chiude la definizione.',
 ];
 
@@ -62,7 +62,7 @@ const slides = [
           <Box type="danger" title="Errore tipico">Cardinalità scritta sul lato sbagliato.</Box>
           <Box type="tip" title="Suggerimento">Leggi la cardinalità a voce, frase per frase.</Box>
         </Grid>
-        <Box type="success" title="Corretto">Ogni brano appartiene a un solo album.</Box>
+        <Box type="success" title="Corretto">Ogni album è pubblicato da un solo artista.</Box>
         <div className="row"><Chip>entità</Chip><Chip color="info">relazione</Chip><Chip color="success">identificatore</Chip><Chip color="warn">opzionale</Chip><Chip color="danger">errore</Chip><Chip color="purple">generalizzazione</Chip></div>
       </div>
     ),
@@ -94,14 +94,14 @@ const slides = [
       <div className="stack">
         <Table head={['Livello', 'Che cosa vede', 'Esempio']} rows={[
           ['Esterno', 'Una vista per ogni utente', 'Classifica dei brani'],
-          ['Logico', 'Lo schema relazionale', 'BRANO(id_album, numero, ...)'],
+          ['Logico', 'Lo schema relazionale', 'COMPRENDE(id_album, id_brano, numero)'],
           ['Interno', 'File e indici', 'idx_ascolta_brano'],
         ]} hlRow={1} />
-        <p>Una dipendenza funzionale: <FD left={['id_album', 'numero']} right={['titolo', 'durata_sec']} note="La coppia (album, numero) determina titolo e durata." /></p>
+        <p>Una dipendenza funzionale: <FD left={['id_album', 'numero']} right={['id_brano']} note="La coppia (album, numero) determina il brano." /></p>
         <Dict rows={[
-          { name: 'id_album', type: 'INTEGER', description: 'Album a cui appartiene il brano', constraints: 'PK, FK verso ALBUM' },
-          { name: 'numero', type: 'INTEGER', description: 'Numero di traccia nell\'album', constraints: 'PK, ≥ 1' },
-          { name: 'durata_sec', type: 'INTEGER', description: 'Durata in secondi', constraints: 'NOT NULL, > 0' },
+          { name: 'id_album', type: 'INTEGER', description: 'Album che comprende il brano', constraints: 'PK, FK verso ALBUM' },
+          { name: 'id_brano', type: 'INTEGER', description: 'Brano compreso nell\'album', constraints: 'PK, FK verso BRANO' },
+          { name: 'numero', type: 'INTEGER', description: 'Numero di traccia nell\'album', constraints: 'UNIQUE con id_album, ≥ 1' },
         ]} />
       </div>
     ),
@@ -140,9 +140,9 @@ const slides = [
     contenuto: () => (
       <div className="stack">
         <Steps mode="cumulative" steps={[
-          { title: 'Si legge il testo', content: <p>«Un album contiene uno o più brani»: dalla frase nasce la relazione COMPRENDE.</p> },
-          { title: 'Si fissano le cardinalità', content: <p>ALBUM (1,N) e BRANO (1,1): ogni brano sta in un solo album.</p> },
-          { title: 'Si sceglie l\'identificatore', content: <p>BRANO è identificato da <span className="mono hl">numero</span> e da ALBUM.</p> },
+          { title: 'Si legge il testo', content: <p>«Un album contiene uno o più brani, e un brano può stare in più album»: dalla frase nasce la relazione COMPRENDE.</p> },
+          { title: 'Si fissano le cardinalità', content: <p>ALBUM (1,N) e BRANO (1,N): un album ha almeno un brano, un brano sta in almeno un album.</p> },
+          { title: 'Si sceglie l\'identificatore', content: <p>BRANO ha il suo <span className="mono hl">id_brano</span>; il numero di traccia è un attributo di COMPRENDE.</p> },
         ]} />
       </div>
     ),
@@ -150,7 +150,7 @@ const slides = [
 
   { sezione: 'Codice', titolo: 'Codice SQL rivelato riga per riga',
     contenuto: () => (
-      <Code title="suonami-sqlite.sql" lang="sql" code={CODICE_BRANO} reveal explain={SPIEGA_BRANO} />
+      <Code title="suonami-sqlite.sql" lang="sql" code={CODICE_COMPRENDE} reveal explain={SPIEGA_COMPRENDE} />
     ),
     note: 'Con la freccia destra si rivela una riga alla volta, con la spiegazione sotto il codice. Per il codice eseguibile nella dispensa SQL si usa SqlRunner; Code serve a leggere. Il linguaggio può essere sql o php.' },
 
@@ -164,20 +164,20 @@ const slides = [
 
   { sezione: 'Esercizi', titolo: 'Esercizio svolto con suggerimenti',
     contenuto: () => (
-      <Esercizio title="Chiave di BRANO" text="Nella tabella BRANO il titolo non basta a identificare un brano: due album possono avere una traccia con lo stesso titolo. Quale chiave primaria scegli?"
-        hints={['Quali valori restano uguali per due brani di album diversi?', 'Il numero di traccia vale solo dentro un album.']}
+      <Esercizio title="Chiave di COMPRENDE" text="COMPRENDE(id_album, id_brano, numero) collega album e brani. Un brano può stare in più album, e un album ha molti brani. Quale chiave primaria scegli?"
+        hints={['Quali valori si ripetono nella tabella?', 'Lo stesso brano può comparire in due album, con lo stesso numero di traccia.']}
         steps={[
-          { title: 'Candidati', content: <p>Il solo <span className="mono">numero</span> non basta: ogni album ha una traccia 1.</p> },
-          { title: 'Soluzione', content: <p>La coppia <span className="mono hl">(id_album, numero)</span> identifica ogni brano.</p> },
+          { title: 'Candidati', content: <p>Il solo <span className="mono">id_album</span> o il solo <span className="mono">id_brano</span> non bastano: si ripetono.</p> },
+          { title: 'Soluzione', content: <p>La coppia <span className="mono hl">(id_album, id_brano)</span> identifica ogni riga; <span className="mono">(id_album, numero)</span> è una seconda chiave candidata, UNIQUE.</p> },
         ]} />
     ),
     note: 'Esercizio svolto: consegna, suggerimenti uno alla volta e soluzione a passi dietro il pulsante. Solo per esercizi svolti: le sfide non hanno soluzione pubblica.' },
 
   { sezione: 'Verifica', titolo: 'Domanda di comprensione: Quiz',
     contenuto: () => (
-      <Quiz question="Quale chiave primaria ha la tabella BRANO di Suonami?"
-        options={['Solo numero', 'Solo titolo', 'La coppia (id_album, numero)', 'durata_sec']} correct={2}
-        explanation="Il numero di traccia è unico solo all'interno dell'album: serve la coppia." />
+      <Quiz question="Quale chiave primaria ha la tabella COMPRENDE di Suonami?"
+        options={['Solo numero', 'Solo id_brano', 'La coppia (id_album, id_brano)', 'Solo id_album']} correct={2}
+        explanation="Un album comprende molti brani e un brano sta in più album: serve la coppia." />
     ),
     note: 'Il feedback è immediato e dice anche perché. Il pulsante «Riprova» permette di rifare la domanda in classe. Le domande dei quiz di modulo stanno invece in quiz/domande-NN.js.' },
 

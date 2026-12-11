@@ -82,11 +82,13 @@ NOMI.forEach((n) => {
 test('suonami: numeri attesi dal piano (§B)', () => {
   const m = leggi('suonami').concettuale;
   assert.equal(m.entita.length, 8); assert.equal(m.relazioni.length, 9); assert.equal(m.generalizzazioni.length, 1);
-  assert.equal(leggi('suonami').logico.tabelle.length, 12);
+  assert.equal(leggi('suonami').logico.tabelle.length, 13);
   const g = m.generalizzazioni[0]; assert.ok(g.totale && g.esclusiva);
-  assert.deepEqual(m.entita.find((e) => e.id === 'brano').identificatore.esterni, ['comprende']);
+  assert.deepEqual(m.entita.find((e) => e.id === 'brano').identificatore.attributi, ['brano.id_brano']);
+  assert.ok(!m.entita.find((e) => e.id === 'brano').identificatore.esterni);
+  assert.deepEqual(m.relazioni.find((r) => r.id === 'comprende').rami.map((b) => b.max), ['N', 'N']);
   const segue = m.relazioni.find((r) => r.id === 'segue'); assert.deepEqual(segue.rami.map((b) => b.ruolo), ['seguace', 'seguito']);
-  assert.equal(m.vincoli.length, 5);
+  assert.equal(m.vincoli.length, 7);
 });
 
 test('suonami: il logico ha le stesse tabelle del DDL SQLite', () => {
@@ -170,8 +172,8 @@ test('svg: evidenziazione, passi e opzioni', () => {
 
 test('Rel: notazione testuale delle tabelle', () => {
   const righe = ER.logicoDa(leggi('suonami').logico.tabelle);
-  assert.equal(righe.length, 12);
-  assert.ok(righe.includes('BRANO(_id_album_*, _numero_, titolo, durata_sec, esplicito, genere*)'));
+  assert.equal(righe.length, 13);
+  assert.ok(righe.includes('BRANO(_id_brano_, titolo, durata_sec, esplicito, genere*)'));
 });
 
 test('identificatore esterno: nessuna sovrapposizione con la relazione sopra, sotto, a destra o a sinistra', () => {

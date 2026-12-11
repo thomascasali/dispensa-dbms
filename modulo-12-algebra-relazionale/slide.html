@@ -27,10 +27,10 @@
 <script type="text/babel">
 const { Box, Chip, Grid, Card, Table, Flow, CompareTwo, ActivityBadge, Quiz, DataTable, Steps, Algebra } = UI;
 
-const COL_BRANO = ['id_album', 'numero', 'titolo', 'durata_sec', 'esplicito', 'genere'];
+const COL_BRANO = ['id_brano', 'titolo', 'durata_sec', 'esplicito', 'genere'];
 const ESPLICITI = [
-  [3, 1, 'Settima vita', 233, 1, 'Trap'], [3, 2, 'Gatto nero', 290, 1, 'Trap'], [3, 3, 'Nove', 176, 1, 'Trap'],
-  [8, 1, 'Faro spento', 286, 1, 'Punk rock'], [12, 2, 'Lavagna', 170, 1, 'Pop punk'], [19, 1, 'Linea di confine', 179, 1, 'Hip hop'],
+  [6, 'Settima vita', 233, 1, 'Trap'], [7, 'Gatto nero', 290, 1, 'Trap'], [8, 'Nove', 176, 1, 'Trap'],
+  [17, 'Faro spento', 286, 1, 'Punk rock'], [27, 'Lavagna', 170, 1, 'Pop punk'], [40, 'Linea di confine', 179, 1, 'Hip hop'],
 ];
 const Ex = (p) => <span className="mono">{p.children}</span>;
 
@@ -69,7 +69,7 @@ const slides = [
           <p><span className="mono">σ condizione ( R )</span> tiene le tuple di R che soddisfano la condizione. Gli attributi restano tutti.</p>
         </div>
         <Algebra expr="σ esplicito = 1 ( BRANO )" label="selezione esplicito uguale a 1 su BRANO"
-          result={{ caption: 'Risultato: 6 dei 42 brani', columns: COL_BRANO, pk: [0, 1], rows: ESPLICITI }}
+          result={{ caption: 'Risultato: 6 dei 42 brani', columns: COL_BRANO, pk: [0], rows: ESPLICITI }}
           sql={'SELECT *\nFROM brano\nWHERE esplicito = 1;'} />
       </div>
     ),
@@ -84,9 +84,9 @@ const slides = [
           <p><span className="mono">π A1, …, Ak ( R )</span> tiene solo gli attributi indicati. Le tuple uguali si fondono in una.</p>
         </div>
         <Algebra expr="π tipo ( ALBUM )" label="proiezione su tipo di ALBUM"
-          result={{ caption: 'Risultato: 3 tuple (ALBUM ne ha 20)', columns: ['tipo'], rows: [['album'], ['EP'], ['singolo']] }}
+          result={{ caption: 'Risultato: 3 tuple (ALBUM ne ha 21)', columns: ['tipo'], rows: [['album'], ['EP'], ['singolo']] }}
           sql={'SELECT DISTINCT tipo\nFROM album;'} />
-        <Box type="warn" title="Attenzione">Senza DISTINCT, SQL restituisce 20 righe: il linguaggio tiene i duplicati, l'algebra no.</Box>
+        <Box type="warn" title="Attenzione">Senza DISTINCT, SQL restituisce 21 righe: il linguaggio tiene i duplicati, l'algebra no.</Box>
       </div>
     ),
     note: ['La proiezione lavora «in verticale»: sceglie colonne. Il risultato può avere meno tuple della relazione di partenza, perché le tuple rimaste uguali si contano una volta sola.',
@@ -107,34 +107,34 @@ const slides = [
     contenuto: () => (
       <div className="stack">
         <Table head={['Espressione', 'Tuple intermedie', 'Risultato']} rows={[
-          [<Ex>π titolo ( σ paese ≠ 'IT' ( ALBUM ⋈ ARTISTA ) )</Ex>, 'Join: 20 tuple, poi selezione: 2', '2 titoli'],
+          [<Ex>π titolo ( σ paese ≠ 'IT' ( ALBUM ⋈ ARTISTA ) )</Ex>, 'Join: 21 tuple, poi selezione: 2', '2 titoli'],
           [<Ex>π titolo ( ALBUM ⋈ σ paese ≠ 'IT' ( ARTISTA ) )</Ex>, 'Selezione: 2 tuple, poi join: 2', '2 titoli'],
         ]} />
         <DataTable caption="Risultato di entrambe" columns={['titolo']} rows={[['Laguna al neon'], ['Tokyo a Rimini']]} legend={false} />
         <Box type="tip" title="Regola pratica">Si fa la selezione il prima possibile: meno tuple entrano nel join. È una delle riscritture dell'ottimizzatore.</Box>
       </div>
     ),
-    note: ['Le due espressioni sono equivalenti: danno lo stesso risultato. Cambia il lavoro: la prima costruisce 20 tuple di join e ne butta 18, la seconda ne tiene 2 fin dall\'inizio.',
-           'Con tabelle di venti righe la differenza è invisibile; con milioni di righe decide il tempo di risposta.',
+    note: ['Le due espressioni sono equivalenti: danno lo stesso risultato. Cambia il lavoro: la prima costruisce 21 tuple di join e ne butta 19, la seconda ne tiene 2 fin dall\'inizio.',
+           'Con tabelle di una ventina di righe la differenza è invisibile; con milioni di righe decide il tempo di risposta.',
            'Il DBMS fa questa riscrittura da solo: chi scrive SQL non deve ordinare le operazioni, ma capire perché il piano di esecuzione le ordina così.'] },
 
   { sezione: 'Operatori insiemistici', titolo: 'Unione, intersezione, differenza',
     contenuto: () => (
       <div className="stack">
-        <p className="small">A = brani della playlist 1: <span className="mono">π id_album, numero ( σ id_playlist = 1 ( CONTIENE ) )</span> · B = brani della playlist 3, stessa espressione.</p>
+        <p className="small">A = brani della playlist 1: <span className="mono">π id_brano ( σ id_playlist = 1 ( CONTIENE ) )</span> · B = brani della playlist 3, stessa espressione.</p>
         <Steps mode="single" steps={[
-          { title: 'Unione', content: <Algebra expr="A ∪ B" result={{ caption: 'Brani in almeno una delle due playlist', columns: ['id_album', 'numero'], rows: [[2, 2], [10, 2], [12, 2], [15, 2], [16, 1]] }}
-              sql={'SELECT id_album, numero FROM contiene WHERE id_playlist = 1\nUNION\nSELECT id_album, numero FROM contiene WHERE id_playlist = 3;'} /> },
-          { title: 'Intersezione', content: <Algebra expr="A ∩ B" result={{ caption: 'Brani presenti in entrambe', columns: ['id_album', 'numero'], rows: [[10, 2]] }}
-              sql={'SELECT id_album, numero FROM contiene WHERE id_playlist = 1\nINTERSECT\nSELECT id_album, numero FROM contiene WHERE id_playlist = 3;'} /> },
-          { title: 'Differenza', content: <Algebra expr="A − B" result={{ caption: 'Brani nella playlist 1 ma non nella 3', columns: ['id_album', 'numero'], rows: [[2, 2]] }}
-              sql={'SELECT id_album, numero FROM contiene WHERE id_playlist = 1\nEXCEPT\nSELECT id_album, numero FROM contiene WHERE id_playlist = 3;'} /> },
+          { title: 'Unione', content: <Algebra expr="A ∪ B" result={{ caption: 'Brani in almeno una delle due playlist', columns: ['id_brano'], rows: [[5], [23], [27], [32], [34]] }}
+              sql={'SELECT id_brano FROM contiene WHERE id_playlist = 1\nUNION\nSELECT id_brano FROM contiene WHERE id_playlist = 3;'} /> },
+          { title: 'Intersezione', content: <Algebra expr="A ∩ B" result={{ caption: 'Brani presenti in entrambe', columns: ['id_brano'], rows: [[23]] }}
+              sql={'SELECT id_brano FROM contiene WHERE id_playlist = 1\nINTERSECT\nSELECT id_brano FROM contiene WHERE id_playlist = 3;'} /> },
+          { title: 'Differenza', content: <Algebra expr="A − B" result={{ caption: 'Brani nella playlist 1 ma non nella 3', columns: ['id_brano'], rows: [[5]] }}
+              sql={'SELECT id_brano FROM contiene WHERE id_playlist = 1\nEXCEPT\nSELECT id_brano FROM contiene WHERE id_playlist = 3;'} /> },
         ]} />
         <p className="small muted">Le due relazioni devono essere <b>compatibili</b>: stesso numero di attributi e domini corrispondenti.</p>
       </div>
     ),
-    note: ['Sono operatori sugli insiemi: servono due relazioni con lo stesso schema, cioè compatibili. Per questo le due espressioni proiettano le stesse colonne (id_album, numero).',
-           'La playlist 1 ha due brani, la 3 ne ha quattro e uno è in comune: (10, 2). L\'unione ha quindi cinque tuple, l\'intersezione una, la differenza A − B una.',
+    note: ['Sono operatori sugli insiemi: servono due relazioni con lo stesso schema, cioè compatibili. Per questo le due espressioni proiettano la stessa colonna (id_brano).',
+           'La playlist 1 ha due brani, la 3 ne ha quattro e uno è in comune: il brano 23. L\'unione ha quindi cinque tuple, l\'intersezione una, la differenza A − B una.',
            'L\'intersezione si può ottenere con la differenza: A ∩ B = A − (A − B). In SQL INTERSECT ed EXCEPT esistono in SQLite e in MySQL dalla 8.0.31; in altri DBMS la differenza si chiama MINUS.'] },
 
   { sezione: 'Operatori insiemistici', titolo: 'La differenza serve per dire «non»',
@@ -156,7 +156,7 @@ const slides = [
             rows: [[1, 'Lara Vento', 'IT', 1, 'Venti contrari', 2022, 'album', 1], [1, 'Lara Vento', 'IT', 2, 'Sabbie mobili', 2019, 'album', 2],
                    [2, 'Nico Sabbia', 'IT', 1, 'Venti contrari', 2022, 'album', 1], [2, 'Nico Sabbia', 'IT', 2, 'Sabbie mobili', 2019, 'album', 2]] }}
           sql={'SELECT *\nFROM (SELECT * FROM artista WHERE id_artista <= 2) AS a\nCROSS JOIN (SELECT * FROM album WHERE id_album <= 2) AS b;'} />
-        <p className="small">Su tutta Suonami: 24 artisti × 20 album = <b>480</b> tuple, delle quali solo 20 mettono l'album accanto al suo artista.</p>
+        <p className="small">Su tutta Suonami: 24 artisti × 21 album = <b>504</b> tuple, delle quali solo 21 mettono l'album accanto al suo artista.</p>
       </div>
     ),
     note: ['Il prodotto cartesiano accoppia ogni tupla della prima relazione con ogni tupla della seconda: il numero di tuple è il prodotto dei due numeri, e lo schema è l\'unione degli attributi.',
@@ -167,7 +167,7 @@ const slides = [
     contenuto: () => (
       <div className="stack">
         <Algebra expr="π titolo, anno, nome_arte ( σ anno ≥ 2024 ( ALBUM ) ⋈ ARTISTA )" label="join naturale tra gli album dal 2024 e ARTISTA, proiettato su titolo, anno e nome d'arte"
-          result={{ caption: 'Album del 2024 o successivi, con l\'artista', columns: ['titolo', 'anno', 'nome_arte'], rows: [['Nove vite', 2024, 'Kappa Nove'], ['Brina', 2025, 'Elia Brina'], ['Gesso e lavagna', 2024, 'Polvere di Gesso'], ['Asincrono', 2026, 'Gli Asincroni'], ['Luce fredda', 2026, 'Giada Luce'], ['Stelle cadenti', 2025, 'Vera Stella']] }}
+          result={{ caption: 'Album del 2024 o successivi, con l\'artista', columns: ['titolo', 'anno', 'nome_arte'], rows: [['Nove vite', 2024, 'Kappa Nove'], ['Brina', 2025, 'Elia Brina'], ['Gesso e lavagna', 2024, 'Polvere di Gesso'], ['Asincrono', 2026, 'Gli Asincroni'], ['Luce fredda', 2026, 'Giada Luce'], ['Stelle cadenti', 2025, 'Vera Stella'], ['Il meglio di Lara Vento', 2026, 'Lara Vento']] }}
           sql={'SELECT DISTINCT a.titolo, a.anno, r.nome_arte\nFROM album a\nJOIN artista r ON r.id_artista = a.id_artista\nWHERE a.anno >= 2024;'} />
         <p className="small">Il join naturale ⋈ unisce sugli attributi con lo stesso nome (qui <span className="mono">id_artista</span>). L'<b>equi-join</b> scrive la condizione: <span className="mono">ALBUM ⋈ ALBUM.id_artista = ARTISTA.id_artista ARTISTA</span>.</p>
       </div>
@@ -179,17 +179,17 @@ const slides = [
   { sezione: 'Join', titolo: 'Attenti agli attributi omonimi',
     contenuto: () => (
       <div className="stack">
-        <Algebra expr="π id_album, numero, titolo ( BRANO ⋈ ALBUM )" label="join naturale tra BRANO e ALBUM"
-          result={{ caption: '10 tuple su 42 brani (prime 4)', columns: ['id_album', 'numero', 'titolo'], rows: [[5, 1, 'Delta'], [6, 1, 'Brina'], [7, 1, 'Onde corte'], [10, 1, 'Corto circuito']] }} />
+        <Algebra expr="π id_brano, titolo ( BRANO ⋈ COMPRENDE ⋈ ALBUM )" label="join naturale tra BRANO, COMPRENDE e ALBUM"
+          result={{ caption: '10 tuple su 42 brani (prime 4)', columns: ['id_brano', 'titolo'], rows: [[12, 'Delta'], [14, 'Brina'], [15, 'Onde corte'], [22, 'Corto circuito']] }} />
         <Box type="danger" title="Errore tipico">
-          BRANO e ALBUM hanno in comune <span className="mono">id_album</span> e anche <span className="mono">titolo</span>. Il join naturale pretende uguali entrambi: restano solo i brani con lo stesso titolo del proprio album.
+          BRANO e ALBUM hanno in comune <span className="mono">titolo</span>, anche se non sono collegati direttamente. Il join naturale pretende uguali tutti gli attributi omonimi: restano solo i brani con lo stesso titolo di un loro album.
         </Box>
-        <Algebra expr="π id_album, numero, titolo ( BRANO ⋈ ρ titolo_album ← titolo ( ALBUM ) )" label="join corretto: ridenominare il titolo di ALBUM prima del join"
-          sql={'SELECT b.id_album, b.numero, b.titolo\nFROM brano b\nJOIN album a ON a.id_album = b.id_album;'} />
+        <Algebra expr="π id_brano, titolo ( BRANO ⋈ COMPRENDE ⋈ ρ titolo_album ← titolo ( ALBUM ) )" label="join corretto: ridenominare il titolo di ALBUM prima del join"
+          sql={'SELECT DISTINCT b.id_brano, b.titolo\nFROM brano b\nJOIN comprende c ON c.id_brano = b.id_brano\nJOIN album a ON a.id_album = c.id_album;'} />
       </div>
     ),
     note: ['È l\'errore più frequente con il join naturale: si dimenticano gli attributi omonimi che non si voleva confrontare. Qui il risultato è sbagliato in silenzio, senza alcun messaggio d\'errore.',
-           'Nei dati di Suonami dieci brani hanno lo stesso titolo dell\'album, tutte tracce numero 1 di singoli ed EP. Il join corretto restituisce tutti e 42 i brani.',
+           'Nei dati di Suonami dieci brani hanno lo stesso titolo di un loro album, quasi tutti singoli ed EP. Il join corretto restituisce tutti e 42 i brani, anche se il best of porta tre brani in due album: la proiezione fonde le tuple uguali.',
            'La ridenominazione ρ titolo_album ← titolo elimina l\'omonimia. In SQL il problema non si presenta se si usa JOIN … ON, perché la condizione è scritta per intero.'] },
 
   { sezione: 'Theta-join e ridenominazione', titolo: 'Self-join con la ridenominazione ρ',
@@ -214,14 +214,14 @@ const slides = [
         <Steps mode="single" steps={[
           { title: 'Passo 1: l\'utente', content: <Algebra expr="U = π id_utente ( σ username = 'giulia_b' ( UTENTE ) )" result={{ columns: ['id_utente'], rows: [[1]] }} /> },
           { title: 'Passo 2: le sue playlist', content: <Algebra expr="P = π id_playlist ( U ⋈ PLAYLIST )" result={{ columns: ['id_playlist'], rows: [[1]] }} /> },
-          { title: 'Passo 3: i brani contenuti', content: <Algebra expr="C = π id_album, numero ( P ⋈ CONTIENE )" result={{ columns: ['id_album', 'numero'], rows: [[2, 2], [10, 2]] }} /> },
+          { title: 'Passo 3: i brani contenuti', content: <Algebra expr="C = π id_brano ( P ⋈ CONTIENE )" result={{ columns: ['id_brano'], rows: [[5], [23]] }} /> },
           { title: 'Passo 4: i titoli', content: <Algebra expr="π titolo ( C ⋈ BRANO )" result={{ columns: ['titolo'], rows: [['Deserto'], ['Fusibile']] }}
-              sql={"SELECT DISTINCT b.titolo\nFROM utente u\nJOIN playlist p ON p.id_utente = u.id_utente\nJOIN contiene c ON c.id_playlist = p.id_playlist\nJOIN brano b ON b.id_album = c.id_album AND b.numero = c.numero\nWHERE u.username = 'giulia_b';"} /> },
+              sql={"SELECT DISTINCT b.titolo\nFROM utente u\nJOIN playlist p ON p.id_utente = u.id_utente\nJOIN contiene c ON c.id_playlist = p.id_playlist\nJOIN brano b ON b.id_brano = c.id_brano\nWHERE u.username = 'giulia_b';"} /> },
         ]} />
       </div>
     ),
     note: ['Il metodo: partire dall\'informazione nota (lo username), seguire le chiavi esterne fino alla tabella che contiene la risposta, proiettare alla fine.',
-           'Ogni passo usa un join naturale sulla chiave esterna: UTENTE e PLAYLIST su id_utente, PLAYLIST e CONTIENE su id_playlist, CONTIENE e BRANO sulla coppia (id_album, numero).',
+           'Ogni passo usa un join naturale sulla chiave esterna: UTENTE e PLAYLIST su id_utente, PLAYLIST e CONTIENE su id_playlist, CONTIENE e BRANO su id_brano.',
            'Le proiezioni intermedie tengono solo le colonne che servono al passo dopo: in questo modo non nascono attributi omonimi indesiderati.',
            'Il cammino nello schema logico è lo stesso che si disegna nel diagramma: la query è la lettura di un percorso.'] },
 

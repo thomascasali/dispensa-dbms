@@ -59,13 +59,13 @@ const Pagine = () => {
   );
 };
 
-/* Indice B-tree sulla chiave id_album (20 album): ricerca di id_album = 13 */
+/* Indice B-tree sulla chiave id_album (21 album): ricerca di id_album = 13 */
 const BTree = () => {
-  const foglie = [[1, 5], [6, 10], [11, 15], [16, 20]];
-  const cella = 36, largF = cella * 5, gap = 18, x0 = 10, yF = 150;
+  const foglie = [[1, 6], [7, 11], [12, 16], [17, 21]];
+  const cella = 30, largF = cella * 6, gap = 18, x0 = 10, yF = 150;
   const xf = (i) => x0 + i * (largF + gap);
   const rootX = x0 + (4 * largF + 3 * gap) / 2 - 3 * cella / 2 - 0;
-  const chiavi = [6, 11, 16];
+  const chiavi = [7, 12, 17];
   const cammino = 2;
   return (
     <svg viewBox="0 0 800 270" role="img" aria-label="B-tree sulla chiave id_album: la radice ha tre chiavi separatrici e quattro foglie, la ricerca di 13 passa dalla radice alla terza foglia" style={{ width: '100%', maxHeight: '24rem' }}>
@@ -88,7 +88,7 @@ const BTree = () => {
       {/* foglie */}
       {foglie.map((f, i) => (
         <g key={i} transform={`translate(${xf(i)}, ${yF})`}>
-          {[0, 1, 2, 3, 4].map((j) => {
+          {Array.from({ length: f[1] - f[0] + 1 }, (_, j) => j).map((j) => {
             const k = f[0] + j, trovata = k === 13;
             return (
               <g key={j} transform={`translate(${j * cella}, 0)`}>
@@ -97,34 +97,30 @@ const BTree = () => {
               </g>
             );
           })}
-          {i < 3 ? <path d={`M ${largF + 2} 18 H ${largF + gap - 2}`} style={{ ...linea, strokeWidth: 1.6 }} /> : null}
+          {i < 3 ? <path d={`M ${(f[1] - f[0] + 1) * cella + 2} 18 H ${largF + gap - 2}`} style={{ ...linea, strokeWidth: 1.6 }} /> : null}
         </g>
       ))}
-      <path d={`M ${xf(2) + 2 * cella + cella / 2} 186 V 220`} style={{ stroke: 'var(--accent)', strokeWidth: 2.5, fill: 'none' }} />
-      <rect x={xf(2) + 2 * cella - 40} y="220" width="156" height="30" rx="6" style={{ fill: 'var(--bg-card)', stroke: 'var(--accent)', strokeWidth: 2 }} />
-      <text x={xf(2) + 2 * cella + 38} y="240" textAnchor="middle" style={{ ...S.mono, fill: 'var(--accent)' }}>riga di id_album 13</text>
+      <path d={`M ${xf(2) + 1 * cella + cella / 2} 186 V 220`} style={{ stroke: 'var(--accent)', strokeWidth: 2.5, fill: 'none' }} />
+      <rect x={xf(2) + 1 * cella - 40} y="220" width="156" height="30" rx="6" style={{ fill: 'var(--bg-card)', stroke: 'var(--accent)', strokeWidth: 2 }} />
+      <text x={xf(2) + 1 * cella + 38} y="240" textAnchor="middle" style={{ ...S.mono, fill: 'var(--accent)' }}>riga di id_album 13</text>
     </svg>
   );
 };
 
-const BRANO_SQLITE = `CREATE TABLE brano (
-  id_album    INTEGER NOT NULL REFERENCES album(id_album) ON DELETE CASCADE,
-  numero      INTEGER NOT NULL CHECK (numero >= 1),
-  titolo      TEXT NOT NULL,
-  durata_sec  INTEGER NOT NULL CHECK (durata_sec > 0),
-  esplicito   INTEGER NOT NULL DEFAULT 0 CHECK (esplicito IN (0, 1)),
-  genere      TEXT NOT NULL REFERENCES genere(nome) ON UPDATE CASCADE,
-  PRIMARY KEY (id_album, numero)
+const COMPRENDE_SQLITE = `CREATE TABLE comprende (
+  id_album  INTEGER NOT NULL REFERENCES album(id_album) ON DELETE CASCADE,
+  id_brano  INTEGER NOT NULL REFERENCES brano(id_brano) ON DELETE CASCADE,
+  numero    INTEGER NOT NULL CHECK (numero >= 1),
+  PRIMARY KEY (id_album, id_brano),
+  UNIQUE (id_album, numero)
 );`;
-const SPIEGA_BRANO = [
-  'CREATE TABLE crea la tabella: il nome viene dall\'entità BRANO.',
-  'Il tipo INTEGER e NOT NULL: l\'identificatore esterno è obbligatorio. REFERENCES è la chiave esterna verso ALBUM; ON DELETE CASCADE cancella i brani di un album cancellato.',
-  'Il numero di traccia parte da 1: lo garantisce il CHECK.',
-  'Il titolo è testo e non può mancare.',
-  'La durata è in secondi e deve essere positiva.',
-  'Un booleano in SQLite è un intero 0/1: il DEFAULT dà 0 ai brani senza indicazione e il CHECK vieta altri valori.',
-  'Ogni brano ha un genere; se il nome di un genere cambia, l\'aggiornamento si propaga (ON UPDATE CASCADE).',
-  'La chiave primaria è composta: numero di traccia più album. È l\'identificatore esterno del modello E/R.',
+const SPIEGA_COMPRENDE = [
+  'CREATE TABLE crea la tabella: il nome viene dalla relazione COMPRENDE, che è N:N e quindi diventa una tabella.',
+  'Chiave esterna verso ALBUM, NOT NULL perché fa parte della chiave. ON DELETE CASCADE: cancellando un album spariscono le sue righe in questa tabella.',
+  'Chiave esterna verso BRANO, con la stessa azione.',
+  'Il numero di traccia è un attributo della relazione: parte da 1, lo garantisce il CHECK.',
+  'La chiave primaria è composta: la coppia album-brano compare una volta sola.',
+  'UNIQUE: in un album due tracce non hanno lo stesso numero.',
   'Chiude la definizione.',
 ];
 
@@ -148,14 +144,11 @@ const SPIEGA_PLAYLIST = [
 ];
 
 const VISTA = `CREATE VIEW classifica_brani AS
-SELECT b.id_album, b.numero, b.titolo, ar.nome_arte,
+SELECT b.id_brano, b.titolo,
        SUM(a.n_ascolti) AS ascolti_totali
 FROM brano b
-JOIN ascolta a ON a.id_album = b.id_album
-              AND a.numero = b.numero
-JOIN album al ON al.id_album = b.id_album
-JOIN artista ar ON ar.id_artista = al.id_artista
-GROUP BY b.id_album, b.numero, b.titolo, ar.nome_arte;`;
+JOIN ascolta a ON a.id_brano = b.id_brano
+GROUP BY b.id_brano, b.titolo;`;
 
 const PERMESSI = `CREATE USER 'suonami_app'@'localhost' IDENTIFIED BY '<password-lunga-e-casuale>';
 GRANT SELECT, INSERT, UPDATE ON suonami.* TO 'suonami_app'@'localhost';
@@ -182,17 +175,17 @@ const slides = [
   { sezione: 'Dal logico al DDL', titolo: 'Dallo schema logico alle istruzioni CREATE TABLE',
     contenuto: () => (
       <div className="stack">
-        <Rel tables={CASO.suonami.logico.tabelle.filter(t => t.nome === 'brano')} arrows={false} highlight={['brano']} />
+        <Rel tables={CASO.suonami.logico.tabelle.filter(t => t.nome === 'comprende')} arrows={false} highlight={['comprende']} />
         <Grid cols={2}>
           <Box type="info" title="Cosa si decide qui">
             Lo schema logico non ha tipi. Nel DDL ogni colonna riceve un tipo, ogni chiave diventa un vincolo, ogni regola che il DBMS può controllare diventa un CHECK.
           </Box>
-          <Code title="suonami-sqlite.sql" lang="sql" code={BRANO_SQLITE} reveal explain={SPIEGA_BRANO} />
+          <Code title="suonami-sqlite.sql" lang="sql" code={COMPRENDE_SQLITE} reveal explain={SPIEGA_COMPRENDE} />
         </Grid>
       </div>
     ),
-    note: ['In alto la riga dello schema logico di BRANO: PK sottolineata, FK in corsivo. Sotto il DDL SQLite corrispondente, da rivelare una riga alla volta con la freccia destra.',
-           'Ogni riga dello schema logico trova una sua traduzione: colonne e tipi, chiavi esterne con la loro azione, chiave primaria composta.',
+    note: ['In alto la riga dello schema logico di COMPRENDE: PK sottolineata, FK in corsivo. Sotto il DDL SQLite corrispondente, da rivelare una riga alla volta con la freccia destra.',
+           'Ogni riga dello schema logico trova una sua traduzione: colonne e tipi, chiavi esterne con la loro azione, chiave primaria composta e vincolo UNIQUE. La tabella BRANO ha invece una chiave semplice, id_brano.',
            'Il testo è quello di docs/caso-studio/suonami-sqlite.sql: le slide citano il file, non ne tengono una copia a parte.'] },
 
   /* 3 */
@@ -217,7 +210,7 @@ const slides = [
       <div className="stack">
         <Table mono head={['Dato di Suonami', 'SQLite', 'MySQL']} rows={[
           ['id_album (chiave)', 'INTEGER PRIMARY KEY', 'INT AUTO_INCREMENT PRIMARY KEY'],
-          ['numero, anno', 'INTEGER', 'SMALLINT'],
+          ['numero (di traccia), anno', 'INTEGER', 'SMALLINT'],
           ['titolo', 'TEXT', 'VARCHAR(100)'],
           ['paese (2 lettere)', 'TEXT + CHECK (length = 2)', 'CHAR(2)'],
           ['data_nascita', 'TEXT  \'AAAA-MM-GG\'', 'DATE'],
@@ -281,8 +274,8 @@ const slides = [
         <p className="small muted">Ricerca di <code>id_album = 13</code>: due nodi letti (radice e foglia) invece di tutte le pagine della tabella. Le foglie sono collegate in ordine: anche gli intervalli sono veloci.</p>
       </div>
     ),
-    note: ['Lo schema è un B-tree (nella variante B+tree, con tutte le chiavi nelle foglie) sulla chiave id_album, con i venti album di Suonami.',
-           'La radice contiene le chiavi separatrici 6, 11, 16: sotto 6 si va nella prima foglia, da 6 a 10 nella seconda, da 11 a 15 nella terza, da 16 in poi nella quarta. Il 13 sta nella terza.',
+    note: ['Lo schema è un B-tree (nella variante B+tree, con tutte le chiavi nelle foglie) sulla chiave id_album, con i ventuno album di Suonami.',
+           'La radice contiene le chiavi separatrici 7, 12, 17: sotto 7 si va nella prima foglia, da 7 a 11 nella seconda, da 12 a 16 nella terza, da 17 in poi nella quarta. Il 13 sta nella terza.',
            'In un DBMS reale ogni nodo è una pagina con centinaia di chiavi: bastano di norma tre o quattro livelli per milioni di righe. Il numero di accessi cresce con il logaritmo delle righe, non con le righe.',
            'La chiave primaria e ogni UNIQUE hanno già un indice creato dal DBMS.'] },
 
@@ -320,35 +313,36 @@ const slides = [
       <Esercizio title="Dalle operazioni frequenti agli indici"
         text={(
           <div className="stack">
-            <p>Il DDL di SQLite crea tre indici espliciti. Per ogni operazione dell'elenco decidi se serve un indice in più, oltre a quelli che il DBMS crea già per chiavi primarie e UNIQUE.</p>
+            <p>Il DDL di SQLite crea quattro indici espliciti. Per ogni operazione dell'elenco decidi se serve un indice in più, oltre a quelli che il DBMS crea già per chiavi primarie e UNIQUE.</p>
             <Table mono head={['Operazione', 'Condizione cercata']} rows={[
-              ['O1  brani di un album', 'brano.id_album = ?'],
+              ['O1  brani di un album', 'comprende.id_album = ?'],
               ['O2  album di un artista', 'album.id_artista = ?'],
               ['O3  brani di un genere', 'brano.genere = ?'],
-              ['O4  chi ha ascoltato un brano', 'ascolta.(id_album, numero) = (?, ?)'],
+              ['O4  chi ha ascoltato un brano', 'ascolta.id_brano = ?'],
               ['O5  playlist di un utente', 'playlist.id_utente = ?'],
               ['O6  accesso con username', 'utente.username = ?'],
+              ['O7  album in cui compare un brano', 'comprende.id_brano = ?'],
             ]} />
           </div>
         )}
-        hints={['La chiave primaria è già un indice: sulle colonne in che ordine?', 'La PK di ASCOLTA comincia con id_utente: aiuta a cercare per brano?']}
+        hints={['La chiave primaria è già un indice: sulle colonne in che ordine?', 'La PK di ASCOLTA comincia con id_utente e quella di COMPRENDE con id_album: aiutano a cercare per brano?']}
         steps={[
-          { title: 'Già coperte', content: <p>O1: la chiave primaria <code>(id_album, numero)</code> comincia con id_album. O5: <code>UNIQUE (id_utente, nome)</code> comincia con id_utente. O6: <code>UNIQUE</code> su username. Nessun indice da aggiungere.</p> },
-          { title: 'Da aggiungere', content: <p>O2: <code>idx_album_artista</code> su <code>album(id_artista)</code>. O3: <code>idx_brano_genere</code> su <code>brano(genere)</code>. O4: <code>idx_ascolta_brano</code> su <code>ascolta(id_album, numero)</code>, perché la PK di ASCOLTA comincia con id_utente e non serve a cercare per brano.</p> },
+          { title: 'Già coperte', content: <p>O1: la chiave primaria di COMPRENDE <code>(id_album, id_brano)</code> comincia con id_album. O5: <code>UNIQUE (id_utente, nome)</code> comincia con id_utente. O6: <code>UNIQUE</code> su username. Nessun indice da aggiungere.</p> },
+          { title: 'Da aggiungere', content: <p>O2: <code>idx_album_artista</code> su <code>album(id_artista)</code>. O3: <code>idx_brano_genere</code> su <code>brano(genere)</code>. O4: <code>idx_ascolta_brano</code> su <code>ascolta(id_brano)</code>, perché la PK di ASCOLTA comincia con id_utente e non serve a cercare per brano. O7: <code>idx_comprende_brano</code> su <code>comprende(id_brano)</code>, per lo stesso motivo.</p> },
           { title: 'Da non aggiungere', content: <p>Nessun indice su <code>esplicito</code> o <code>piano</code> (pochi valori) né su <code>titolo</code> se si cerca con <code>LIKE '%...%'</code>. In MySQL gli indici sulle chiavi esterne li crea InnoDB da solo: gli <code>CREATE INDEX</code> del DDL SQLite lì non servono.</p> },
         ]} />
     ),
-    note: ['Esercizio svolto: prima si lasciano pensare gli studenti sulle sei operazioni, poi si apre un suggerimento alla volta, infine la soluzione a passi.',
-           'Il criterio è sempre lo stesso: l\'indice deve cominciare con la colonna cercata. L\'indice (id_album, numero) aiuta a cercare per album e per album più numero, non per solo numero.',
-           'I tre indici sono quelli presenti in suonami-sqlite.sql. Nel DDL di MySQL non compaiono perché InnoDB indicizza da solo le chiavi esterne.'] },
+    note: ['Esercizio svolto: prima si lasciano pensare gli studenti sulle sette operazioni, poi si apre un suggerimento alla volta, infine la soluzione a passi.',
+           'Il criterio è sempre lo stesso: l\'indice deve cominciare con la colonna cercata. La chiave (id_album, id_brano) aiuta a cercare per album e per album più brano, non per solo brano: per questo O7 ha bisogno di un indice suo.',
+           'I quattro indici sono quelli presenti in suonami-sqlite.sql. Nel DDL di MySQL non compaiono perché InnoDB indicizza da solo le chiavi esterne.'] },
 
   /* 10 */
   { sezione: 'Indici di Suonami', titolo: 'Controllare che l\'indice venga usato',
     contenuto: () => (
       <div className="stack">
         <Table mono head={['Interrogazione', 'Piano scelto da SQLite']} rows={[
-          ['… FROM ascolta WHERE id_album = 3 AND numero = 2', 'SEARCH ascolta USING INDEX idx_ascolta_brano (id_album=? AND numero=?)'],
-          ['… FROM ascolta WHERE id_album = 3 AND numero = 2  (senza l\'indice)', 'SCAN ascolta'],
+          ['… FROM ascolta WHERE id_brano = 3', 'SEARCH ascolta USING INDEX idx_ascolta_brano (id_brano=?)'],
+          ['… FROM ascolta WHERE id_brano = 3  (senza l\'indice)', 'SCAN ascolta'],
           ['… FROM utente WHERE username = \'giulia_b\'', 'SEARCH utente USING INDEX sqlite_autoindex_utente_1 (username=?)'],
           ['… FROM brano WHERE titolo = \'Settima vita\'', 'SCAN brano'],
         ]} />
@@ -370,15 +364,15 @@ const slides = [
         <Code title="classifica_brani" lang="sql" code={VISTA} />
         <div className="stack">
           <DataTable caption="classifica_brani: le prime tre righe per ascolti"
-            columns={['titolo', 'nome_arte', 'ascolti_totali']} rows={[['Settima vita', 'Kappa Nove', 179], ['Mareggio', 'I Fari Spenti', 123], ['Radio libera', 'Sara Onda', 112]]} />
+            columns={['id_brano', 'titolo', 'ascolti_totali']} pk={['id_brano']} rows={[[6, 'Settima vita', 179], [19, 'Mareggio', 123], [16, 'Radio libera', 112]]} />
           <Box type="info" title="Livello esterno">
-            La vista è una parte del livello esterno dell'architettura ANSI/SPARC: chi la usa non vede le tre tabelle sotto.
+            La vista è una parte del livello esterno dell'architettura ANSI/SPARC: chi la usa non vede le tabelle sotto.
           </Box>
         </div>
       </Grid>
     ),
     note: ['La vista non contiene dati propri: a ogni uso il DBMS esegue la query. Si usa per semplificare interrogazioni ripetute e per mostrare a un utente solo le colonne che può vedere.',
-           'Il risultato è calcolato sui dati di Suonami: «Settima vita» di Kappa Nove con 179 ascolti, davanti a «Mareggio» (123) e «Radio libera» (112). I brani mai ascoltati non compaiono, perché il join con ASCOLTA è interno.',
+           'Il risultato è calcolato sui dati di Suonami: «Settima vita» con 179 ascolti, davanti a «Mareggio» (123) e «Radio libera» (112). I brani mai ascoltati non compaiono, perché il join con ASCOLTA è interno.',
            'Una vista come utente_pubblico (id_utente, username, piano) nasconde email e data di nascita: è uno strumento di sicurezza oltre che di comodità.',
            'Il livello esterno è presentato nel modulo 2. Le viste si approfondiscono nella dispensa SQL.'] },
 
@@ -411,11 +405,11 @@ const slides = [
             <p>Stima quante righe avrà ASCOLTA e quanti byte occupano i dati, usando i tipi del DDL MySQL.</p>
           </div>
         )}
-        hints={['Quante coppie utente-brano ci sono in tutto?', 'Somma la dimensione di ogni colonna: INT 4 byte, SMALLINT 2, DATETIME 5, BOOLEAN 1.']}
+        hints={['Quante coppie utente-brano ci sono in tutto?', 'Somma la dimensione di ogni colonna: INT 4 byte, DATETIME 5, BOOLEAN 1.']}
         steps={[
           { title: 'Righe', content: <p>200.000 × 300 = <b>60.000.000</b> righe.</p> },
-          { title: 'Byte per riga', content: <p>id_utente INT 4 + id_album INT 4 + numero SMALLINT 2 + n_ascolti INT 4 + ultimo_ascolto DATETIME 5 + mi_piace BOOLEAN 1 = <b>20 byte</b>.</p> },
-          { title: 'Dati', content: <p>60.000.000 × 20 = 1.200.000.000 byte, cioè circa <b>1,2 GB</b>.</p> },
+          { title: 'Byte per riga', content: <p>id_utente INT 4 + id_brano INT 4 + n_ascolti INT 4 + ultimo_ascolto DATETIME 5 + mi_piace BOOLEAN 1 = <b>18 byte</b>.</p> },
+          { title: 'Dati', content: <p>60.000.000 × 18 = 1.080.000.000 byte, cioè circa <b>1,1 GB</b>.</p> },
           { title: 'Spazio reale', content: <p>Intestazioni dei record, pagine non piene e indici portano a circa il doppio: un ordine di grandezza di <b>2-3 GB</b>. È una stima, non una misura.</p> },
           { title: 'Che cosa se ne ricava', content: <p>ASCOLTA è la tabella che domina lo spazio e le scritture: ogni indice in più su di essa costa molto. UTENTE, con 200.000 righe di poche decine di byte, resta nell'ordine di qualche decina di MB.</p> },
         ]} />
@@ -452,7 +446,7 @@ const slides = [
   { sezione: 'Verifica', titolo: 'Domanda di comprensione',
     contenuto: () => (
       <Quiz question="Quale indice rende veloce l'operazione «tutti gli ascolti di un certo brano» su ASCOLTA?"
-        options={['Nessuno: la chiave primaria basta', 'Un indice su ascolta(id_album, numero)', 'Un indice su ascolta(n_ascolti)', 'Un indice su utente(username)']} correct={1}
+        options={['Nessuno: la chiave primaria basta', 'Un indice su ascolta(id_brano)', 'Un indice su ascolta(n_ascolti)', 'Un indice su utente(username)']} correct={1}
         explanation={['La chiave primaria comincia con id_utente: non serve a cercare per brano.', 'Esatto: è idx_ascolta_brano. L\'indice comincia con le colonne cercate.', 'n_ascolti non è la colonna cercata.', 'È un\'altra tabella e un\'altra ricerca.']} />
     ),
     note: ['Una sola domanda in slide. Le altre sono nel quiz del modulo, raggiungibile dal riepilogo.',

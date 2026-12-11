@@ -31,7 +31,7 @@
 <body>
 <div id="root"></div>
 <script type="text/babel">
-const { Box, Glow, Chip, Grid, Card, Btn, Table, CompareTwo, ActivityBadge, Quiz, Esercizio, DataTable } = UI;
+const { Box, Glow, Chip, Grid, Card, Btn, Table, CompareTwo, ActivityBadge, Quiz, Esercizio, DataTable, Rel } = UI;
 /* Aiuti per modelli E/R piccoli (formato §E.2) e per la lettura a passi */
 const att = (own, s) => {
   const idn = s[0] === '*'; let n = s.replace(/^\*/, ''), card = '1,1';
@@ -53,6 +53,11 @@ const coppia = (n1, r, n2, c1, c2, a1 = [], a2 = [], ar = []) => {
   const i1 = n1.toLowerCase(), i2 = n2.toLowerCase(), ir = r.toLowerCase();
   return mod([ent(i1, n1, 120, 80, a1), ent(i2, n2, 580, 80, a2)], [rel(ir, r, 350, 80, [[i1, ...c1], [i2, ...c2]], ar)]);
 };
+/* Schema logico minimo per Rel: T('nome', ['colonna'], ['pk'], [[['colonna'], 'tabella', ['rif']]]) */
+const T = (nome, cols, pk, fk = []) => ({
+  nome, colonne: cols.map(c => ({ nome: c, tipo: 'testo', null: false })), pk,
+  fk: fk.map(([colonne, tabella, rif]) => ({ colonne, tabella, rif, onDelete: 'NO ACTION', onUpdate: 'NO ACTION' })),
+});
 const controlla = (nome, m) => { ER.valida(m).forEach(e => console.error('Modello ' + nome + ' non valido: ' + e)); return m; };
 
 /* Lettura a passi: un diagramma a sinistra, il testo del passo a destra; frecce e spazio avanzano i passi */
@@ -90,15 +95,17 @@ const M = {
   tre: controlla('tre', mod([ent('artista', 'ARTISTA', 110, 60), ent('album', 'ALBUM', 330, 60), ent('utente', 'UTENTE', 550, 60)])),
   artista: controlla('artista', mod([ent('artista', 'ARTISTA', 280, 150, ['*id_artista', 'nome_arte', 'paese'], { lato: 'e' })])),
   persona: controlla('persona', mod([ent('persona', 'PERSONA', 260, 190, ['*codice_fiscale', 'nome', 'email?', 'telefono+',
-    { nome: 'indirizzo', componenti: ['via', 'civico', 'cap'] }], { lato: 'e' })])),
+    { nome: 'indirizzo', componenti: ['via', 'civico', 'cap', 'citta'] }], { lato: 'e' })])),
   prenotazione: controlla('prenotazione', mod([ent('prenotazione', 'PRENOTAZIONE', 250, 150, ['sala', 'data', 'ora', 'referente?'],
     { identificatore: { attributi: ['prenotazione.sala', 'prenotazione.data', 'prenotazione.ora'] } })])),
+  telefono: controlla('telefono', mod([ent('persona', 'PERSONA', 260, 150, ['*codice_fiscale', 'nome', 'telefono+'], { lato: 'e' })])),
+  lingua: controlla('lingua', coppia('PERSONA', 'PARLA', 'LINGUA', [0, 'N'], [0, 'N'], ['*codice_fiscale', 'nome'], ['*codice', 'nome'])),
   pubblica: controlla('pubblica', coppia('ARTISTA', 'PUBBLICA', 'ALBUM', [0, 'N'], [1, 1])),
   capitano: controlla('capitano', coppia('SQUADRA', 'CAPITANO', 'GIOCATORE', [1, 1], [0, 1])),
   ascolta: controlla('ascolta', coppia('UTENTE', 'ASCOLTA', 'BRANO', [0, 'N'], [0, 'N'])),
   crea: controlla('crea', coppia('UTENTE', 'CREA', 'PLAYLIST', [0, 'N'], [1, 1],
     ['*id_utente', 'username', 'email'], ['*id_playlist', 'nome', 'pubblica', 'data_creazione'])),
-  comprende: controlla('comprende', coppia('ALBUM', 'COMPRENDE', 'BRANO', [1, 'N'], [1, 1])),
+  comprende: controlla('comprende', coppia('ALBUM', 'COMPRENDE', 'BRANO', [1, 'N'], [1, 'N'])),
   sbagliata: controlla('sbagliata', coppia('ARTISTA', 'PUBBLICA', 'ALBUM', [1, 1], [0, 'N'])),
 };
 /* La vista stretta serve a leggere i diagrammi senza attributi */
@@ -159,14 +166,64 @@ const slides = [
           <p><Chip color="info">(1,N)</Chip> <b>multivalore</b>: più valori per istanza. <span className="muted">telefono</span></p>
           <p><Chip color="purple">ovale</Chip> <b>composto</b>: ha parti. <span className="muted">indirizzo</span></p>
           <p className="small">In Suonami: <span className="mono">data_nascita (0,1)</span> di SOLISTA.</p>
-          <Box type="danger" title="Errore tipico">Telefono1, telefono2, telefono3: sono un attributo multivalore, non tre attributi.</Box>
+          <Box type="danger" title="Errore tipico">Telefono1, telefono2, telefono3: sono un attributo multivalore, non tre attributi. Le colonne numerate sono sempre un errore.</Box>
           <PROVA>Un solista non vuole dare la data di nascita: che cosa cambia nello schema?</PROVA>
         </div>
       </Grid>
     ),
     note: ['Senza indicazione, un attributo è (1,1): obbligatorio e con un solo valore. Per gli altri casi la cardinalità si scrive accanto al pallino.',
-           'Multivalore e composti non esistono come tali nel modello relazionale: nella ristrutturazione (modulo 9) si trasformano in altre tabelle o in più colonne.',
+           'Multivalore e composti non esistono come tali nel modello relazionale: nella ristrutturazione (modulo 9) si trasformano in altre tabelle o in più colonne, come mostrano le tre slide che seguono.',
            'Risposta alla domanda: nulla nello schema, perché data_nascita è già (0,1). Cambia solo che per quel solista il valore manca.'] },
+
+  { sezione: 'Attributi', titolo: 'Composto nel logico: colonne della stessa tabella',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <p><b>(a) Di solito:</b> una colonna per sottoattributo.</p>
+          <Rel tables={[T('persona', ['codice_fiscale', 'nome', 'via', 'civico', 'cap', 'citta'], ['codice_fiscale'])]} />
+          <p><b>(b) Se le parti non servono mai a filtrare o ordinare:</b> una colonna sola.</p>
+          <Rel tables={[T('persona', ['codice_fiscale', 'nome', 'indirizzo'], ['codice_fiscale'])]} />
+        </div>
+        <div className="stack">
+          <p>Il composto non crea tabelle: è un solo valore diviso in parti, quindi sta in una riga sola. Il nome «indirizzo» sparisce nel caso (a).</p>
+          <p className="small muted">Come si sceglie tra (a) e (b) e le altre ristrutturazioni: <a href="../modulo-09-ristrutturazione/slide.html#11">modulo 9</a>.</p>
+        </div>
+      </Grid>
+    ),
+    note: ['Un attributo composto non entra nel logico così com\'è, ma si risolve senza tabelle nuove. Prima strada: si tengono i sottoattributi, una colonna ciascuno (via, civico, cap, citta).',
+           'Seconda strada: si fondono in una colonna «indirizzo» di testo, se le parti non servono mai per cercare o ordinare. Si perde la possibilità di filtrare per CAP senza analizzare il testo.',
+           'La ristrutturazione vera e propria, con gli altri casi, è nel modulo 9.'] },
+
+  { sezione: 'Attributi', titolo: 'Multivalore nel logico: una tabella a sé',
+    contenuto: () => (
+      <div className="stack">
+        <Grid cols={2} stretch>
+          <ER model={M.telefono} height="min(30vh, 250px)" caption="Prima: telefono è un attributo multivalore" />
+          <Rel tables={[T('persona', ['codice_fiscale', 'nome'], ['codice_fiscale']), T('telefono', ['codice_fiscale', 'numero'], ['codice_fiscale', 'numero'], [[['codice_fiscale'], 'persona', ['codice_fiscale']]])]} />
+        </Grid>
+        <Box type="danger" title="Errore tipico">Una colonna «telefono» con più numeri: una cella contiene un solo valore (prima forma normale). Il multivalore diventa una tabella con chiave primaria (codice_fiscale, numero) e chiave esterna verso PERSONA. La chiave è composta perché lo stesso numero può comparire per più persone e una persona ha più numeri.</Box>
+        <p className="small muted">In ristrutturazione l'attributo diventa una tabella a sé, legata a PERSONA da una chiave esterna: <a href="../modulo-09-ristrutturazione/slide.html#10">modulo 9</a>.</p>
+      </div>
+    ),
+    note: ['Una cella contiene un solo valore: una lista di numeri non ci sta. Per questo il multivalore si elimina in ristrutturazione e finisce in una tabella a sé.',
+           'Telefono(codice_fiscale, numero) è la traduzione standard del multivalore. La chiave primaria è la coppia perché lo stesso numero può comparire per più persone (un telefono di casa) e una persona ha più numeri. codice_fiscale è anche chiave esterna verso PERSONA.',
+           'La ristrutturazione completa è nel modulo 9, la traduzione nel modulo 10.'] },
+
+  { sezione: 'Attributi', titolo: 'Multivalore: valori condivisi e massimo fisso',
+    contenuto: () => (
+      <Grid cols={2} stretch>
+        <div className="stack">
+          <ER model={M.lingua} height="min(30vh, 250px)" caption="Lingue parlate: lo stesso valore serve a molte persone" />
+          <Rel tables={[T('persona', ['codice_fiscale', 'nome'], ['codice_fiscale']), T('lingua', ['codice', 'nome'], ['codice']), T('parla', ['codice_fiscale', 'codice'], ['codice_fiscale', 'codice'], [[['codice_fiscale'], 'persona', ['codice_fiscale']], [['codice'], 'lingua', ['codice']]])]} />
+        </div>
+        <div className="stack">
+          <p>Se i valori sono condivisi (italiano, inglese, spagnolo…), l'entità nuova è LINGUA e la relazione è <b>N:N</b>: serve una tabella ponte.</p>
+          <Box type="info" title="Eccezione">Più colonne vanno bene solo se ogni colonna ha un significato proprio, per esempio <span className="mono">telefono_fisso</span> e <span className="mono">cellulare</span>: sono due attributi distinti, non un multivalore. Colonne numerate come telefono1, telefono2, telefono3 restano un errore. È una scelta di progetto da motivare, non la regola.</Box>
+        </div>
+      </Grid>
+    ),
+    note: ['Criterio: il valore è «di proprietà» della persona (un numero di telefono: tabella a sé con chiave composta) o è condiviso (una lingua: la stessa serve a molte persone, quindi N:N con tabella ponte)?',
+           'Criterio dell\'eccezione: più colonne solo se ognuna ha un significato proprio (telefono_fisso, cellulare). Allora non sono un multivalore ma due attributi distinti. Colonne numerate come telefono1, telefono2, telefono3 restano un errore: il numero di colonne non ha un significato e se domani servono tre numeri lo schema cambia.'] },
 
   { sezione: 'Identificatore', titolo: 'Identificatore interno',
     contenuto: () => (
@@ -299,8 +356,8 @@ const slides = [
       <div className="stack">
         <ER model={M.comprende} view={VISTA} showAttributes={false} height="7.5rem" caption="COMPRENDE tra ALBUM e BRANO" />
         <Grid cols={2} stretch>
-          <Quiz question="Quanti album può contenere un brano?" options={['Nessuno', 'Uno e uno solo', 'Da uno a molti', 'Da zero a molti']} correct={1}
-            explanation="Accanto a BRANO c'è (1,1): il brano sta in un solo album." />
+          <Quiz question="Quanti album può contenere un brano?" options={['Nessuno', 'Uno e uno solo', 'Da uno a molti', 'Da zero a molti']} correct={2}
+            explanation="Accanto a BRANO c'è (1,N): il brano sta in almeno un album, anche in più (originale e best of)." />
           <Quiz question="Un album può esistere senza brani?" options={['Sì, (0,N)', 'No, ne ha almeno uno', 'Sì, ma ne ha al massimo uno', 'Dipende dal tipo di album']} correct={1}
             explanation="Accanto ad ALBUM c'è (1,N): almeno un brano." />
         </Grid>

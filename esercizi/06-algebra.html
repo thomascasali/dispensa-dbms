@@ -39,7 +39,7 @@ function App() {
       <div className="stack-lg">
         <Meta livello={3} tipo="Svolto" tempo="40 minuti" temi={['σ', 'π', '⋈', '−', 'ρ']} />
         <Req titolo="Consegna">
-          <p>Quattro interrogazioni sul database di Suonami, da scrivere in algebra relazionale. Prima si ragiona sull'espressione, poi si controlla il risultato sui dati veri e il codice SQL equivalente. Gli schemi sono quelli del caso di studio: <span className="mono">BRANO(id_album, numero, titolo, durata_sec, esplicito, genere)</span>, <span className="mono">ARTISTA(id_artista, nome_arte, paese)</span>, <span className="mono">ALBUM(id_album, titolo, anno, tipo, id_artista)</span>, <span className="mono">UTENTE(id_utente, username, …)</span>, <span className="mono">ASCOLTA(id_utente, id_album, numero, …)</span>, <span className="mono">SEGUE(id_seguace, id_seguito, dal)</span>.</p>
+          <p>Quattro interrogazioni sul database di Suonami, da scrivere in algebra relazionale. Prima si ragiona sull'espressione, poi si controlla il risultato sui dati veri e il codice SQL equivalente. Gli schemi sono quelli del caso di studio: <span className="mono">BRANO(id_brano, titolo, durata_sec, esplicito, genere)</span>, <span className="mono">ARTISTA(id_artista, nome_arte, paese)</span>, <span className="mono">ALBUM(id_album, titolo, anno, tipo, id_artista)</span>, <span className="mono">UTENTE(id_utente, username, …)</span>, <span className="mono">ASCOLTA(id_utente, id_brano, …)</span>, <span className="mono">SEGUE(id_seguace, id_seguito, dal)</span>.</p>
         </Req>
 
         <Esercizio title="A. Brani espliciti e lunghi"

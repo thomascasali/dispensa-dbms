@@ -74,9 +74,14 @@ const M_MEMBRO = modello([
 ], [rel('membro_di', 'MEMBRO_DI', 140, 220, [['solista', 0, 'N'], ['gruppo', 1, 'N']], ['dal', 'al?', 'ruolo'], { lato: 'e' })]);
 
 const M_COMPRENDE = modello([
-  ent('album', 'ALBUM', 140, 60, ['#id_album', 'titolo'], { lato: 'e' }),
-  ent('brano', 'BRANO', 140, 340, ['#numero', 'titolo', 'durata_sec'], { lato: 'e', identificatore: { attributi: ['brano.numero'], esterni: ['comprende'] } }),
-], [rel('comprende', 'COMPRENDE', 140, 200, [['album', 1, 'N'], ['brano', 1, 1]])]);
+  ent('album', 'ALBUM', 120, 80, ['#id_album', 'titolo'], { lato: 'n' }),
+  ent('brano', 'BRANO', 640, 80, ['#id_brano', 'titolo'], { lato: 'n' }),
+], [rel('comprende', 'COMPRENDE', 380, 80, [['album', 1, 'N'], ['brano', 1, 'N']], ['numero'])]);
+
+const M_STANZA = modello([
+  ent('albergo', 'ALBERGO', 140, 60, ['#id_albergo', 'nome'], { lato: 'e' }),
+  ent('stanza', 'STANZA', 140, 340, ['#numero', 'piano', 'posti'], { lato: 'e', identificatore: { attributi: ['stanza.numero'], esterni: ['contiene'] } }),
+], [rel('contiene', 'CONTIENE', 140, 200, [['albergo', 1, 'N'], ['stanza', 1, 1]])]);
 
 const M_SOTTOGENERE = modello([
   ent('genere', 'GENERE', 430, 150, ['#nome', 'descrizione?'], { lato: 'e' }),
@@ -180,43 +185,66 @@ const slides = [
     note: ['La chiave primaria è la coppia (id_solista, id_gruppo): ogni coppia compare al massimo una volta.',
            'Le due colonne hanno nomi diversi dalla chiave originaria (id_artista) per far capire a quale tabella puntano.',
            'Conseguenza da segnalare: con questa chiave un solista non può rientrare nello stesso gruppo in un secondo periodo. Se servisse, l\'anno di ingresso (dal) entrerebbe nella chiave.',
-           'Anche ASCOLTA e CONTIENE sono N:N con attributi e si traducono allo stesso modo; il caso ha una complicazione in più, la chiave composta di BRANO, che si vede nelle due slide seguenti.'] },
+           'Anche COMPRENDE, ASCOLTA e CONTIENE sono N:N con attributi e si traducono allo stesso modo. COMPRENDE ha in più un vincolo di unicità, nella slide seguente.'] },
+
+  { sezione: 'Relazioni N:N', titolo: 'N:N con attributo e UNIQUE: COMPRENDE',
+    contenuto: () => (
+      <div className="tr-cols">
+        <div><ER model={M_COMPRENDE} height={300} caption="COMPRENDE: un brano può stare in più album" /></div>
+        <div className="stack">
+          <Rel tables={T('album', 'brano', 'comprende')} highlight={['comprende', 'comprende.numero']} />
+          <div className="tr-regola">
+            <p>Chiave primaria: <span className="mono hl">(id_album, id_brano)</span>. L'attributo <span className="mono">numero</span> diventa una colonna.</p>
+            <p>In un album due tracce non hanno lo stesso numero: <span className="mono hl">UNIQUE (id_album, numero)</span>.</p>
+          </div>
+          <DataTable caption="COMPRENDE (estratto)" columns={['id_album', 'id_brano', 'numero']} pk={['id_album', 'id_brano']} fk={['id_album', 'id_brano']} highlightRows={[0, 1]}
+            rows={[[1, 1, 1], [21, 1, 1], [21, 3, 2], [21, 2, 3]]} />
+        </div>
+      </div>
+    ),
+    note: ['È la N:N di sempre: tabella nuova con le chiavi delle due entità e gli attributi della relazione. Il brano 1 («Controvento») sta nell\'album 1 e nel best of 21: lo stesso brano, in due album, con lo stesso numero di traccia.',
+           'Le due righe evidenziate sono ammesse: la chiave primaria è la coppia (id_album, id_brano) e l\'UNIQUE riguarda (id_album, numero), che qui sono diversi. Una seconda riga (21, ·, 1) sarebbe rifiutata.',
+           'Il vincolo «ogni brano sta in almeno un album» (cardinalità minima 1 dal lato BRANO) non si esprime con chiavi e UNIQUE: serve un trigger o un controllo dell\'applicazione.',
+           'Questo esempio mostra perché BRANO non ha un identificatore esterno: si veda il controesempio nel modulo 6. L\'identificatore esterno si traduce nella slide seguente, con le stanze di un albergo.'] },
 
   { sezione: 'Identificatore esterno', titolo: 'Identificatore esterno: la FK entra nella chiave',
     contenuto: () => (
       <div className="tr-cols">
-        <div><ER model={M_COMPRENDE} height={400} caption="BRANO è identificato dal numero dentro il suo album" /></div>
+        <div><ER model={M_STANZA} height={400} caption="STANZA è identificata dal numero dentro il suo albergo" /></div>
         <div className="stack">
-          <Rel tables={[T('album')[0], tab('brano', ['id_album', 'numero', 'titolo', 'durata_sec'], ['id_album', 'numero'], [['id_album', 'album']])]} highlight={['brano.id_album', 'brano.numero']} />
+          <Rel tables={[tab('albergo', ['id_albergo', 'nome', 'citta', 'stelle'], ['id_albergo']), tab('stanza', ['id_albergo', 'numero', 'piano', 'posti', 'prezzo_notte'], ['id_albergo', 'numero'], [['id_albergo', 'albergo']])]} highlight={['stanza.id_albergo', 'stanza.numero']} />
           <div className="tr-regola">
-            <p>La chiave esterna verso ALBUM diventa <b>parte della chiave primaria</b> di BRANO: <span className="mono hl">(id_album, numero)</span>.</p>
+            <p>La chiave esterna verso ALBERGO diventa <b>parte della chiave primaria</b> di STANZA: <span className="mono hl">(id_albergo, numero)</span>.</p>
+            <p className="small">Perché serve, quando no, dati, SQL e variante con chiave surrogata: <a href="../modulo-06-er-avanzato/slide.html#7">modulo 6, identificatore esterno</a>.</p>
           </div>
-          <DataTable caption="BRANO (estratto)" columns={['id_album', 'numero', 'titolo']} pk={['id_album', 'numero']} fk={['id_album']}
-            rows={[[3, 1, 'Settima vita'], [3, 2, 'Gatto nero'], [5, 1, 'Delta']]} />
+          <DataTable caption="STANZA (estratto)" columns={['id_albergo', 'numero', 'posti']} pk={['id_albergo', 'numero']} fk={['id_albergo']}
+            rows={[[1, 101, 2], [1, 102, 3], [2, 101, 2]]} />
         </div>
       </div>
     ),
-    note: ['Il numero di traccia vale solo dentro un album: «traccia 1» esiste in ogni album. Da solo non identifica un brano.',
-           'Nel diagramma E/R l\'identificatore esterno è il segmento con il pallino pieno che parte da BRANO e attraversa COMPRENDE. Nel logico significa: la FK fa parte della PK.',
-           'Si fa notare che qui la colonna id_album è insieme chiave primaria (in parte) e chiave esterna: sottolineata e in corsivo.'] },
+    note: ['Il numero di stanza vale solo dentro un albergo: la 101 esiste in ogni albergo della catena. Da solo non identifica una stanza.',
+           'Nel diagramma E/R l\'identificatore esterno è il segmento con il pallino pieno che parte da STANZA e attraversa CONTIENE. Nel logico significa: la FK fa parte della PK. CONTIENE è 1:N e non diventa una tabella.',
+           'Si fa notare che qui la colonna id_albergo è insieme chiave primaria (in parte) e chiave esterna: sottolineata e in corsivo.',
+           'Il ragionamento completo (le tre condizioni, quando non serve, SQL, chiave surrogata) è nel modulo 6, dove si introduce il costrutto. Suonami non ha identificatori esterni.'] },
 
-  { sezione: 'Chiavi composte', titolo: 'La chiave di BRANO viaggia nelle tabelle che lo citano',
+  { sezione: 'Chiavi composte', titolo: 'La chiave di STANZA viaggia nelle tabelle che la citano',
     contenuto: () => (
       <div className="stack">
-        <Rel tables={T('brano', 'contiene', 'ascolta')} highlight={['contiene.id_album', 'contiene.numero', 'ascolta.id_album', 'ascolta.numero']} />
+        <Rel tables={[tab('stanza', ['id_albergo', 'numero', 'posti'], ['id_albergo', 'numero'], [['id_albergo', 'albergo']]),
+          tab('prenotazione', ['id_prenotazione', 'id_albergo', 'numero', 'dal', 'al'], ['id_prenotazione'], [[['id_albergo', 'numero'], 'stanza']])]} highlight={['prenotazione.id_albergo', 'prenotazione.numero']} />
         <div className="tr-cols">
-          <DataTable caption="BRANO" columns={['id_album', 'numero', 'titolo']} pk={['id_album', 'numero']} highlightRows={[2]}
-            rows={[[2, 2, 'Deserto'], [10, 1, 'Corto circuito'], [10, 2, 'Fusibile']]} />
-          <DataTable caption="CONTIENE" columns={['id_playlist', 'id_album', 'numero', 'posizione']} pk={['id_playlist', 'id_album', 'numero']} fk={['id_album', 'numero']} highlightRows={[1]}
-            rows={[[1, 2, 2, 1], [1, 10, 2, 2]]} />
+          <DataTable caption="STANZA" columns={['id_albergo', 'numero', 'posti']} pk={['id_albergo', 'numero']} highlightRows={[2]}
+            rows={[[1, 101, 2], [1, 102, 3], [2, 101, 2]]} />
+          <DataTable caption="PRENOTAZIONE" columns={['id_prenotazione', 'id_albergo', 'numero', 'dal']} pk={['id_prenotazione']} fk={['id_albergo', 'numero']} highlightRows={[1]}
+            rows={[[1, 1, 101, '2026-07-10'], [2, 2, 101, '2026-07-12']]} />
         </div>
-        <p className="small muted">Una chiave esterna composta ha tante colonne quante ne ha la chiave riferita, nello stesso ordine: (id_album, numero) punta a (id_album, numero).</p>
+        <p className="small muted">Una chiave esterna composta ha tante colonne quante ne ha la chiave riferita, nello stesso ordine: (id_albergo, numero) punta a (id_albergo, numero).</p>
       </div>
     ),
-    note: ['CONTIENE e ASCOLTA riferiscono BRANO, la cui chiave ha due colonne: quindi portano entrambe le colonne, e le due colonne insieme sono una sola chiave esterna.',
-           'Nelle tabelle di esempio la riga evidenziata mostra il collegamento: il brano (10, 2) è la «Fusibile» che compare in seconda posizione nella playlist 1.',
-           'Dall\'identificatore esterno deriva questo effetto a cascata: una scelta di progetto fatta su BRANO si trasmette a tutte le tabelle collegate.',
-           'In SQL la FK composta si scrive come vincolo di tabella: FOREIGN KEY (id_album, numero) REFERENCES brano (id_album, numero).'] },
+    note: ['PRENOTAZIONE riferisce STANZA, la cui chiave ha due colonne: quindi porta entrambe le colonne, e le due colonne insieme sono una sola chiave esterna.',
+           'Nelle tabelle di esempio la riga evidenziata mostra il collegamento: la prenotazione 2 riguarda la 101 dell\'albergo 2, non quella dell\'albergo 1.',
+           'Dall\'identificatore esterno deriva questo effetto a cascata: una scelta fatta su STANZA si trasmette a tutte le tabelle collegate. Con una chiave surrogata (id_stanza) la colonna sarebbe una sola.',
+           'In SQL la FK composta si scrive come vincolo di tabella: FOREIGN KEY (id_albergo, numero) REFERENCES stanza (id_albergo, numero).'] },
 
   { sezione: 'Ricorsive', titolo: 'Ricorsiva 1:N: una chiave esterna verso la stessa tabella',
     contenuto: () => (
@@ -306,10 +334,10 @@ const slides = [
     contenuto: () => (
       <div className="stack">
         <Rel tables={SUONAMI.logico.tabelle.slice()} />
-        <p className="small muted">Dodici tabelle. Sottolineato: chiave primaria. Corsivo: chiave esterna, con la freccia verso la tabella riferita.</p>
+        <p className="small muted">Tredici tabelle. Sottolineato: chiave primaria. Corsivo: chiave esterna, con la freccia verso la tabella riferita.</p>
       </div>
     ),
-    note: ['Tutte le regole viste finora in un colpo solo: tre tabelle per la generalizzazione, due ricorsive (GENERE, SEGUE), tre N:N con attributi (MEMBRO, CONTIENE, ASCOLTA), una chiave composta (BRANO).',
+    note: ['Tutte le regole viste finora in un colpo solo: tre tabelle per la generalizzazione, due ricorsive (GENERE, SEGUE), quattro N:N con attributi (MEMBRO, COMPRENDE, CONTIENE, ASCOLTA); BRANO ha una chiave propria, l\'identificatore esterno si vede su STANZA.',
            'Un buon esercizio in classe: far ritrovare nel diagramma E/R la riga di ogni tabella e dire quale regola l\'ha prodotta.',
            'I vincoli di unicità (nome d\'arte, username, email, nome playlist per utente, posizione nella playlist) non compaiono nella notazione testuale: si vedono nel DDL.'] },
 
@@ -322,13 +350,15 @@ const slides = [
           ['RV3 Uscita non prima dell\'ingresso', <span className="mono">CHECK (al IS NULL OR al &gt;= dal)</span>, 'MEMBRO'],
           ['RV4 Nome playlist unico per utente', <span className="mono">UNIQUE (id_utente, nome)</span>, 'PLAYLIST'],
           ['RV5 Nessun ciclo tra i generi', 'Trigger o controllo dell\'applicazione', 'GENERE'],
+          ['RV6 Ogni brano compare in almeno un album', 'Trigger o controllo dell\'applicazione', 'BRANO, COMPRENDE'],
+          ['RV7 In un album due brani non hanno lo stesso numero', <span className="mono">UNIQUE (id_album, numero)</span>, 'COMPRENDE'],
           ['Artista: solista o gruppo, mai entrambi (t,e)', 'Trigger o controllo dell\'applicazione', 'SOLISTA, GRUPPO'],
         ]} />
         <p className="small muted">Un vincolo che coinvolge una sola tabella si scrive nel DDL. Uno che confronta righe diverse o tabelle diverse richiede un trigger.</p>
       </div>
     ),
     note: ['Nella traccia d\'esame le regole di questo tipo si elencano a parte, dopo lo schema: «vincoli non esprimibili nello schema».',
-           'Quattro su cinque si scrivono direttamente nel DDL come CHECK o UNIQUE. RV5 e la totalità/esclusività della generalizzazione no: servono trigger, trattati nella dispensa SQL.',
+           'La maggior parte si scrive direttamente nel DDL come CHECK o UNIQUE. RV5, il minimo 1 di BRANO in COMPRENDE e la totalità/esclusività della generalizzazione no: servono trigger o controlli dell\'applicazione, trattati nella dispensa SQL.',
            'Attenzione a MySQL: un CHECK su una colonna con ON UPDATE CASCADE o ON DELETE SET NULL viene rifiutato (errore 3823). Per questo SEGUE ha solo ON DELETE CASCADE.'] },
 
   { sezione: 'Esercizio guidato', titolo: 'Esercizio: il Torneo, casa e ospite',

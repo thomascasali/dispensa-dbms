@@ -188,7 +188,7 @@ const slides = [
         <div className="livello int"><h3>Schema interno</h3><p className="small">Un file per il database (<span className="mono">suonami.db</span> in SQLite) diviso in pagine, più gli indici: <span className="mono">idx_album_artista</span>, <span className="mono">idx_brano_genere</span>, <span className="mono">idx_ascolta_brano</span>.</p></div>
       </div>
     ),
-    note: ['Lo stesso schema logico di Suonami (le 12 tabelle del caso di studio) serve utenti diversi. Le viste sono finestre diverse sugli stessi dati.',
+    note: ['Lo stesso schema logico di Suonami (le 13 tabelle del caso di studio) serve utenti diversi. Le viste sono finestre diverse sugli stessi dati.',
            'Gli indici elencati esistono davvero nel DDL di Suonami. Sono scelte del livello interno: cambiarle non tocca né le tabelle né le viste.',
            'Domanda per la classe: perché l\'utente non dovrebbe vedere i dati degli altri utenti?'] },
 
@@ -291,7 +291,7 @@ const slides = [
       </div>
     ),
     note: ['Il catalogo è un\'altra base di dati, gestita dal DBMS stesso. In SQLite è la tabella sqlite_master, in MySQL lo schema information_schema.',
-           'Sul database di Suonami la prima query restituisce le dodici tabelle del caso di studio.',
+           'Sul database di Suonami la prima query restituisce le tredici tabelle del caso di studio.',
            'PRAGMA table_info(brano) restituisce una riga per colonna: nome, tipo, se è NOT NULL, valore predefinito, se fa parte della chiave.'] },
 
   /* 12 */
